@@ -1,38 +1,22 @@
-import { useMyGmCareerPath } from "../../../hooks/useMyGmCareerPath";
-import { Fragment, useId, useState } from "react";
-import type { ReactNode } from "react";
+import { useId } from "react";
+import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  CalendarDays,
-  CalendarPlus,
-  Check,
-  LoaderCircle,
-  Star,
-  Trophy,
-  UserRound,
-} from "lucide-react";
+import { CalendarPlus } from "lucide-react";
 
+import { useMyGmCareerPath } from "../../../hooks/useMyGmCareerPath";
 import { useLatestShow } from "../../../hooks/dashboard/useLatestShow";
-
 import type {
   ShowDetailMatch,
   ShowDetailMatchParticipant,
+  ShowDetailTitle,
 } from "../../../types/show-history/showDetail.types";
-
 import type { ShowHistoryType } from "../../../types/show-history/showHistory.types";
+import CareerSetupArtwork from "../../career-setup/CareerSetupArtwork";
 
 import "./LatestShowWidget.scss";
 
 interface LatestShowWidgetProps {
   careerId: string;
-}
-
-interface MatchHighlightProps {
-  title: string;
-  match: ShowDetailMatch;
-  featured?: boolean;
 }
 
 const showTypeLabels: Record<ShowHistoryType, string> = {
@@ -42,154 +26,110 @@ const showTypeLabels: Record<ShowHistoryType, string> = {
   special: "Special show",
 };
 
-function WidgetImage({
-  src,
-  fallback,
-}: {
-  src: string | null;
-  fallback: ReactNode;
-}) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+const titleResultLabels: Record<ShowDetailTitle["result"], string> = {
+  retained: "retains",
+  changed: "new champion",
+  awarded: "awarded",
+  unrecorded: "result not recorded",
+};
 
-  return src && src !== failedUrl ? (
-    <img src={src} alt="" loading="lazy" onError={() => setFailedUrl(src)} />
-  ) : (
-    fallback
-  );
-}
-
-function getTeams(match: ShowDetailMatch) {
-  const teams = new Map<number, ShowDetailMatchParticipant[]>();
-
+function getSides(match: ShowDetailMatch) {
+  const sides = new Map<number, ShowDetailMatchParticipant[]>();
   for (const participant of match.participants) {
-    const members = teams.get(participant.side) ?? [];
-
-    members.push(participant);
-    teams.set(participant.side, members);
+    sides.set(participant.side, [
+      ...(sides.get(participant.side) ?? []),
+      participant,
+    ]);
   }
+  return [...sides.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([, members]) => members);
+}
 
-  return [...teams.entries()].sort(
-    ([firstSide], [secondSide]) => firstSide - secondSide,
+// Stars filled to the rating (0–5, halves allowed), drawn as a clipped overlay
+function Stars({ rating }: { rating: number | null }) {
+  if (rating === null)
+    return <span className="latest-show__stars is-empty">Not rated</span>;
+  return (
+    <span
+      className="latest-show__stars"
+      role="img"
+      aria-label={`${rating} of 5 stars`}
+    >
+      <span className="latest-show__stars-track" aria-hidden="true">
+        ★★★★★
+        <span style={{ "--fill": `${(rating / 5) * 100}%` } as CSSProperties}>
+          ★★★★★
+        </span>
+      </span>
+      <b>{rating} / 5</b>
+    </span>
   );
 }
 
-function MatchHighlight({ title, match, featured = false }: MatchHighlightProps) {
-  const headingId = useId();
-  const teams = getTeams(match);
-
-  const participantNames = teams
-    .map(([, members]) =>
-      members.map((participant) => participant.name).join(" & "),
-    )
+function MatchCard({
+  match,
+  role,
+  to,
+}: {
+  match: ShowDetailMatch;
+  role: string;
+  to: string;
+}) {
+  const sides = getSides(match);
+  const names = sides
+    .map((members) => members.map((member) => member.name).join(" & "))
     .join(" vs ");
-
-  const winners = match.participants.filter(
-    (participant) => participant.result === "winner",
-  );
-
-  const winnerNames = winners
-    .map((participant) => participant.name)
-    .join(" & ");
-
-  const resultLabel =
-    match.outcome === "draw"
-      ? "Draw"
-      : match.outcome === "no_contest"
-        ? "No contest"
-        : winnerNames || "Winner not recorded";
-
-  const resultHeading =
-    match.outcome === "draw" || match.outcome === "no_contest"
-      ? "Result"
-      : winners.length > 1
-        ? "Winners"
-        : "Winner";
+  const decided = match.outcome !== "draw" && match.outcome !== "no_contest";
+  const kick = [role, match.titles.length > 0 ? "Title match" : null]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-    <article className={`latest-show__highlight${featured ? " latest-show__highlight--featured" : ""}`} aria-labelledby={headingId}>
-      <header className="latest-show__highlight-header">
-        <h3 id={headingId}>{title}</h3>
+    <Link
+      className={`latest-show__match${sides.length > 1 ? " is-vs" : ""}`}
+      to={to}
+    >
+      <span className="latest-show__photos" aria-hidden="true">
+        {sides.slice(0, 3).map((members, index) => {
+          const face = members.find((member) => member.image_url) ?? members[0];
+          const won =
+            decided && members.some((member) => member.result === "winner");
+          return (
+            <span
+              key={index}
+              className={`latest-show__ph${decided ? (won ? " is-winner" : " is-loser") : ""}`}
+            >
+              {face && (
+                <CareerSetupArtwork src={face.image_url} fallback={null} />
+              )}
+              {won && <span className="latest-show__win">Winner</span>}
+            </span>
+          );
+        })}
+      </span>
 
-        <span className="latest-show__match-rating">
-          <Star size={18} aria-hidden="true" />
-
-          {match.rating === null ? "Not rated" : `${match.rating} / 5`}
-        </span>
-      </header>
-
-      {teams.length > 0 && (
-        <div className={`latest-show__teams${teams.length > 2 ? " latest-show__teams--multi" : ""}`} aria-hidden="true">
-          {teams.map(([side, members], index) => (
-            <Fragment key={side}>
-              {index > 0 && <span className="latest-show__versus">vs</span>}
-
-              <div className={`latest-show__team${members.length > 1 ? " latest-show__team--pair" : ""}`}>
-                {members.slice(0, 2).map((participant) => (
-                  <span
-                    className={[
-                      "latest-show__portrait",
-                      participant.result === "winner" ? "is-winner" : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
-                    key={participant.wrestler_id}
-                  >
-                    <WidgetImage
-                      src={participant.image_url}
-                      fallback={<UserRound size={26} />}
-                    />
-
-                    {participant.result === "winner" && (
-                      <span className="latest-show__winner-mark">
-                        <Check size={11} />
-                      </span>
-                    )}
-                  </span>
-                ))}
-
-                {members.length > 2 && (
-                  <span className="latest-show__extra">
-                    +{members.length - 2}
-                  </span>
-                )}
-              </div>
-            </Fragment>
-          ))}
-        </div>
-      )}
-
-      <h4 className="latest-show__participants">
-        {participantNames || "Participants not recorded"}
-      </h4>
-
-      <p className="latest-show__match-type">
+      <span className="latest-show__kick">{kick}</span>
+      <h3>{names || "Participants not recorded"}</h3>
+      <span className="latest-show__meta">
         {match.label}
         {match.stipulation_name ? ` · ${match.stipulation_name}` : ""}
-      </p>
-
-      <dl className={`latest-show__result${winners.length > 0 && match.outcome !== "draw" && match.outcome !== "no_contest" ? " latest-show__result--decided" : ""}`}>
-        <dt>{winners.length > 0 && match.outcome !== "draw" && match.outcome !== "no_contest" && <Check size={18} aria-hidden="true" />}{resultHeading}</dt>
-        <dd>{resultLabel}</dd>
-      </dl>
-
-      {match.titles.length > 0 && (
-        <p className="latest-show__title-match">
-          <Trophy size={18} aria-hidden="true" />
-
-          <span>
-            Title match ·{" "}
-            {match.titles.map((championship) => championship.name).join(", ")}
+        {!decided && ` · ${match.outcome === "draw" ? "Draw" : "No contest"}`}
+        {match.titles.map((title) => (
+          <span key={title.id} className="latest-show__title">
+            {title.name} · {titleResultLabels[title.result]}
           </span>
-        </p>
-      )}
-    </article>
+        ))}
+      </span>
+      <Stars rating={match.rating} />
+    </Link>
   );
 }
 
+// Dashboard · Latest show (STYLE-GUIDE §7 · c-dashboard.html): show banner + opener and main event.
 export default function LatestShowWidget({ careerId }: LatestShowWidgetProps) {
   const careerPath = useMyGmCareerPath();
   const headingId = useId();
-
   const { data, isLoading, errorMessage, retry } = useLatestShow(careerId);
 
   const matches = data
@@ -199,149 +139,103 @@ export default function LatestShowWidget({ careerId }: LatestShowWidgetProps) {
         )
         .sort((first, second) => first.position - second.position)
     : [];
-
   const opener = matches[0];
-
   const mainEvent =
     matches.length > 1 ? matches[matches.length - 1] : undefined;
+  const showPath = data ? `${careerPath}/history/${data.event.id}` : "";
 
   return (
-    <section className="latest-show" aria-labelledby={headingId}>
-      <header className="latest-show__header">
-        <div className="latest-show__heading"><h2 id={headingId}>Latest show</h2><p>The results. The moments. The fallout.</p></div>
-
-        <Link className="dashboard-section-link" to={`${careerPath}/history`}>
-          View history
-          <ArrowUpRight size={16} aria-hidden="true" />
+    <section
+      className="latest-show"
+      aria-labelledby={headingId}
+      aria-busy={isLoading}
+    >
+      <header className="latest-show__head">
+        <h2 id={headingId}>Latest show</h2>
+        <span>The results. The moments. The fallout.</span>
+        <Link className="latest-show__more" to={`${careerPath}/history`}>
+          Show history ›
         </Link>
       </header>
 
       {isLoading ? (
-        <div className="latest-show__state" aria-busy="true">
-          <LoaderCircle
-            className="latest-show__spinner"
-            size={24}
-            aria-hidden="true"
-          />
-
-          <p role="status">Loading the latest show…</p>
+        <div className="latest-show__skeleton">
+          <span />
+          <span />
+          <span />
+          <p className="latest-show__sr" role="status">
+            Loading the latest show…
+          </p>
         </div>
       ) : errorMessage ? (
         <div className="latest-show__state">
-          <p className="latest-show__error" role="alert">
-            {errorMessage}
-          </p>
-
-          <button className="latest-show__button" type="button" onClick={retry}>
+          <p role="alert">{errorMessage}</p>
+          <button type="button" onClick={retry}>
             Try again
           </button>
         </div>
       ) : !data ? (
         <div className="latest-show__empty">
-          <span className="latest-show__empty-icon">
-            <CalendarPlus size={28} aria-hidden="true" />
-          </span>
-
+          <CalendarPlus size={28} aria-hidden="true" />
           <div>
             <h3>Your first show is waiting.</h3>
-
             <p>
               Complete a show to see its rating, opening match and main event
               here.
             </p>
-
-            <Link
-              className="latest-show__button"
-              to={`${careerPath}/booking`}
-            >
-              Open booking
-              <ArrowRight size={16} aria-hidden="true" />
-            </Link>
           </div>
+          <Link to={`${careerPath}/booking`}>Open booking ›</Link>
         </div>
       ) : (
-        <div className="latest-show__panel">
-          <div className="latest-show__overview">
-            <div className="latest-show__identity">
+        <div className="latest-show__body">
+          <Link className="latest-show__banner" to={showPath}>
+            {data.event.logo_url && (
               <span className="latest-show__logo" aria-hidden="true">
-                <WidgetImage
-                  src={data.event.logo_url ?? null}
-                  fallback={
-                    data.event.kind === "ple" ? (
-                      <Trophy size={34} />
-                    ) : (
-                      <CalendarDays size={34} />
-                    )
-                  }
-                />
+                <CareerSetupArtwork src={data.event.logo_url} fallback={null} />
               </span>
-
-              <div className="latest-show__event-copy">
-                <p className="latest-show__period">
-                  Season {data.event.season} · Week {data.event.week}
-                </p>
-
-                <h3>{data.event.name}</h3>
-
-                <p className="latest-show__metadata">
-                  <span>{showTypeLabels[data.event.show_type]}</span>
-
-                  <span>
-                    {data.summary.match_count}{" "}
-                    {data.summary.match_count === 1 ? "match" : "matches"}
-                    {" · "}
-                    {data.summary.promo_count}{" "}
-                    {data.summary.promo_count === 1 ? "promo" : "promos"}
-                  </span>
-                </p>
-              </div>
-            </div>
-
-            <div className="latest-show__overall-rating">
-              <span>Show rating</span>
-
-              <strong>
-                <Star size={19} aria-hidden="true" />
-
-                {data.event.rating === null ? (
-                  "Not recorded"
-                ) : (
-                  <>
-                    {data.event.rating.toFixed(2)}
-                    <span>/ 5</span>
-                  </>
-                )}
-              </strong>
-            </div>
-          </div>
+            )}
+            <span className="latest-show__event">
+              <span className="latest-show__kick">
+                Season {data.event.season} · Week {data.event.week}
+              </span>
+              <h3>{data.event.name}</h3>
+              <span className="latest-show__meta">
+                {showTypeLabels[data.event.show_type]} ·{" "}
+                {data.summary.match_count}{" "}
+                {data.summary.match_count === 1 ? "match" : "matches"} ·{" "}
+                {data.summary.promo_count}{" "}
+                {data.summary.promo_count === 1 ? "promo" : "promos"}
+              </span>
+            </span>
+            <span className="latest-show__rating">
+              <span className="latest-show__kick">Show rating</span>
+              {data.event.rating === null ? (
+                <b className="is-empty">Not recorded</b>
+              ) : (
+                <b>
+                  {data.event.rating.toFixed(2)}
+                  <small> / 5</small>
+                </b>
+              )}
+            </span>
+          </Link>
 
           {opener ? (
-            <div className="latest-show__highlights">
-              <MatchHighlight
-                title={matches.length === 1 ? "Opener & Main event" : "Opener"}
+            <div className="latest-show__matches">
+              <MatchCard
                 match={opener}
-                featured={matches.length === 1}
+                role={matches.length === 1 ? "Opener & main event" : "Opener"}
+                to={showPath}
               />
-
               {mainEvent && (
-                <MatchHighlight title="Main event" match={mainEvent} featured />
+                <MatchCard match={mainEvent} role="Main event" to={showPath} />
               )}
             </div>
           ) : (
-            <p className="latest-show__message">
+            <p className="latest-show__note">
               No matches were recorded for this show.
             </p>
           )}
-
-          <footer className="latest-show__footer">
-            <Link
-              className="latest-show__results-link"
-              to={`${careerPath}/history/${data.event.id}`}
-            >
-              Full show results
-              <ArrowUpRight size={17} aria-hidden="true" />
-            </Link>
-          </footer>
         </div>
       )}
     </section>
