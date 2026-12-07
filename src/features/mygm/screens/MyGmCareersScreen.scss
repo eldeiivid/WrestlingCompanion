@@ -1,461 +1,571 @@
 @use "../../../styles/tokens" as t;
 
-body:has(.mygm-careers) {
-  min-width: 0;
-}
-
+// Career library. Outside a career the accent is the Wrestling Book gold (STYLE-GUIDE §2.3);
+// each career card carries its own show colour.
 .mygm-careers {
-  font-size: 1rem;
-  overflow: clip;
   min-height: 100vh;
   min-height: 100dvh;
-  background:
-    radial-gradient(ellipse at 85% 0%, rgba(t.$brand, 0.08), transparent 50%),
-    t.$background;
+  padding-bottom: 40px;
+  background: var(--bg);
 
-  &__topbar {
-    padding: 16px 20px;
-    border-bottom: 1px solid rgba(t.$text, 0.07);
+  a {
+    text-decoration: none;
   }
-  &__topbar-inner {
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 3px;
+  }
+
+  // Header bar and stage span the screen; their content sits in the shared container
+  &__wrap {
+    @include t.container;
+  }
+
+  &__skip {
+    position: absolute;
+    z-index: 60;
+    top: -60px;
+    left: 12px;
+    padding: 10px 14px;
+    background: var(--accent-fill);
+    color: var(--accent-on);
+    @include t.display(800, false);
+    font-size: 14px;
+
+    &:focus {
+      top: 12px;
+    }
+  }
+
+  // ── Header: the lobby's game-menu bar ──
+  &__header {
+    position: sticky;
+    z-index: 20;
+    top: 0;
+    height: 68px;
+    background:
+      radial-gradient(420px 140% at 0% 50%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+      rgba(7, 8, 11, 0.9);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  &__header-inner {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    max-width: 1280px;
-    margin: 0 auto;
+    gap: 14px;
+    height: 100%;
   }
-  &__brand {
-    display: inline-flex;
-    align-items: center;
-    min-width: 0;
-    min-height: 44px;
-    border-radius: 8px;
 
-    img {
-      width: 150px;
-      height: auto;
-    }
+  &__brand img {
+    width: auto;
+    height: 32px;
   }
 
   &__back {
     display: inline-flex;
     align-items: center;
-    flex-shrink: 0;
+    gap: 8px;
+    min-height: 38px;
+    padding: 8px 14px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 999px;
+    color: var(--muted);
+    @include t.display(700, false);
+    font-size: 14px;
+    transition: color 0.15s, background 0.15s;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+    }
+  }
+
+  // ── Stage: the GM's desk from the lobby's MyGM card ──
+  &__stage {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: flex-end;
+    min-height: 400px;
+    overflow: hidden;
+
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(7, 8, 11, 0.92) 0%, rgba(7, 8, 11, 0.55) 40%, transparent 65%),
+        linear-gradient(0deg, var(--bg) 0%, transparent 45%);
+    }
+  }
+
+  &__stage-bg {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    background: var(--careers-desk) right 45% / cover no-repeat;
+  }
+
+  &__stage-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 56px 0 32px;
+
+    h1 {
+      margin: 0;
+      @include t.display;
+      font-size: clamp(48px, 6.4vw, 88px);
+      line-height: 0.88;
+      text-shadow: 0 4px 30px rgba(0, 0, 0, 0.6);
+
+      span {
+        display: block;
+        color: var(--accent-text);
+      }
+    }
+  }
+
+  &__eyebrow {
+    margin: 0;
+    padding: 5px 12px;
+    background: var(--accent-fill);
+    color: var(--accent-on);
+    @include t.display(800, false);
+    font-size: 14px;
+  }
+
+  &__description {
+    max-width: 460px;
+    margin: 0;
+    color: #d4d7e0;
+    font-size: 15px;
+    line-height: 1.55;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+  }
+
+  &__primary,
+  &__secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     gap: 8px;
     min-height: 44px;
-    padding: 10px 12px;
-    border: 1px solid rgba(t.$text, 0.1);
-    border-radius: 12px;
-    color: t.$text-muted;
-    font-size: 1rem;
-    text-decoration: none;
+    padding: 12px 20px;
+    border: 0;
+    @include t.display(800, false);
+    font-size: 17px;
+    transition: transform 0.15s ease, filter 0.15s ease;
+
+    &:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    &:active {
+      transform: translateY(0) scale(0.98);
+    }
   }
-  &__content {
-    max-width: 1280px;
-    margin: 0 auto;
-    padding: 32px 20px 40px;
+
+  &__primary {
+    margin-top: 6px;
+    background: var(--accent-fill);
+    color: var(--accent-on);
   }
-  &__header {
+
+  &__secondary {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+  }
+
+  // ── Library ──
+  &__library {
+    margin-top: 28px;
+  }
+
+  &__library-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 0 0 16px;
+
+    h2 {
+      margin: 0;
+      @include t.display;
+      font-size: 32px;
+
+      &:focus {
+        outline: none;
+      }
+    }
+  }
+
+  &__count {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  &__tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  // Borderless field with the skewed gold slab on focus (same as the auth forms)
+  &__search {
+    position: relative;
+    display: flex;
+    flex: 1 1 320px;
+    align-items: center;
+    gap: 10px;
+    max-width: 460px;
+    min-height: 46px;
+    padding: 0 8px 0 14px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: t.$radius-card;
+    color: var(--muted);
+
+    &::after {
+      content: "";
+      position: absolute;
+      right: 6px;
+      bottom: 0;
+      left: 6px;
+      height: 3px;
+      background: var(--accent);
+      transform: skewX(-20deg) scaleX(0);
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    &:focus-within::after {
+      transform: skewX(-20deg) scaleX(1);
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      height: 46px;
+      padding: 0;
+      background: none;
+      border: 0;
+      color: var(--text);
+      font: inherit;
+      font-size: 16px; // under 16px iOS Safari zooms in on focus
+
+      &::placeholder {
+        color: var(--muted);
+      }
+
+      &:focus-visible {
+        outline: none;
+      }
+
+      &::-webkit-search-cancel-button {
+        display: none;
+      }
+    }
+
+    button {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      background: none;
+      border: 0;
+      border-radius: 50%;
+      color: var(--muted);
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text);
+      }
+    }
+  }
+
+  // Filter pills (§7.3): active = solid accent
+  &__sort {
+    display: flex;
+    gap: 6px;
+
+    button {
+      min-height: 38px;
+      padding: 6px 14px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 0;
+      border-radius: 999px;
+      color: var(--muted);
+      @include t.display(700, false);
+      font-size: 14px;
+      transition: color 0.15s, background 0.15s;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: var(--text);
+      }
+
+      &[aria-pressed="true"] {
+        background: var(--accent-fill);
+        color: var(--accent-on);
+      }
+    }
+  }
+
+  &__results,
+  &__status {
+    margin: 0 0 14px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__skeleton {
+    min-height: 360px;
+    background:
+      linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.05) 50%, transparent 70%) 0 0 / 200% 100%,
+      var(--card);
+    border-radius: t.$radius-card;
+    animation: careers-shimmer 1.4s linear infinite;
+  }
+
+  // "Create a career" tile: gold, the Wrestling Book emblem under a spotlight
+  &__new a {
     position: relative;
     isolation: isolate;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 24px;
-    margin-bottom: 36px;
-    padding-bottom: 32px;
-    border-bottom: 1px solid rgba(t.$text, .08);
+    justify-content: flex-end;
+    gap: 8px;
+    height: 100%;
+    min-height: 360px;
+    padding: 22px;
+    overflow: hidden;
+    background:
+      radial-gradient(70% 55% at 50% 22%, var(--accent-soft), transparent 70%),
+      var(--card);
+    border-radius: t.$radius-card;
+    color: var(--text);
 
-    &::before { content: ""; position: absolute; z-index: -1; inset: -32px -20px 0; background: radial-gradient(ellipse at 85% 20%, rgba(t.$brand, .07), transparent 60%); pointer-events: none; }
+    img {
+      position: absolute;
+      z-index: -1;
+      top: 34px;
+      left: 50%;
+      width: 112px;
+      height: 112px;
+      filter: drop-shadow(0 12px 30px rgba(0, 0, 0, 0.6));
+      transform: translateX(-50%);
+      transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
 
-    > div {
-      min-width: 0;
+    h3 {
+      margin: 0;
+      @include t.display;
+      font-size: 38px;
+      line-height: 0.92;
     }
-    h1 {
-      margin: 14px 0;
-      font-size: clamp(2.4rem, 6vw, 4.5rem);
-      font-weight: 800;
-      letter-spacing: -0.05em;
-      line-height: 1.08;
-    }
-    h1 span {
-      color: t.$brand-hover;
-    }
-    > a {
-      width: 100%;
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
     }
   }
 
-  &__eyebrow {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 0;
-    color: t.$brand-muted;
-    font-size: 1rem;
-    font-weight: 500;
+  &__new-kick {
+    color: var(--accent-text);
+    @include t.display(700, false);
+    font-size: 13px;
     letter-spacing: 0.04em;
   }
-  &__description {
-    max-width: 48ch;
-    margin: 0;
-    color: t.$text-muted;
-    font-size: 1rem;
-    line-height: 1.7;
-  }
-  &__section-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 16px;
 
-    h2 {
-      margin: 0;
-      font-size: 1rem;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-    }
+  &__new-action {
+    margin-top: 10px;
+    color: var(--accent-text);
+    @include t.display(800, false);
+    font-size: 17px;
   }
 
-  &__count {
-    padding: 5px 9px;
-    border: 1px solid rgba(t.$text, 0.08);
-    border-radius: 8px;
-    background: t.$surface;
-    color: t.$text-muted;
-    font-size: 1rem;
-    font-variant-numeric: tabular-nums;
-  }
-  &__tools {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 28px;
-  }
-  &__search {
-    display: flex;
-    position: relative;
-    align-items: center;
-    min-width: 0;
-
-    > svg {
-      position: absolute;
-      left: 14px;
-      pointer-events: none;
-      color: t.$text-muted;
-    }
-    input {
-      box-sizing: border-box;
-      width: 100%;
-      min-width: 0;
-      min-height: 54px;
-      padding: 12px 48px 12px 42px;
-      background: t.$surface;
-      border: 1px solid rgba(t.$text, 0.12);
-      border-radius: 12px;
-      color: t.$text;
-      font: inherit;
-      font-size: 1rem;
-    }
-    input::placeholder {
-      color: t.$text-muted;
-      font-size: 1rem;
-    }
-    input::-webkit-search-cancel-button {
-      display: none;
-    }
-    button {
-      position: absolute;
-      right: 2px;
-      display: grid;
-      place-items: center;
-      width: 44px;
-      height: 44px;
-      padding: 0;
-      border: 0;
-      border-radius: 10px;
-      background: transparent;
-      color: t.$text-muted;
-    }
-  }
-
-  &__sort {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    color: t.$text-muted;
-    font-size: 1rem;
-
-    select {
-      flex: 1;
-      min-height: 54px;
-      min-width: 0;
-      padding: 10px 32px 10px 12px;
-      background: t.$surface;
-      border: 1px solid rgba(t.$text, 0.12);
-      border-radius: 12px;
-      color: t.$text;
-      font: inherit;
-      font-size: 1rem;
-      color-scheme: dark;
-    }
-  }
-
-  &__results {
-    margin: 0 0 16px;
-    color: t.$text-muted;
-    font-size: 1rem;
-    line-height: 1.6;
-  }
-  &__list {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: stretch;
-    gap: 24px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  &__button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    gap: 10px;
-    box-sizing: border-box;
-    min-width: 0;
-    min-height: 48px;
-    padding: 12px 18px;
-    border: 1px solid transparent;
-    border-radius: 12px;
-    font: inherit;
-    font-size: 1rem;
-    font-weight: 650;
-    line-height: 1.5;
-    text-align: center;
-    text-decoration: none;
-
-    svg {
-      flex-shrink: 0;
-    }
-    &--primary {
-      background: t.$brand;
-      color: t.$brand-ink;
-    }
-    &--secondary {
-      background: t.$surface-raised;
-      border-color: t.$border;
-      color: t.$text;
-    }
-  }
-
-  &__status {
-    margin: 0 0 16px;
-    color: t.$text-muted;
-    font-size: 1rem;
-  }
+  // Empty, error and no-results states
   &__empty {
     display: flex;
     flex-direction: column;
     align-items: center;
-    min-width: 0;
-    padding: 36px 20px;
-    background:
-      radial-gradient(ellipse at 50% 0%, rgba(t.$brand, 0.08), transparent 70%),
-      t.$surface;
-    border: 1px solid rgba(t.$text, 0.08);
-    border-radius: 24px;
+    gap: 10px;
+    padding: 48px 20px;
+    background: radial-gradient(60% 70% at 50% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%),
+      var(--card);
+    border-radius: t.$radius-card;
+    color: var(--accent-text);
     text-align: center;
 
+    img {
+      width: 88px;
+      height: 88px;
+      margin-bottom: 6px;
+      filter: drop-shadow(0 10px 26px rgba(0, 0, 0, 0.6));
+    }
+
     h3 {
-      margin: 20px 0 12px;
-      font-size: clamp(1.25rem, 3vw, 1.5rem);
-      font-weight: 650;
-      letter-spacing: -0.025em;
-      line-height: 1.3;
+      margin: 0;
+      color: var(--text);
+      @include t.display;
+      font-size: 32px;
+      line-height: 0.95;
     }
-    > p {
-      max-width: 44ch;
-      margin: 0 0 24px;
-      color: t.$text-muted;
-      font-size: 1rem;
-      line-height: 1.75;
-      overflow-wrap: anywhere;
-    }
-    .mygm-careers__button {
-      max-width: 100%;
+
+    p {
+      max-width: 420px;
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.55;
     }
   }
 
-  &__empty-icon {
-    display: grid;
-    place-items: center;
-    width: 64px;
-    height: 64px;
-    background: rgba(t.$brand, 0.1);
-    border: 1px solid rgba(t.$brand, 0.12);
-    border-radius: 20px;
-    color: t.$brand;
-  }
-  &__skeleton {
-    overflow: hidden;
-    padding-bottom: 24px;
-    background: t.$surface;
-    border: 1px solid rgba(t.$text, 0.08);
-    border-radius: 24px;
+  &__footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 40px;
+    color: var(--muted);
+    font-size: 13px;
 
-    > div {
-      height: 240px;
-      margin-bottom: 24px;
-      background: t.$surface-raised;
+    img {
+      width: 22px;
+      height: 22px;
+      opacity: 0.7;
     }
-    > span {
-      display: block;
-      width: 70%;
-      height: 16px;
-      margin: 16px 20px;
-      background: t.$surface-raised;
-      border-radius: 6px;
-    }
-    > span:last-child {
-      width: 40%;
-      height: 44px;
-    }
-  }
 
-  a:focus-visible,
-  button:focus-visible,
-  input:focus-visible,
-  select:focus-visible {
-    outline: 2px solid t.$brand;
-    outline-offset: 4px;
-  }
-}
-
-.mygm-careers {
-  &__skip { position: absolute; z-index: 5; top: 12px; left: 20px; padding: 14px; border-radius: 8px; background: t.$brand; color: t.$brand-ink; transform: translateY(-180%); &:focus { transform: none; } }
-  &__hero-art { display: none; }
-  &__search-hint { margin: 0; color: t.$text-muted; font-size: 1rem; line-height: 1.6; }
-  &__new-tile {
-    min-width: 0;
-    > a { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; min-height: 280px; padding: 32px 24px; border: 1px dashed rgba(t.$brand, .3); border-radius: 24px; background: radial-gradient(ellipse at 50% 30%, rgba(t.$brand, .05), transparent 70%); text-align: center; text-decoration: none; }
-    h3 { margin: 24px 0 12px; font-size: 1.5rem; letter-spacing: -.03em; }
-    p { max-width: 28ch; margin: 0; color: t.$text-muted; font-size: 1rem; line-height: 1.7; }
-  }
-  &__new-icon { display: grid; place-items: center; width: 60px; height: 60px; border: 1px solid rgba(t.$brand, .22); border-radius: 50%; background: rgba(t.$brand, .08); color: t.$brand-hover; }
-  &__new-action { display: inline-flex; align-items: center; gap: 12px; margin-top: 28px; min-height: 44px; color: t.$brand-hover; font-size: 1rem; font-weight: 600; }
-  #career-library-title { scroll-margin-top: 24px; }
-  [tabindex="-1"]:focus-visible { outline: 2px solid t.$brand-hover; outline-offset: 4px; }
-}
-
-@media (min-width: t.$screen-sm-min) {
-  .mygm-careers {
-    &__topbar {
-      padding: 20px 32px;
-    }
-    &__brand img {
-      width: 210px;
-    }
-    &__content {
-      padding: 40px 32px 48px;
-    }
-    &__header > a {
-      width: auto;
-    }
-    &__empty {
-      padding: 48px 32px;
+    p {
+      margin: 0;
     }
   }
 }
 
-@media (min-width: 768px) {
-  .mygm-careers__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mygm-careers__tools { grid-template-columns: minmax(0, 1fr) auto; gap: 12px 24px; }
-  .mygm-careers__search-hint { grid-column: 1 / -1; }
-}
-
-@media (min-width: t.$screen-lg-min) {
-  .mygm-careers__header {
-    padding-block: 16px 40px;
-    gap: 32px;
+@media (min-width: t.$screen-md-min) {
+  .mygm-careers__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .mygm-careers__header h1 { font-size: clamp(2.5rem, 4vw, 3.5rem); }
-  .mygm-careers__header h1 br { display: none; }
 }
 
 @media (min-width: t.$screen-xl-min) {
-  .mygm-careers__list {
+  .mygm-careers__grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .mygm-careers__header > div:first-child { max-width: 70%; }
-  .mygm-careers__hero-art { display: grid; justify-items: center; gap: 20px; position: absolute; right: 24px; top: 16px; width: 200px; padding: 20px 0; border-block: 1px solid rgba(t.$brand, .15); color: t.$brand-muted; img { width: 140px; height: 120px; object-fit: contain; opacity: .65; } span { font-size: 1rem; text-align: center; line-height: 1.6; } }
+
+  .mygm-careers__skeleton,
+  .mygm-careers__new a {
+    min-height: 380px;
+  }
 }
 
 @media (hover: hover) {
-  .mygm-careers {
-    &__back:hover,
-    &__search button:hover {
-      background: t.$surface-raised;
-      color: t.$text;
+  .mygm-careers__new a {
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    &:hover {
+      transform: translateY(-4px);
     }
-    &__button--primary:hover {
-      background: t.$brand-hover;
-      box-shadow: 0 8px 24px rgba(t.$brand, .14);
+
+    &:hover img {
+      transform: translateX(-50%) scale(1.06);
     }
-    &__button--secondary:hover,
-    &__search input:hover,
-    &__sort select:hover {
-      border-color: t.$border-hover;
-    }
-    &__new-tile > a:hover { border-color: t.$brand; background-color: rgba(t.$brand, .04); }
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media (max-width: #{t.$screen-md-min - 1px}) {
   .mygm-careers {
     &__header {
-      animation: career-library-enter 260ms ease-out both;
+      height: 58px;
+      padding-top: env(safe-area-inset-top, 0px);
+      box-sizing: content-box;
+      background: rgba(7, 8, 11, 0.97);
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
-    &__button,
-    &__back {
-      transition:
-        background-color 160ms ease,
-        border-color 160ms ease,
-        transform 120ms ease;
+
+    &__brand img {
+      height: 26px;
     }
-    &__new-tile > a { transition: border-color 180ms ease, background-color 180ms ease; }
-    &__search input,
-    &__sort select {
-      transition: border-color 160ms ease;
+
+    &__stage {
+      min-height: 520px;
+
+      &::after {
+        background: linear-gradient(0deg, var(--bg) 0%, rgba(7, 8, 11, 0.7) 40%, transparent 68%);
+      }
     }
-    &__button:active {
-      transform: scale(0.985);
+
+    &__stage-bg {
+      background: var(--careers-desk-mobile) center top / 100% auto no-repeat;
     }
-    &__skeleton > div,
-    &__skeleton > span {
-      animation: career-skeleton-pulse 1.5s ease-in-out infinite;
+
+    &__stage-copy {
+      padding-bottom: 24px;
+
+      h1 {
+        font-size: 48px;
+      }
+    }
+
+    &__primary {
+      align-self: stretch;
+    }
+
+    &__library-head h2 {
+      font-size: 26px;
+    }
+
+    &__search {
+      flex-basis: 100%;
+      max-width: none;
+    }
+
+    &__sort {
+      width: 100%;
+
+      button {
+        flex: 1;
+      }
+    }
+
+    &__new a {
+      min-height: 280px;
     }
   }
 }
 
-@keyframes career-library-enter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
+@keyframes careers-shimmer {
   to {
-    opacity: 1;
-    transform: translateY(0);
+    background-position: -200% 0, 0 0;
   }
 }
 
-@keyframes career-skeleton-pulse {
-  50% {
-    opacity: 0.5;
+@media (prefers-reduced-motion: reduce) {
+  .mygm-careers *,
+  .mygm-careers *::before,
+  .mygm-careers *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

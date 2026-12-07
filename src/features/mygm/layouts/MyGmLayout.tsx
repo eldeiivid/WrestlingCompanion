@@ -12,6 +12,7 @@ import { canonicalMyGmPath, myGmCareerPath } from "../routes/mygmPaths";
 
 import type { MyGmOutletContext } from "../types/mygm.types";
 import type { ResolvedMyGmRoute } from "../routes/mygmPaths";
+import { readableInk, validBrandColor } from "../rules/brandColor";
 
 import "./MyGmLayout.scss";
 
@@ -20,18 +21,6 @@ type CareerTheme = CSSProperties & {
   "--accent": string;
   "--accent-on": string;
 };
-
-const fallbackAccent = "#E2231A";
-
-// Text on top of the show colour must stay legible (NXT yellow, WCW orange need dark ink).
-function readableInk(hex: string) {
-  const channel = (offset: number) => {
-    const value = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255;
-    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  };
-  const luminance = 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
-  return luminance > 0.36 ? "#111111" : "#ffffff";
-}
 
 interface CareerSeasonGateProps {
   context: MyGmOutletContext;
@@ -161,7 +150,7 @@ function MyGmCareerLayout({ route }: { route: ResolvedMyGmRoute }) {
 
   const primaryColor = career.brand_primary_color;
 
-  const accent = primaryColor && /^#[0-9a-f]{6}$/i.test(primaryColor) ? primaryColor : fallbackAccent;
+  const accent = validBrandColor(primaryColor);
 
   // Inside a career the only accent is the show colour (STYLE-GUIDE §2.2)
   const theme: CareerTheme = {

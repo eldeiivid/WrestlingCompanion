@@ -1,38 +1,259 @@
 @use "../../../../styles/tokens" as t;
 
-.mygm-career-card {
-  --card-ink: color-mix(in srgb, var(--card-brand) 55%, #{t.$text});
+// Scene card per career (STYLE-GUIDE §7.1). Each card carries its own show colour:
+// --brand (set inline), --brand-on (contrast ink) and the derived text colour below.
+.career-card {
+  --brand-text: color-mix(in srgb, var(--brand) 65%, #fff);
   min-width: 0;
-  font-size: 1rem;
-  &__surface { display: flex; flex-direction: column; height: 100%; overflow: hidden; background: t.$surface; border: 1px solid rgba(t.$text,.1); border-radius: 24px; }
-  &__visual { position: relative; isolation: isolate; display: flex; align-items: center; height: 240px; flex-shrink: 0; overflow: hidden; padding: 24px;
-    background: radial-gradient(ellipse at 80% 30%,var(--card-tint),transparent 75%),linear-gradient(180deg,rgba(t.$background,.3),rgba(t.$background,.8)),var(--card-arena) center / cover,t.$background;
-    &::after { position: absolute; z-index: -1; inset: 0; content: ""; background: linear-gradient(90deg,rgba(t.$background,.55),rgba(t.$background,.1) 70%); pointer-events: none; }
-    &::before { position: absolute; z-index: 3; bottom: 0; left: 24px; right: 24px; height: 2px; content: ""; background: linear-gradient(90deg,var(--card-brand),transparent); }
+  list-style: none;
+
+  &__scene {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 18px;
+    height: 100%;
+    min-height: 360px;
+    padding: 22px;
+    overflow: hidden;
+    background: var(--card);
+    border-radius: t.$radius-card;
+
+    // Dark fade so the copy reads over any brand background
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background:
+        linear-gradient(0deg, var(--card) 18%, color-mix(in srgb, var(--card) 70%, transparent) 46%, transparent 78%),
+        radial-gradient(120% 70% at 100% 0%, color-mix(in srgb, var(--brand) 30%, transparent), transparent 60%);
+      pointer-events: none;
+    }
+
+    // Brand-coloured slab along the bottom edge
+    &::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      height: 4px;
+      background: var(--brand);
+    }
   }
-  &__background { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  &__brand { position: relative; z-index: 1; display: grid; align-content: center; justify-items: start; gap: 12px; width: 49%; min-width: 0; color: t.$text; > span { font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; } }
-  &__logo { width: 100%; max-width: 190px; height: 140px; object-fit: contain; object-position: left center; filter: drop-shadow(0 4px 10px rgba(0,0,0,.4)); }
-  &__portrait { position: absolute; z-index: 0; right: -8px; bottom: 0; width: 58%; height: calc(100% - 12px); pointer-events: none;
-    img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(-8px 4px 14px rgba(0,0,0,.3)); }
+
+  // Brand background (or the ring texture when the brand has none), tinted with its colour
+  &__art {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    background: url("#{t.$textures}stk-bg-1.webp") center / cover no-repeat, var(--card);
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 30%;
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: color-mix(in srgb, var(--brand) 70%, transparent);
+      mix-blend-mode: color;
+    }
   }
-  &__body { display: flex; flex: 1; flex-direction: column; padding: 24px; h3 { margin: 0 0 16px; font-size: 1.5rem; font-weight: 650; letter-spacing: -.025em; line-height: 1.35; overflow-wrap: anywhere; } }
-  &__period { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: auto; color: t.$text-muted; font-size: 1rem; font-variant-numeric: tabular-nums; strong { color: t.$text; font-weight: 600; } }
-  &__footer { display: grid; gap: 10px; margin-top: 24px; }
-  &__overview, &__continue { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 48px; padding: 10px 12px; border: 1px solid rgba(t.$text,.14); border-radius: 12px; background: transparent; color: t.$brand-muted; font-size: 1rem; font-weight: 600; text-decoration: none; text-align: center; line-height: 1.5; svg { flex-shrink: 0; } }
-  &__continue { justify-content: space-between; background: var(--card-tint); border-color: color-mix(in srgb,var(--card-brand) 35%,transparent); color: t.$text; }
-  &__overview:focus-visible, &__continue:focus-visible { outline: 2px solid t.$brand-hover; outline-offset: 3px; }
+
+  &__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  &__logo {
+    width: auto;
+    max-width: 60%;
+    height: 64px;
+    object-fit: contain;
+    object-position: left center;
+    filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.6));
+  }
+
+  &__logo-text {
+    @include t.display;
+    font-size: 30px;
+    line-height: 1;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+    overflow-wrap: anywhere;
+  }
+
+  &__pill {
+    flex-shrink: 0;
+    padding: 4px 10px;
+    background: rgba(0, 0, 0, 0.55);
+    border-radius: 999px;
+    color: var(--text);
+    @include t.display(700, false);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+
+    h3 {
+      margin: 0;
+      @include t.display;
+      font-size: 38px;
+      line-height: 0.92;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__kick {
+    color: var(--brand-text);
+    @include t.display(700, false);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+  }
+
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  // Season progress: one skewed meter (§7.5)
+  &__season {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 4px;
+
+    span {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    i {
+      position: relative;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      transform: skewX(-20deg);
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: var(--season-progress);
+        background: var(--brand);
+      }
+    }
+  }
+
+  &__actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  &__continue,
+  &__preview {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 18px;
+    border: 0;
+    @include t.display(800, false);
+    font-size: 16px;
+    text-decoration: none;
+    transition: transform 0.15s ease, filter 0.15s ease, background 0.15s ease;
+
+    &:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    &:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--brand-text);
+      outline-offset: 3px;
+    }
+  }
+
+  &__continue {
+    flex: 1;
+    background: var(--brand);
+    color: var(--brand-on);
+  }
+
+  &__preview {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 2px;
+    color: var(--text);
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+  }
 }
+
+@media (min-width: t.$screen-xl-min) {
+  .career-card__scene {
+    min-height: 380px;
+  }
+}
+
 @media (hover: hover) {
-  .mygm-career-card__surface:hover { border-color: color-mix(in srgb,var(--card-brand) 50%,transparent); }
-  .mygm-career-card__overview:hover { background: t.$surface-raised; color: t.$text; }
-  .mygm-career-card__continue:hover { background: color-mix(in srgb,var(--card-brand) 26%,#{t.$surface}); }
+  .career-card__scene {
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    &:hover {
+      transform: translateY(-4px);
+    }
+
+    &:hover .career-card__art {
+      transform: scale(1.04);
+    }
+  }
 }
+
 @media (prefers-reduced-motion: no-preference) {
-  .mygm-career-card { animation: mygm-card-enter 300ms ease-out var(--card-enter-delay,0ms) both; }
-  .mygm-career-card__surface, .mygm-career-card__overview, .mygm-career-card__continue { transition: border-color 180ms ease,background-color 180ms ease,transform 120ms ease; }
-  .mygm-career-card__continue svg { transition: transform 180ms ease; }
-  .mygm-career-card__overview:active, .mygm-career-card__continue:active { transform: scale(.985); }
-  @media (hover: hover) { .mygm-career-card__continue:hover svg { transform: translateX(3px); } }
+  .career-card {
+    animation: career-card-enter 0.32s ease-out var(--enter-delay, 0ms) both;
+  }
 }
-@keyframes mygm-card-enter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+@keyframes career-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .career-card *,
+  .career-card *::after {
+    transition: none !important;
+  }
+}

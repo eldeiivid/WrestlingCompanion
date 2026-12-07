@@ -311,6 +311,7 @@ Siempre respetar `prefers-reduced-motion: reduce` (sin animaciones ni autoplay).
 - Imágenes decorativas `alt=""`; el nombre del luchador siempre está en texto.
 - El carrusel tiene `aria-roledescription="carousel"`, región `aria-live="polite"` y controles etiquetados.
 - Objetivos táctiles ≥ 38 px; tab bar con `safe-area`.
+- Campos de texto (`input`, `select`, `textarea`): **16 px mínimo** de tamaño de letra, también en escritorio. Por debajo, Safari en iOS hace zoom a la pantalla al enfocarlos (decisión del propietario, 7 dic 2026).
 
 ---
 

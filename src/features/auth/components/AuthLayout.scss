@@ -310,7 +310,7 @@
       border: 0;
       outline: 0;
       color: var(--text);
-      font: 500 15px t.$font-body;
+      font: 500 16px t.$font-body; // under 16px iOS Safari zooms in on focus
 
       &::placeholder {
         color: #6d7282;
