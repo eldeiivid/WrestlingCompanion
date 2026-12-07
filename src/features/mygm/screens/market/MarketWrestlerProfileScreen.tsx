@@ -45,7 +45,7 @@ export default function MarketWrestlerProfileScreen() {
     <WrestlerProfileView
       careerId={career.id}
       backPath={`${careerPath}/market`}
-      backLabel="Back to market"
+      backLabel="Market"
       data={profile ?? null}
       isLoading={isLoading}
       errorMessage={errorMessage}

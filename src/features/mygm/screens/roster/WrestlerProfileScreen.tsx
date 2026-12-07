@@ -15,10 +15,15 @@ interface WrestlerProfileScreenProps {
 export default function WrestlerProfileScreen({
   origin = "roster",
 }: WrestlerProfileScreenProps) {
-  const { career, careerPath, refreshCareer, wrestlerId: rosterWrestlerId } =
-    useOutletContext<MyGmOutletContext>();
+  const {
+    career,
+    careerPath,
+    refreshCareer,
+    wrestlerId: rosterWrestlerId,
+  } = useOutletContext<MyGmOutletContext>();
   const { wrestlerId: marketWrestlerId } = useParams<{ wrestlerId: string }>();
-  const wrestlerId = origin === "market" ? marketWrestlerId : rosterWrestlerId ?? undefined;
+  const wrestlerId =
+    origin === "market" ? marketWrestlerId : (rosterWrestlerId ?? undefined);
 
   const { data, isLoading, errorMessage, retry } = useWrestlerProfile(
     career.id,
@@ -34,7 +39,7 @@ export default function WrestlerProfileScreen({
     <WrestlerProfileView
       careerId={career.id}
       backPath={`${careerPath}/${origin}`}
-      backLabel={origin === "market" ? "Back to market" : "Back to roster"}
+      backLabel={origin === "market" ? "Market" : "Roster"}
       data={data}
       championshipHistory={data?.championship_history}
       isLoading={isLoading}

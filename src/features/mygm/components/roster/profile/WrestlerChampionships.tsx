@@ -1,7 +1,17 @@
 import { useId, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { BriefcaseBusiness, Trophy } from "lucide-react";
+
+import { useMyGmCareerPath } from "../../../hooks/useMyGmCareerPath";
+import { myGmTitlePath } from "../../../routes/mygmPaths";
 import type { DashboardChampionship } from "../../../types/dashboard.types";
-import type { WrestlerProfileChampionship, WrestlerProfileReign } from "../../../types/roster/wrestlerProfile.types";
+import type {
+  WrestlerProfileChampionship,
+  WrestlerProfileReign,
+} from "../../../types/roster/wrestlerProfile.types";
+import { formatShortTick, plural } from "./profileFormat";
+
 import "./WrestlerChampionships.scss";
 
 interface WrestlerChampionshipsProps {
@@ -10,140 +20,203 @@ interface WrestlerChampionshipsProps {
   wrestlerId: string;
 }
 
+type Reign = WrestlerProfileChampionship | WrestlerProfileReign;
+
 const categoryLabels: Record<DashboardChampionship["category"], string> = {
-  world: "World",
-  midcard: "Midcard",
-  tag_team: "Tag team",
+  world: "World title",
+  midcard: "Midcard title",
+  tag_team: "Tag team title",
   mitb: "Money in the Bank",
   other: "Championship",
 };
 
-function ChampionshipImage({ src, isMitb }: { src: string | null; isMitb: boolean }) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+function isCurrent(reign: Reign) {
+  return !("status" in reign) || reign.status === "current";
+}
 
-  return (
-    <div className="wrestler-championships__image" aria-hidden="true">
-      {src && src !== failedUrl ? (
-        <img
-          src={src}
-          alt=""
-          loading="lazy"
-          onError={() => setFailedUrl(src)}
-        />
-      ) : (
-        isMitb ? <BriefcaseBusiness size={48} /> : <Trophy size={48} />
-      )}
-    </div>
+function byNewest(a: Reign, b: Reign) {
+  return b.won_tick - a.won_tick;
+}
+
+// Belt or briefcase art; the icon stands in when the image is missing or fails
+function Art({ reign, size }: { reign: Reign; size: number }) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const Icon = reign.category === "mitb" ? BriefcaseBusiness : Trophy;
+
+  return reign.image_url && reign.image_url !== failedUrl ? (
+    <img
+      src={reign.image_url}
+      alt=""
+      loading="lazy"
+      onError={() => setFailedUrl(reign.image_url)}
+    />
+  ) : (
+    <Icon className="wrestler-titles__icon" size={size} aria-hidden="true" />
   );
 }
 
-function formatTick(tick: number): string {
-  const season = Math.floor((tick - 1) / 50) + 1;
-  const week = ((tick - 1) % 50) + 1;
+// Link to the title page when the championship has one
+function TitleLink({
+  reign,
+  className,
+  children,
+}: {
+  reign: Reign;
+  className: string;
+  children: ReactNode;
+}) {
+  const careerPath = useMyGmCareerPath();
 
-  return `Season ${season} · Week ${week}`;
+  return reign.slug && reign.category !== "mitb" ? (
+    <Link className={className} to={myGmTitlePath(careerPath, reign.slug)}>
+      {children}
+    </Link>
+  ) : (
+    <div className={className}>{children}</div>
+  );
 }
 
+function Showcase({ reign, wrestlerId }: { reign: Reign; wrestlerId: string }) {
+  const isMitb = reign.category === "mitb";
+  const partners = reign.holders.filter((holder) => holder.id !== wrestlerId);
+
+  return (
+    <TitleLink reign={reign} className="wrestler-titles__showcase">
+      <span className="wrestler-titles__cone" aria-hidden="true" />
+      <span
+        className="wrestler-titles__belt"
+        style={
+          reign.image_url
+            ? ({ "--belt": `url("${reign.image_url}")` } as CSSProperties)
+            : undefined
+        }
+        aria-hidden="true"
+      >
+        <Art reign={reign} size={64} />
+      </span>
+      <span className="wrestler-titles__floor" aria-hidden="true" />
+      <span className="wrestler-titles__kick">
+        {isMitb
+          ? "Money in the Bank · Holder"
+          : `${categoryLabels[reign.category]} · Current champion`}
+      </span>
+      <h3>{reign.name}</h3>
+      <span className="wrestler-titles__since">
+        {isMitb ? "Holding since" : "Champion since"}{" "}
+        {formatShortTick(reign.won_tick)}
+        {partners.length > 0 &&
+          ` · with ${partners.map((holder) => holder.name).join(" & ")}`}
+      </span>
+      <dl className="wrestler-titles__honours">
+        <div>
+          <dt>Weeks</dt>
+          <dd>{reign.duration_weeks}</dd>
+        </div>
+        {!isMitb && (
+          <div>
+            <dt>Defenses</dt>
+            <dd>{reign.defenses}</dd>
+          </div>
+        )}
+      </dl>
+    </TitleLink>
+  );
+}
+
+function Plaque({ reign }: { reign: Reign }) {
+  const isMitb = reign.category === "mitb";
+  const lostTick = "lost_tick" in reign ? reign.lost_tick : null;
+
+  return (
+    <li>
+      <TitleLink reign={reign} className="wrestler-titles__plaque">
+        <span className="wrestler-titles__art" aria-hidden="true">
+          <Art reign={reign} size={36} />
+        </span>
+        <b>{reign.name}</b>
+        <span className="wrestler-titles__meta">
+          {formatShortTick(reign.won_tick)}
+          {lostTick !== null && ` – ${formatShortTick(lostTick)}`}
+          {!isMitb && ` · ${plural(reign.defenses, "defense")}`}
+        </span>
+        <span className="wrestler-titles__weeks">
+          {reign.duration_weeks}
+          <i> {reign.duration_weeks === 1 ? "week" : "weeks"}</i>
+        </span>
+      </TitleLink>
+    </li>
+  );
+}
+
+// Wrestler profile · championships (c-wrestler-profile.html §4): current belts under a spotlight,
+// past reigns as a hall of plaques, and briefcases only when the wrestler has held one.
 export default function WrestlerChampionships({
   championships,
   history,
   wrestlerId,
 }: WrestlerChampionshipsProps) {
-  const currentTitles = history
-    ? history.filter(reign => reign.status === "current" && reign.category !== "mitb")
-    : championships.filter(title => title.category !== "mitb");
-  const reigns = history?.filter(reign => reign.category !== "mitb" && reign.status === "completed")
-    .sort((a, b) => b.won_tick - a.won_tick);
-  const briefcases = history?.filter(reign => reign.category === "mitb")
-    .sort((a, b) => Number(b.status === "current") - Number(a.status === "current") || b.won_tick - a.won_tick)
-    ?? championships.filter(title => title.category === "mitb");
-
-  return (
-    <>
-      <ChampionshipSection title="Current championships" description="The titles held right now in this career." variant="current" entries={currentTitles} wrestlerId={wrestlerId} emptyMessage="No championships currently held." />
-      {reigns && <ChampionshipSection title="Past reigns" description="Every completed reign, with its own place in the record books." variant="history" entries={reigns} wrestlerId={wrestlerId} emptyMessage="No completed championship reigns yet." />}
-      <ChampionshipSection title="Money in the Bank" description="Briefcase possessions, tracked separately from championship reigns." variant="briefcases" entries={briefcases} wrestlerId={wrestlerId} emptyMessage={history ? "No Money in the Bank possessions recorded in this career." : "No Money in the Bank briefcase currently held."} />
-    </>
-  );
-}
-
-function ChampionshipSection({ title, description, variant, entries, wrestlerId, emptyMessage }: {
-  title: string;
-  description: string;
-  variant: "current" | "history" | "briefcases";
-  entries: (WrestlerProfileChampionship | WrestlerProfileReign)[];
-  wrestlerId: string;
-  emptyMessage: string;
-}) {
   const headingId = useId();
+  const reigns: Reign[] = history ?? championships;
+  const titles = reigns.filter((reign) => reign.category !== "mitb");
+  const current = titles.filter(isCurrent).sort(byNewest);
+  const past = titles.filter((reign) => !isCurrent(reign)).sort(byNewest);
+  const briefcases = reigns.filter((reign) => reign.category === "mitb");
+  const currentBriefcases = briefcases.filter(isCurrent);
+  const pastBriefcases = briefcases
+    .filter((reign) => !isCurrent(reign))
+    .sort(byNewest);
 
   return (
-    <section className={`wrestler-championships wrestler-championships--${variant}`} aria-labelledby={headingId}>
-      <header className="wrestler-championships__header">
-        <div><h2 id={headingId}>{title}<span>{entries.length}</span></h2><p>{description}</p></div>
+    <section className="wrestler-titles" aria-labelledby={headingId}>
+      <header className="wrestler-titles__head">
+        <h2 id={headingId}>Championships</h2>
+        <span>
+          {current.length} current
+          {history && ` · ${past.length} past`}
+        </span>
       </header>
 
-      {entries.length === 0 ? (
-        <p className="wrestler-championships__empty">
-          {emptyMessage}
+      {current.map((reign) => (
+        <Showcase key={reign.reign_id} reign={reign} wrestlerId={wrestlerId} />
+      ))}
+
+      {past.length > 0 && (
+        <>
+          <h3 className="wrestler-titles__sub">Past reigns</h3>
+          <ul className="wrestler-titles__hall">
+            {past.map((reign) => (
+              <Plaque key={reign.reign_id} reign={reign} />
+            ))}
+          </ul>
+        </>
+      )}
+
+      {current.length === 0 && past.length === 0 && (
+        <p className="wrestler-titles__empty">
+          {history
+            ? "No championship reigns yet."
+            : "No championships currently held."}
         </p>
-      ) : (
-        <ul className="wrestler-championships__list">
-          {entries.map((championship) => {
-            const historical = "lost_tick" in championship;
-            const lostTick = historical ? championship.lost_tick : null;
-            const isCurrent = historical ? championship.status === "current" : true;
-            const isMitb = championship.category === "mitb";
-            const isTagTeam = historical ? championship.division === "tag_team" : championship.holders.length > 1;
-            const partners = championship.holders.filter(holder => holder.id !== wrestlerId);
-            return (
-            <li
-              className="wrestler-championships__card"
-              key={championship.reign_id}
-              data-current={isCurrent}
-            >
-              <div className="wrestler-championships__badges">
-                <span className={`wrestler-championships__status${isCurrent ? " wrestler-championships__status--current" : ""}`}>{isCurrent ? "Current" : "Completed"}</span>
-                {isMitb && <span className="wrestler-championships__status"><BriefcaseBusiness size={13} aria-hidden="true" /> MITB briefcase</span>}
-              </div>
-              <ChampionshipImage src={championship.image_url} isMitb={isMitb} />
+      )}
 
-              <div className="wrestler-championships__identity">
-                <p className="wrestler-championships__category">
-                  {categoryLabels[championship.category]}
-                </p>
-
-                <h3>{championship.name}</h3>
-              </div>
-
-              {isTagTeam && <dl className="wrestler-championships__holders">
-                <dt>Tag team partners</dt>
-                <dd>{partners.map(holder => holder.name).join(" & ") || "Partner unavailable"}</dd>
-              </dl>}
-
-              <dl className="wrestler-championships__dates">
-                <div><dt>Won</dt><dd>{formatTick(championship.won_tick)}</dd></div>
-                <div><dt>Ended</dt><dd>{lostTick === null ? "Ongoing" : formatTick(lostTick)}</dd></div>
-              </dl>
-
-                <dl className="wrestler-championships__stats">
-                  <div>
-                    <dt>{isMitb ? "Possession duration" : "Reign duration"}</dt>
-                    <dd>
-                      {championship.duration_weeks}{" "}
-                      <span>{championship.duration_weeks === 1 ? "week" : "weeks"}</span>
-                    </dd>
-                  </div>
-
-                  {!isMitb && <div>
-                    <dt>Successful defenses</dt>
-                    <dd>{championship.defenses}</dd>
-                  </div>}
-                </dl>
-            </li>
-            );
-          })}
-        </ul>
+      {briefcases.length > 0 && (
+        <>
+          <h3 className="wrestler-titles__sub">Money in the Bank</h3>
+          {currentBriefcases.map((reign) => (
+            <Showcase
+              key={reign.reign_id}
+              reign={reign}
+              wrestlerId={wrestlerId}
+            />
+          ))}
+          {pastBriefcases.length > 0 && (
+            <ul className="wrestler-titles__hall">
+              {pastBriefcases.map((reign) => (
+                <Plaque key={reign.reign_id} reign={reign} />
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </section>
   );

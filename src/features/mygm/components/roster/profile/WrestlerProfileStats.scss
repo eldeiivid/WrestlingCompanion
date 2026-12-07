@@ -1,80 +1,86 @@
 @use "../../../../../styles/tokens" as t;
+@use "../../dashboard/dashboard";
 
-.wrestler-profile-stats {
-  --stats-accent: var(--career-accent, #{t.$text-muted});
-  --stats-ink: color-mix(in srgb, var(--stats-accent) 60%, #{t.$text});
-  container-type: inline-size;
-  min-width: 0;
+// Career numbers (STYLE-GUIDE §7.6): 2 columns on phones, 4 on tablets, 7 slots on wide screens
+.wrestler-numbers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
 
-  &__header {
-    margin-bottom: 18px;
-    h2 { margin: 0 0 6px; color: t.$text; font-size: 1.125rem; font-weight: 650; letter-spacing: -.025em; line-height: 1.3; }
-    p { margin: 0; color: t.$text-muted; font-size: .8125rem; line-height: 1.6; }
+  @media (min-width: t.$screen-md-min) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  &__panel {
+
+  @media (min-width: t.$screen-xl-min) {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
     min-width: 0;
-    padding: 24px;
-    background: radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--stats-accent) 9%, transparent), transparent 65%), t.$surface;
-    border: 1px solid rgba(t.$text, .08);
-    border-radius: 24px;
+    padding: 14px 16px;
+    background: var(--card);
+    border-radius: t.$radius-card;
   }
-  &__performance { display: grid; gap: 28px; min-width: 0; }
-  &__win-rate {
-    min-width: 0;
-    p { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--stats-ink); font-size: .75rem; font-weight: 600; }
-    strong { display: block; color: t.$text; font-size: clamp(3rem, 8cqi, 4.5rem); letter-spacing: -.06em; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
-    > span { display: block; margin-top: 10px; color: t.$text-muted; font-size: .6875rem; line-height: 1.5; }
-    progress {
-      display: block;
-      appearance: none;
-      width: 100%;
-      max-width: 240px;
-      height: 5px;
-      margin-top: 20px;
-      overflow: hidden;
-      border: 0;
-      border-radius: 8px;
-      background: t.$surface-raised;
-      accent-color: var(--stats-ink);
-      &::-webkit-progress-bar { background: t.$surface-raised; }
-      &::-webkit-progress-value { background: var(--stats-ink); border-radius: 8px; }
-      &::-moz-progress-bar { background: var(--stats-ink); border-radius: 8px; }
-    }
+
+  dt {
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
-  &__results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: center; gap: 24px 12px; margin: 0; min-width: 0; }
-  &__result {
-    min-width: 0;
-    dt { color: t.$text-muted; font-size: .75rem; line-height: 1.5; overflow-wrap: anywhere; }
-    dd { margin: 8px 0 0; color: t.$text; font-size: clamp(1.75rem, 4cqi, 2.75rem); font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -.045em; line-height: 1.15; overflow-wrap: anywhere; }
-    &--wins dd { color: var(--stats-ink); }
-    &--draws dd, &--no-contests dd { font-size: 1.25rem; color: t.$text-muted; font-weight: 600; }
-  }
-  &__details {
+
+  dd {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px 16px;
-    margin: 28px 0 0;
-    padding-top: 24px;
-    border-top: 1px solid rgba(t.$text, .08);
-    > div { min-width: 0; }
-    > div:first-child { grid-column: 1 / -1; }
-    dt { display: flex; align-items: center; gap: 7px; color: t.$text-muted; font-size: .75rem; line-height: 1.5; svg { flex-shrink: 0; color: var(--stats-ink); } }
-    dd { margin: 10px 0 0; color: t.$text; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.025em; line-height: 1.3; overflow-wrap: anywhere;
-      > span { color: t.$text-muted; font-size: .8125rem; font-weight: 400; letter-spacing: normal; }
-      > .wrestler-profile-stats__unrated { font-size: .875rem; }
+    gap: 8px;
+    margin: 0;
+  }
+
+  b {
+    @include t.display;
+    font-size: 28px;
+    line-height: 1;
+
+    @media (min-width: t.$screen-md-min) {
+      font-size: 34px;
+    }
+
+    i {
+      color: var(--muted);
+      font-size: 14px;
+      font-style: normal;
     }
   }
-}
 
-@container (min-width: 680px) {
-  .wrestler-profile-stats {
-    &__panel { padding: 32px; }
-    &__performance { grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); gap: 40px; }
-    &__results { padding-left: 32px; border-left: 1px solid rgba(t.$text, .08); }
-    &__details { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; > div:first-child { grid-column: auto; } }
+  &__sr {
+    @include dashboard.sr-only;
   }
-}
 
-@container (max-width: 319px) {
-  .wrestler-profile-stats { &__panel { padding: 20px; } &__details { grid-template-columns: minmax(0, 1fr); } }
+  &__record {
+    grid-column: 1 / -1;
+
+    @media (min-width: t.$screen-md-min) {
+      grid-column: span 2;
+    }
+  }
+
+  &__bar {
+    display: flex;
+    gap: 3px;
+    height: 8px;
+
+    span {
+      flex-basis: 0;
+      background: rgba(255, 255, 255, 0.18);
+      transform: skewX(-20deg);
+    }
+
+    .is-win {
+      background: var(--accent);
+    }
+  }
 }

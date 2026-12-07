@@ -1,335 +1,215 @@
 @use "../../../../../styles/tokens" as t;
+@use "../../dashboard/dashboard";
 
-.wrestler-contract-history {
-  --contract-accent: var(--career-accent, #{t.$text-muted});
-  --contract-ink: color-mix(in srgb, var(--contract-accent) 60%, #{t.$text});
-
-  container-type: inline-size;
+// Contract history (c-wrestler-profile.html §6): one card per roster spell with an action timeline
+.wrestler-contracts {
   min-width: 0;
 
-  &__header {
+  &__head {
+    @include dashboard.shelf-head;
+    align-items: center;
+  }
+
+  // Phones put the subtitle on its own row: keep the refresh button beside the title
+  &__tools {
+    margin-left: auto;
+  }
+
+  @media (max-width: #{t.$screen-md-min - 1px}) {
+    &__tools {
+      order: 1;
+    }
+
+    &__head > span {
+      order: 2;
+    }
+  }
+
+  &__sr {
+    @include dashboard.sr-only;
+  }
+
+  &__icon,
+  &__button {
+    display: inline-grid;
+    place-items: center;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    background: rgba(255, 255, 255, 0.08);
+    border: 0;
+    border-radius: 999px;
+    color: var(--text);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.45;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-text);
+      outline-offset: 3px;
+    }
+  }
+
+  &__button {
+    padding: 8px 16px;
+    @include t.display(700, false);
+    font-size: 15px;
+  }
+
+  &__skeleton {
+    @include t.skeleton;
+    display: block;
+    height: 180px;
+  }
+
+  &__state,
+  &__empty {
+    margin: 0;
+    padding: 22px;
+    background: var(--card);
+    border-radius: t.$radius-card;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  &__state {
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
     flex-wrap: wrap;
-    gap: 16px;
-    margin-bottom: 16px;
-
-    > div {
-      flex: 1 1 220px;
-      min-width: 0;
-    }
-
-    h2 {
-      margin: 0;
-      color: t.$text;
-      font-size: 1.125rem;
-      font-weight: 650;
-      letter-spacing: -0.025em;
-      line-height: 1.3;
-    }
+    align-items: center;
+    gap: 12px;
 
     p {
-      margin: 6px 0 0;
-      color: t.$text-muted;
-      font-size: 0.8125rem;
-      line-height: 1.6;
+      margin: 0;
+      color: t.$error;
     }
   }
 
-  &__count {
-    margin: 0 0 12px;
-    color: t.$text-muted;
-    font-size: 0.75rem;
-    line-height: 1.5;
-  }
-
-  &__stages {
+  &__list {
     display: grid;
-    gap: 16px;
+    gap: 8px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  &__stage {
-    min-width: 0;
-    padding: 24px;
-    background: t.$surface;
-    border: 1px solid rgba(t.$text, 0.08);
-    border-radius: 20px;
-  }
+  &__spell {
+    padding: 16px;
+    background: var(--card);
+    border-radius: t.$radius-card;
 
-  &__stage-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 24px;
+    > header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 12px;
 
-    > div {
-      flex: 1 1 160px;
-      min-width: 0;
+      b {
+        @include t.display;
+        font-size: 20px;
+      }
+
+      > span:not([class]) {
+        color: var(--muted);
+        font-size: 13px;
+      }
     }
 
-    h3 {
-      margin: 0;
-      color: t.$text;
-      font-size: 1.375rem;
-      font-weight: 750;
-      letter-spacing: -0.025em;
-      line-height: 1.4;
-      overflow-wrap: anywhere;
-    }
-
-    p {
-      margin: 6px 0 0;
-      color: t.$text-muted;
-      font-size: 0.75rem;
-      line-height: 1.6;
-    }
-  }
-
-  &__status {
-    display: inline-flex;
-    align-items: center;
-    flex-shrink: 0;
-    padding: 4px 8px;
-    background: rgba(t.$text, 0.04);
-    border: 1px solid rgba(t.$text, 0.08);
-    border-radius: 6px;
-    color: t.$text-muted;
-    font-size: 0.625rem;
-    font-weight: 650;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    line-height: 1.5;
-
-    &--active,
-    &--scheduled {
-      background: color-mix(in srgb, var(--contract-accent) 10%, transparent);
-      border-color: color-mix(in srgb, var(--contract-accent) 25%, transparent);
-      color: var(--contract-ink);
-    }
-
-    &--expired {
-      background: rgba(#f3c77a, 0.06);
-      border-color: rgba(#f3c77a, 0.16);
-      color: #f3c77a;
-    }
-
-    &--terminated {
-      background: rgba(t.$error, 0.06);
-      border-color: rgba(t.$error, 0.14);
-      color: t.$error;
-    }
-  }
-
-  &__details {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px 16px;
-    margin: 0;
-
-    > div {
-      min-width: 0;
+    dl {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+      margin: 12px 0 0;
     }
 
     dt {
-      margin-bottom: 6px;
-      color: t.$text-muted;
-      font-size: 0.6875rem;
-      line-height: 1.6;
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
 
     dd {
-      margin: 0;
-      color: t.$text;
-      font-size: 0.8125rem;
-      font-weight: 500;
-      font-variant-numeric: tabular-nums;
-      line-height: 1.6;
-      overflow-wrap: anywhere;
+      margin: 2px 0 0;
+      @include t.display(700, false);
+      font-size: 16px;
     }
   }
 
-  &__events {
-    margin: 24px 0 0;
-    padding: 24px 0 0;
-    border-top: 1px solid rgba(t.$text, 0.08);
+  &__pill {
+    @include dashboard.pill;
+    align-self: center;
+    margin-left: auto;
+
+    &.is-hot {
+      @include dashboard.pill(true);
+    }
+  }
+
+  &__timeline {
+    margin: 14px 0 0 5px;
+    padding: 0 0 0 16px;
+    border-left: 2px solid rgba(255, 255, 255, 0.08);
     list-style: none;
-  }
 
-  &__event {
-    position: relative;
-    display: grid;
-    grid-template-columns: 32px minmax(0,1fr);
-    gap: 6px 14px;
-    min-width: 0;
-    padding: 0 0 28px;
-    &::before { position: absolute; content: ""; top: 32px; bottom: 0; left: 15px; width: 1px; background: rgba(t.$text,.12); }
-    &:last-child::before { display: none; }
+    li {
+      position: relative;
+      display: grid;
+      gap: 2px;
+      padding: 2px 0 10px;
 
-    &:last-child {
-      padding-bottom: 0;
+      &:last-child {
+        padding-bottom: 0;
+      }
+
+      &::before {
+        content: "";
+        position: absolute;
+        left: -22px;
+        top: 6px;
+        width: 10px;
+        height: 10px;
+        background: var(--accent);
+        transform: skewX(-20deg);
+      }
+
+      &.is-terminated::before,
+      &.is-expired::before,
+      &.is-season_ended::before {
+        background: rgba(255, 255, 255, 0.3);
+      }
     }
 
-    h4 {
-      margin: 0 0 10px;
-      color: t.$text;
-      font-size: 0.8125rem;
-      font-weight: 600;
-      line-height: 1.5;
-      overflow-wrap: anywhere;
+    b {
+      @include t.display(800, false);
+      font-size: 16px;
     }
-
-    p {
-      margin: 6px 0 0;
-      color: t.$text-muted;
-      font-size: 0.75rem;
-      line-height: 1.7;
-      overflow-wrap: anywhere;
-    }
-
-    .wrestler-contract-history__event-period {
-      margin: 0 0 7px;
-      color: var(--contract-ink);
-      font-size: 0.6875rem;
-      font-variant-numeric: tabular-nums;
-    }
-  }
-
-  &__no-actions {
-    margin: 24px 0 0;
-    padding-top: 20px;
-    border-top: 1px solid rgba(t.$text, 0.08);
-    color: t.$text-muted;
-    font-size: 0.75rem;
-    line-height: 1.6;
-  }
-
-  &__state {
-    margin: 0;
-    padding: 20px;
-    background: t.$surface;
-    border: 1px solid rgba(t.$text, 0.08);
-    border-radius: 20px;
-    color: t.$text-muted;
-    font-size: 0.8125rem;
-    line-height: 1.6;
-    overflow-wrap: anywhere;
-
-    p {
-      margin: 0;
-    }
-
-    .wrestler-contract-history__button {
-      margin-top: 16px;
-    }
-  }
-
-  &__button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    min-height: 44px;
-    gap: 8px;
-    padding: 10px 14px;
-    background: rgba(t.$text,.035);
-    border: 1px solid rgba(t.$text, 0.12);
-    border-radius: 10px;
-    color: t.$text-muted;
-    font: inherit;
-    font-size: 0.75rem;
-    font-weight: 500;
-    cursor: pointer;
-
-    &:focus-visible {
-      outline: 2px solid var(--contract-accent);
-      outline-offset: 3px;
-    }
-
-    &:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-  }
-
-  &__pagination {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 20px;
 
     span {
-      color: t.$text-muted;
-      font-size: 0.75rem;
-      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      font-size: 13px;
     }
   }
-}
 
-@container (min-width: 640px) {
-  .wrestler-contract-history {
-    &__stage {
-      padding: 28px;
-    }
-
-    &__details {
-      column-gap: 24px;
-    }
+  &__none {
+    margin: 12px 0 0;
+    color: var(--muted);
+    font-size: 13px;
   }
-}
 
-@container (min-width: 1000px) {
-  .wrestler-contract-history__details {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  &__pages {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 13px;
   }
-}
-
-@media (hover: hover) {
-  .wrestler-contract-history__button:hover:not(:disabled) {
-    background: rgba(t.$text, 0.03);
-    border-color: var(--contract-ink);
-    color: t.$text;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .wrestler-contract-history__button {
-    transition:
-      background-color 160ms ease,
-      border-color 160ms ease,
-      color 160ms ease;
-  }
-}
-
-.wrestler-contract-history {
-  &__stage[data-status="active"] {
-    background: radial-gradient(ellipse at 0% 0%,color-mix(in srgb,var(--contract-accent) 8%,transparent),transparent 65%),t.$surface;
-    border-color: color-mix(in srgb,var(--contract-accent) 22%,transparent);
-  }
-  &__details { padding-bottom: 4px; dd { font-weight: 600; } }
-  &__event &__event-period { grid-column: 2; grid-row: 1; margin: 3px 0 0; }
-  &__event-marker { position: relative; z-index: 1; grid-column: 1; grid-row: 1 / span 2; display: grid; place-items: center; align-self: start; width: 32px; height: 32px; border: 1px solid color-mix(in srgb,var(--contract-accent) 22%,transparent); border-radius: 50%; background: t.$surface; color: var(--contract-ink); }
-  &__event-content { grid-column: 2; grid-row: 2; min-width: 0; h4 { font-size: .9375rem; font-weight: 650; margin: 0 0 10px; letter-spacing: -.015em; } }
-  &__event[data-action="terminated"] &__event-marker { color: t.$error; border-color: rgba(t.$error,.25); }
-  &__event[data-action="expired"] &__event-marker { color: #f3c77a; border-color: rgba(#f3c77a,.25); }
-  &__cost strong { color: t.$text; font-weight: 650; font-variant-numeric: tabular-nums; }
-}
-
-@container (min-width: 760px) {
-  .wrestler-contract-history {
-    &__event { grid-template-columns: 150px 32px minmax(0,1fr); gap: 10px 20px; &::before { left: 185px; } }
-    &__event &__event-period { grid-column: 1; grid-row: 1; text-align: right; margin-top: 6px; }
-    &__event-marker { grid-column: 2; grid-row: 1; }
-    &__event-content { grid-column: 3; grid-row: 1; padding-top: 4px; }
-  }
-}
-@container (max-width: 319px) {
-  .wrestler-contract-history { &__stage { padding: 20px; } &__details { grid-template-columns: minmax(0,1fr); } }
 }

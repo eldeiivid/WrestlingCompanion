@@ -1,116 +1,59 @@
 @use "../../../../styles/tokens" as t;
 
+// Contract buttons in the profile spotlight's contract strip (c-wrestler-profile.html §7.4)
 .wrestler-contract-actions {
-  --contract-action-accent: var(--career-accent, #{t.$text-muted});
-  --contract-action-ink: color-mix(
-    in srgb,
-    var(--contract-action-accent) 60%,
-    #{t.$text}
-  );
-
   display: flex;
-  align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 20px;
-  min-width: 0;
-  padding: 20px;
-  background: t.$surface;
-  border: 1px solid rgba(t.$text, 0.08);
-  border-radius: 20px;
+  gap: 8px;
 
-  &__heading {
-    flex: 1 1 240px;
-    min-width: 0;
+  @media (max-width: #{t.$screen-md-min - 1px}) {
+    width: 100%;
 
-    h2 {
-      margin: 0;
-      color: t.$text;
-      font-size: 0.875rem;
-      font-weight: 600;
-      line-height: 1.4;
-    }
-
-    p {
-      max-width: 440px;
-      margin: 6px 0 0;
-      color: t.$text-muted;
-      font-size: 0.75rem;
-      line-height: 1.6;
-    }
-  }
-
-  &__buttons {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    min-width: 0;
-
-    > div {
-      min-width: 0;
-      max-width: 100%;
-    }
-  }
-
-  .wrestler-profile__button {
-    gap: 8px;
-    max-width: 100%;
-    min-height: 44px;
-    padding: 10px 14px;
-    border-radius: 10px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1.5;
-
-    svg {
-      flex-shrink: 0;
-    }
-  }
-
-  &__buttons &__extend {
-    background: color-mix(
-      in srgb,
-      var(--contract-action-accent) 12%,
-      #{t.$surface}
-    );
-    border-color: color-mix(
-      in srgb,
-      var(--contract-action-accent) 30%,
-      transparent
-    );
-    color: var(--contract-action-ink);
-  }
-
-  &__buttons &__terminate {
-    background: transparent;
-    border-color: rgba(t.$error, 0.16);
-    color: t.$error;
-  }
-}
-
-@media (hover: hover) {
-  .wrestler-contract-actions {
-    &__buttons &__extend:hover {
-      background: color-mix(
-        in srgb,
-        var(--contract-action-accent) 20%,
-        #{t.$surface}
-      );
-      border-color: var(--contract-action-ink);
-    }
-
-    &__buttons &__terminate:hover {
-      background: rgba(t.$error, 0.07);
-      border-color: rgba(t.$error, 0.35);
+    > * {
+      flex: 1;
     }
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .wrestler-contract-actions__buttons .wrestler-profile__button {
-    transition:
-      background-color 160ms ease,
-      border-color 160ms ease;
+.wrestler-contract-actions__button {
+  min-height: 42px;
+  padding: 9px 18px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 0;
+  color: var(--text);
+  @include t.cut-s;
+  @include t.display(800, false);
+  font-size: 15px;
+  text-transform: uppercase;
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease;
+
+  // Signing sits alone in the strip
+  &.is-primary {
+    background: var(--accent-fill);
+    color: var(--accent-on);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.12);
+    }
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  // The angled corners would clip the focus ring
+  &:focus-visible {
+    clip-path: none;
+    outline: 2px solid var(--accent-text);
+    outline-offset: 3px;
+  }
+
+  @media (max-width: #{t.$screen-md-min - 1px}) {
+    flex: 1;
   }
 }

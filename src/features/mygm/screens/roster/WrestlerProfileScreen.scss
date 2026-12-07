@@ -1,247 +1,150 @@
 @use "../../../../styles/tokens" as t;
 
+// Wrestler profile page (c-wrestler-profile.html), used by the roster and market profiles.
+// Sections bring their own styles; this file lays them out.
 .wrestler-profile {
-  --profile-page-accent: var(--career-accent, #{t.$text-muted});
-  --profile-page-ink: color-mix(
-    in srgb,
-    var(--profile-page-accent) 60%,
-    #{t.$text}
-  );
-
   display: grid;
-  gap: 24px;
-  width: 100%;
-  max-width: 1200px;
+  gap: 20px;
   min-width: 0;
-  margin: 0 auto;
 
-  &__header {
-    min-width: 0;
+  @media (min-width: t.$screen-md-min) {
+    gap: 24px;
   }
 
-  &__toolbar {
+  &__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  &__bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 20px;
+    gap: 12px;
+    margin-bottom: -6px;
   }
 
-  &__back-link {
+  &__back {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    min-width: 0;
-    min-height: 44px;
-    color: t.$text-muted;
-    font-size: 0.8125rem;
-    line-height: 1.5;
+    gap: 2px;
+    min-height: 40px;
+    color: var(--muted);
+    @include t.display(700, false);
+    font-size: 16px;
     text-decoration: none;
 
-    svg {
-      flex-shrink: 0;
-      color: var(--profile-page-ink);
-    }
-
-    span {
-      min-width: 0;
-      overflow-wrap: anywhere;
+    &:hover {
+      color: var(--text);
     }
 
     &:focus-visible {
-      outline: 2px solid var(--profile-page-accent);
-      outline-offset: 4px;
-      border-radius: 4px;
-    }
-  }
-
-  &__heading {
-    min-width: 0;
-
-    h1 {
-      margin: 0;
-      color: t.$text;
-      font-size: clamp(1.5rem, 4vw, 2rem);
-      font-weight: 700;
-      letter-spacing: -0.04em;
-      line-height: 1.2;
-      overflow-wrap: anywhere;
-    }
-  }
-
-  &__eyebrow {
-    margin: 0 0 8px;
-    color: var(--profile-page-ink);
-    font-size: 0.625rem;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    line-height: 1.5;
-    text-transform: uppercase;
-  }
-
-  &__description {
-    max-width: 520px;
-    margin: 10px 0 0;
-    color: t.$text-muted;
-    font-size: 0.8125rem;
-    line-height: 1.6;
-  }
-
-  &__body {
-    display: grid;
-    gap: 28px;
-    min-width: 0;
-
-    > * {
-      min-width: 0;
-    }
-  }
-
-  &__button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    gap: 8px;
-    min-height: 44px;
-    padding: 10px 16px;
-    background: t.$surface;
-    border: 1px solid rgba(t.$text, 0.12);
-    border-radius: 10px;
-    color: t.$text;
-    font: inherit;
-    font-size: 0.8125rem;
-    line-height: 1.5;
-    cursor: pointer;
-
-    svg {
-      flex-shrink: 0;
-    }
-
-    &:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--career-accent, #{t.$accent});
+      outline: 2px solid var(--accent-text);
       outline-offset: 3px;
     }
   }
 
-  &__refresh {
-    flex-shrink: 0;
-    width: 44px;
+  &__refresh,
+  &__retry {
+    display: inline-grid;
+    place-items: center;
+    min-width: 40px;
+    min-height: 40px;
     padding: 0;
-    background: transparent;
-    color: t.$text-muted;
+    background: rgba(255, 255, 255, 0.08);
+    border: 0;
+    border-radius: 999px;
+    color: var(--text);
+    cursor: pointer;
 
-    > span {
-      display: none;
+    &:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.45;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-text);
+      outline-offset: 3px;
+    }
+  }
+
+  &__retry {
+    justify-self: start;
+    padding: 8px 18px;
+    @include t.display(700, false);
+    font-size: 15px;
+  }
+
+  &__skeleton {
+    @include t.skeleton;
+    display: block;
+
+    &.is-spotlight {
+      height: 520px;
+
+      @media (min-width: t.$screen-md-min) {
+        height: 540px;
+      }
+    }
+
+    &.is-numbers {
+      height: 180px;
+
+      @media (min-width: t.$screen-md-min) {
+        height: 100px;
+      }
     }
   }
 
   &__state {
-    min-width: 0;
-    padding: 24px 20px;
-    background: t.$surface;
-    border: 1px solid rgba(t.$text, 0.08);
-    border-radius: 20px;
+    display: grid;
+    gap: 10px;
+    padding: 24px;
+    background: var(--card);
+    border-radius: t.$radius-card;
 
-    h2 {
-      margin: 0 0 10px;
-      color: t.$text;
-      font-size: 1rem;
-      font-weight: 600;
-      line-height: 1.5;
+    h1 {
+      margin: 0;
+      @include t.display;
+      font-size: 26px;
     }
 
     p {
       margin: 0;
-      color: t.$text-muted;
-      font-size: 0.8125rem;
-      line-height: 1.6;
-      overflow-wrap: anywhere;
-    }
-
-    .wrestler-profile__button {
-      margin-top: 20px;
+      color: t.$error;
+      font-size: 14px;
     }
   }
 
-  &__loading {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
+  // Matches beside the side column on wide screens; one column below
+  &__cols {
+    display: grid;
+    gap: 28px;
+    align-items: start;
+    margin-top: 8px;
 
-  &__spinner {
-    flex-shrink: 0;
-    color: var(--profile-page-ink);
-  }
+    @media (min-width: t.$screen-xl-min) {
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: 36px;
+      margin-top: 16px;
+    }
 
-  @media (min-width: t.$screen-sm-min) {
-    &__refresh {
-      width: auto;
-      padding: 10px 14px;
+    > div {
+      display: grid;
+      gap: 28px;
+      min-width: 0;
 
-      > span {
-        display: inline;
+      @media (min-width: t.$screen-xl-min) {
+        gap: 36px;
       }
     }
-
-    &__body {
-      gap: 32px;
-    }
   }
 }
-
-@media (hover: hover) {
-  .wrestler-profile {
-    &__back-link:hover {
-      color: t.$text;
-    }
-
-    &__refresh:hover:not(:disabled) {
-      background: rgba(t.$text, 0.04);
-      border-color: var(--profile-page-ink);
-      color: t.$text;
-    }
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .wrestler-profile {
-    &__back-link {
-      transition: color 160ms ease;
-    }
-
-    &__refresh {
-      transition:
-        background-color 160ms ease,
-        border-color 160ms ease,
-        color 160ms ease;
-    }
-
-    &__spinner {
-      animation: wrestler-profile-spin 900ms linear infinite;
-    }
-  }
-}
-
-@keyframes wrestler-profile-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-// The wrestler's identity is the visual heading once the profile is loaded.
-.wrestler-profile__heading--compact {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.wrestler-profile__toolbar { margin-bottom: 0; }

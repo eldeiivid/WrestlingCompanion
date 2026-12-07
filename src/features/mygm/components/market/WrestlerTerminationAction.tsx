@@ -29,14 +29,14 @@ export default function WrestlerTerminationAction({
   }
 
   return (
-    <div>
+    <>
       <button
-        className="wrestler-profile__button wrestler-contract-actions__terminate"
+        className="wrestler-contract-actions__button"
         type="button"
         aria-haspopup="dialog"
         onClick={() => setIsOpen(true)}
       >
-        Terminate contract
+        Release
       </button>
 
       {isOpen && (
@@ -50,6 +50,6 @@ export default function WrestlerTerminationAction({
           onTerminated={handleTerminated}
         />
       )}
-    </div>
+    </>
   );
 }

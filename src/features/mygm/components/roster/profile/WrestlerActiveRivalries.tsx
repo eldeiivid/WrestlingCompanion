@@ -1,9 +1,15 @@
 import { useId, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+
+import type {
+  FeaturedRivalry,
+  RivalryKind,
+  RivalryMember,
+} from "../../../types/rivalries/rivalries.types";
+import CareerSetupArtwork from "../../career-setup/CareerSetupArtwork";
 import RivalryDetailModal from "../../dashboard/rivalries/RivalryDetailModal";
-import RivalryLevel from "../../dashboard/rivalries/RivalryLevel";
-import RivalryParticipants from "../../dashboard/rivalries/RivalryParticipants";
-import type { FeaturedRivalry } from "../../../types/rivalries/rivalries.types";
+import RivalryLevelMeter from "../../dashboard/rivalries/RivalryLevelMeter";
+import { formatShortTick, plural } from "./profileFormat";
+
 import "./WrestlerActiveRivalries.scss";
 
 interface WrestlerActiveRivalriesProps {
@@ -11,73 +17,99 @@ interface WrestlerActiveRivalriesProps {
   rivalries: FeaturedRivalry[];
 }
 
-function getRivalryName(rivalry: FeaturedRivalry): string {
-  if (rivalry.name?.trim()) {
-    return rivalry.name.trim();
-  }
+const kindLabels: Record<RivalryKind, string> = {
+  singles: "Singles",
+  tag_team: "Tag team",
+  stable: "Stable",
+};
 
-  const firstSide = rivalry.members
-    .filter((member) => member.side === 1)
-    .map((member) => member.name)
-    .join(" & ");
-
-  const secondSide = rivalry.members
-    .filter((member) => member.side === 2)
-    .map((member) => member.name)
-    .join(" & ");
-
-  return firstSide && secondSide ? `${firstSide} vs ${secondSide}` : "Rivalry";
+function sideOf(rivalry: FeaturedRivalry, side: 1 | 2): RivalryMember[] {
+  return rivalry.members.filter((member) => member.side === side);
 }
 
+function getRivalryName(rivalry: FeaturedRivalry): string {
+  const customName = rivalry.name?.trim();
+  if (customName) return customName;
+  const first = sideOf(rivalry, 1)
+    .map((member) => member.name)
+    .join(" & ");
+  const second = sideOf(rivalry, 2)
+    .map((member) => member.name)
+    .join(" & ");
+  return first && second ? `${first} vs ${second}` : "Rivalry";
+}
+
+// Wrestler profile · rivalries (c-wrestler-profile.html §5): scene cards like the dashboard's,
+// each opening the rivalry detail.
 export default function WrestlerActiveRivalries({
   careerId,
   rivalries,
 }: WrestlerActiveRivalriesProps) {
   const headingId = useId();
-
   const [selectedFeudId, setSelectedFeudId] = useState<string | null>(null);
 
   return (
-    <section className="wrestler-active-rivalries" aria-labelledby={headingId}>
-      <header className="wrestler-active-rivalries__header">
-        <h2 id={headingId}>Active rivalries<span>{rivalries.length}</span></h2>
-        <p>The stories this wrestler is involved in right now.</p>
+    <section className="wrestler-rivalries" aria-labelledby={headingId}>
+      <header className="wrestler-rivalries__head">
+        <h2 id={headingId}>Rivalries</h2>
+        <span>{rivalries.length} active</span>
       </header>
 
       {rivalries.length === 0 ? (
-        <p className="wrestler-active-rivalries__empty">No active rivalries.</p>
+        <p className="wrestler-rivalries__empty">No active rivalries.</p>
       ) : (
-        <ul className="wrestler-active-rivalries__list">
+        <ul className="wrestler-rivalries__list">
           {rivalries.map((rivalry) => {
             const name = getRivalryName(rivalry);
+            const faces = [sideOf(rivalry, 1), sideOf(rivalry, 2)].map(
+              (members) =>
+                members.find((member) => member.image_url) ?? members[0],
+            );
+            const max = rivalry.level === 4;
+            const startTick =
+              (rivalry.started_season - 1) * 50 + rivalry.started_week;
 
             return (
               <li key={rivalry.id}>
-                <article className="wrestler-active-rivalries__card" data-level={rivalry.level}>
-                  <div className="wrestler-active-rivalries__visual">
-                    <RivalryParticipants members={rivalry.members} variant="showcase" />
-                  </div>
-                  <div className="wrestler-active-rivalries__content">
-                  <p className="wrestler-active-rivalries__kind">{rivalry.kind === "singles" ? "Singles rivalry" : rivalry.kind === "tag_team" ? "Tag team rivalry" : "Stable rivalry"}</p>
-                  <h3>{name}</h3>
-                  <RivalryLevel level={rivalry.level} />
-                  <dl className="wrestler-active-rivalries__facts">
-                    <div><dt>Started</dt><dd>Season {rivalry.started_season} · Week {rivalry.started_week}</dd></div>
-                    <div><dt>Duration</dt><dd>{rivalry.weeks_active} {rivalry.weeks_active === 1 ? "week" : "weeks"}</dd></div>
-                  </dl>
-
-                  <button
-                    className="wrestler-active-rivalries__button"
-                    type="button"
-                    aria-haspopup="dialog"
-                    aria-label={`View rivalry: ${name}`}
-                    onClick={() => setSelectedFeudId(rivalry.id)}
+                <button
+                  type="button"
+                  className="wrestler-rivalries__card"
+                  aria-haspopup="dialog"
+                  aria-label={`View rivalry: ${name}`}
+                  onClick={() => setSelectedFeudId(rivalry.id)}
+                >
+                  <span
+                    className="wrestler-rivalries__photos"
+                    aria-hidden="true"
                   >
-                    View rivalry
-                    <ArrowUpRight size={18} aria-hidden="true" />
-                  </button>
-                  </div>
-                </article>
+                    {faces.map((face, side) => (
+                      <span key={side} className="wrestler-rivalries__ph">
+                        {face && (
+                          <CareerSetupArtwork
+                            src={face.image_url}
+                            fallback={null}
+                          />
+                        )}
+                      </span>
+                    ))}
+                  </span>
+                  <span className="wrestler-rivalries__vs" aria-hidden="true" />
+
+                  <span
+                    className={`wrestler-rivalries__pill${max ? " is-hot" : ""}`}
+                  >
+                    {max
+                      ? "Max level · ready for a finale"
+                      : kindLabels[rivalry.kind]}
+                  </span>
+                  <h3>{name}</h3>
+                  <RivalryLevelMeter level={rivalry.level} />
+                  <span className="wrestler-rivalries__meta">
+                    Level {rivalry.level} / 4 ·{" "}
+                    {plural(rivalry.weeks_active, "week")} · since{" "}
+                    {formatShortTick(startTick)}
+                  </span>
+                </button>
               </li>
             );
           })}

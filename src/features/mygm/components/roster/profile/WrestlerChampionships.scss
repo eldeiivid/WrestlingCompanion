@@ -1,78 +1,292 @@
 @use "../../../../../styles/tokens" as t;
+@use "../../dashboard/dashboard";
 
-.wrestler-championships {
-  --championship-accent: var(--career-accent, #{t.$text-muted});
-  --championship-ink: color-mix(in srgb, var(--championship-accent) 60%, #{t.$text});
-  container-type: inline-size;
+// Championships (c-wrestler-profile.html §4, STYLE-GUIDE §7.8): the belt under a warm spotlight,
+// past reigns as a hall of plaques
+.wrestler-titles {
+  display: grid;
+  gap: 10px;
   min-width: 0;
-  &__header {
-    margin-bottom: 20px;
-    h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0; color: t.$text; font-size: 1.125rem; font-weight: 650; letter-spacing: -.025em; line-height: 1.3; }
-    h2 span { padding: 3px 8px; border-radius: 7px; background: t.$surface; color: t.$text-muted; font-size: .6875rem; font-weight: 500; letter-spacing: normal; }
-    p { margin: 7px 0 0; color: t.$text-muted; font-size: .8125rem; line-height: 1.6; }
+
+  &__head {
+    @include dashboard.shelf-head;
+    margin-bottom: 4px;
   }
-  &__empty { margin: 0; padding: 24px; border-left: 2px solid rgba(t.$text, .12); background: rgba(t.$surface, .6); border-radius: 0 16px 16px 0; color: t.$text-muted; font-size: .8125rem; line-height: 1.6; }
-  &__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin: 0; padding: 0; list-style: none; }
-  &__card {
+
+  &__icon {
+    color: var(--muted);
+  }
+
+  &__showcase {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 30px 18px 22px;
+    background: #08090c url("#{t.$textures}chp-bg-1.webp") center top / cover;
+    border-radius: t.$radius-card;
+    color: var(--text);
+    text-align: center;
+    text-decoration: none;
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background: linear-gradient(
+        0deg,
+        var(--card) 30%,
+        color-mix(in srgb, var(--card) 45%, transparent) 75%
+      );
+    }
+
+    h3 {
+      margin: 4px 0 2px;
+      @include t.display;
+      font-size: 26px;
+      line-height: 1;
+      text-wrap: balance;
+
+      @media (min-width: t.$screen-md-min) {
+        font-size: 30px;
+      }
+    }
+
+    &:is(a) {
+      @include dashboard.scene-link;
+    }
+  }
+
+  &__cone {
+    position: absolute;
+    z-index: -1;
+    left: 50%;
+    top: 0;
+    width: 360px;
+    height: 78%;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 236, 190, 0.24),
+      rgba(255, 226, 160, 0.05) 75%,
+      transparent
+    );
+    clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+    filter: blur(6px);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  &__belt {
     position: relative;
     display: grid;
-    align-content: start;
-    gap: 18px;
-    min-width: 0;
-    padding: 24px;
-    border: 1px solid rgba(t.$text, .08);
-    border-radius: 20px;
-    background: t.$surface;
-    h3 { margin: 0; color: t.$text; font-size: 1.25rem; font-weight: 750; letter-spacing: -.035em; line-height: 1.25; overflow-wrap: anywhere; }
+    place-items: center;
+    width: min(82%, 340px);
+    height: 100px;
+
+    @media (min-width: t.$screen-md-min) {
+      height: 130px;
+    }
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.85));
+    }
+
+    // Glint that sweeps across the belt only, masked by its own picture
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+          110deg,
+          transparent 40%,
+          rgba(255, 255, 255, 0.55) 50%,
+          transparent 60%
+        )
+        no-repeat;
+      background-size: 300% 100%;
+      background-position: 150% 0;
+      mask: var(--belt, none) center / contain no-repeat;
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) and (min-width: t.$screen-md-min) {
+      animation: wrestler-titles-float 6s ease-in-out infinite;
+
+      &::after {
+        animation: wrestler-titles-glint 6s ease-in-out infinite;
+      }
+    }
   }
-  &--current &__card {
-    background: radial-gradient(ellipse at 50% 10%, color-mix(in srgb, var(--championship-accent) 12%, transparent), transparent 65%), linear-gradient(0deg, #101319 20%, rgba(16,19,25,.6)), url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/chp-bg-1.webp") center top / cover;
+
+  &__floor {
+    width: 62%;
+    height: 18px;
+    margin: -6px 0 14px;
+    background: radial-gradient(
+      closest-side,
+      rgba(255, 236, 190, 0.22),
+      transparent
+    );
+    border-radius: 50%;
   }
-  &__badges { display: flex; flex-wrap: wrap; gap: 8px; }
-  &__status { display: inline-flex; align-items: center; gap: 6px; color: t.$text-muted; font-size: .625rem; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; line-height: 1.5; }
-  &__status--current { color: var(--championship-ink); &::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; } }
-  &__image {
-    display: grid; place-items: center; width: 100%; height: 140px; min-width: 0; color: var(--championship-ink);
-    img { display: block; width: 100%; max-width: 300px; height: 100%; object-fit: contain; filter: drop-shadow(0 12px 16px rgba(0,0,0,.4)); }
-    > svg { opacity: .65; }
+
+  &__kick {
+    @include dashboard.kick;
   }
-  &__category { margin: 0 0 8px; color: var(--championship-ink); font-size: .625rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; line-height: 1.5; }
-  &__dates, &__stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0; }
-  &__dates, &__stats, &__holders {
-    > div { min-width: 0; }
-    dt { margin: 0 0 5px; color: t.$text-muted; font-size: .6875rem; line-height: 1.5; }
-    dd { margin: 0; color: t.$text; font-size: .8125rem; line-height: 1.6; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+
+  &__since {
+    color: var(--muted);
+    font-size: 13px;
   }
-  &__holders { margin: 0; }
-  &__stats {
-    padding-top: 18px; border-top: 1px solid rgba(t.$text, .08);
-    dd { font-size: 1.75rem; font-weight: 750; letter-spacing: -.035em; line-height: 1.2; span { color: t.$text-muted; font-size: .75rem; font-weight: 400; letter-spacing: normal; } }
+
+  &__honours {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin: 16px 0 0;
+
+    > div {
+      display: flex;
+      flex: 1;
+      flex-direction: column-reverse;
+      align-items: center;
+      gap: 4px;
+      max-width: 140px;
+
+      & + div {
+        border-left: 1px solid rgba(255, 255, 255, 0.1);
+      }
+    }
+
+    dt {
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    dd {
+      margin: 0;
+      @include t.display;
+      font-size: 32px;
+      line-height: 1;
+
+      @media (min-width: t.$screen-md-min) {
+        font-size: 38px;
+      }
+    }
   }
-  &--history &__list { gap: 0; border-top: 1px solid rgba(t.$text, .08); }
-  &--history &__card { border: 0; border-bottom: 1px solid rgba(t.$text, .08); border-radius: 0; background: transparent; padding: 24px 0; }
-  &--history &__image { height: 80px; img { max-width: 180px; } }
-  &--history &__card h3 { font-size: 1rem; }
-  &--history &__stats { padding-top: 0; border-top: 0; dd { font-size: 1.25rem; } }
-  &--briefcases &__image { height: 100px; img { max-width: 180px; } }
-  &--briefcases &__card[data-current="true"] { border-color: color-mix(in srgb, var(--championship-accent) 25%, transparent); }
+
+  &__sub {
+    margin: 8px 0 0;
+    color: var(--muted);
+    @include t.display(700, false);
+    font-size: 13px;
+    letter-spacing: 0.06em;
+  }
+
+  &__hall {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__plaque {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    height: 100%;
+    padding: 18px 12px 16px;
+    background:
+      radial-gradient(
+        70% 60% at 50% 0%,
+        rgba(255, 236, 190, 0.08),
+        transparent 70%
+      ),
+      var(--card);
+    border-radius: t.$radius-card;
+    color: var(--text);
+    text-align: center;
+    text-decoration: none;
+
+    b {
+      @include t.display(800, false);
+      font-size: 16px;
+      line-height: 1.05;
+    }
+
+    &:is(a) {
+      @include dashboard.scene-link;
+    }
+  }
+
+  &__art {
+    display: grid;
+    place-items: center;
+    width: 80%;
+    height: 56px;
+    margin-bottom: 6px;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: grayscale(0.35) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.8));
+    }
+  }
+
+  &__meta {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  &__weeks {
+    margin-top: 6px;
+    @include t.display;
+    font-size: 28px;
+    line-height: 1;
+
+    i {
+      color: var(--muted);
+      font-size: 12px;
+      font-style: normal;
+    }
+  }
+
+  &__empty {
+    margin: 0;
+    padding: 22px;
+    background: var(--card);
+    border-radius: t.$radius-card;
+    color: var(--muted);
+    font-size: 14px;
+  }
 }
 
-@container (min-width: 620px) {
-  .wrestler-championships {
-    &--current &__list, &--briefcases &__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    &--history &__card { grid-template-columns: 140px minmax(0, 1fr) minmax(180px, .8fr); align-items: center; gap: 12px 24px; }
-    &--history &__badges { grid-column: 2; grid-row: 1; }
-    &--history &__image { grid-column: 1; grid-row: 1 / span 4; }
-    &--history &__identity { grid-column: 2; grid-row: 2; }
-    &--history &__holders { grid-column: 2; grid-row: 3; }
-    &--history &__dates { grid-column: 2; grid-row: 4; }
-    &--history &__stats { grid-column: 3; grid-row: 1 / span 4; }
+@keyframes wrestler-titles-float {
+  50% {
+    transform: translateY(-8px);
   }
 }
 
-@container (max-width: 339px) {
-  .wrestler-championships {
-    &__card { padding: 20px; }
-    &__dates { grid-template-columns: minmax(0, 1fr); }
+@keyframes wrestler-titles-glint {
+  0%,
+  55% {
+    background-position: 150% 0;
+  }
+
+  85%,
+  100% {
+    background-position: -50% 0;
   }
 }
