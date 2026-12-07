@@ -1,121 +1,67 @@
 @use "../../../../../styles/tokens" as t;
+@use "../dashboard";
 
+// Dashboard · Shortcuts (STYLE-GUIDE §7 · c-dashboard.html). Accent is the show colour.
 .career-shortcuts {
-  --shortcut-accent: var(--career-accent, #{t.$brand});
-  --shortcut-ink: color-mix(in srgb, var(--shortcut-accent) 40%, #{t.$text});
   min-width: 0;
-  container-type: inline-size;
 
-  > h2 {
-    margin: 0 0 24px;
-    font-size: 1.5rem;
-    font-weight: 650;
-    letter-spacing: -.025em;
+  &__head {
+    @include dashboard.shelf-head;
   }
 
   &__list {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    min-width: 0;
+    @include t.enter-children(3, 0ms, 50ms);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
     margin: 0;
-    padding: 8px;
-    border: 1px solid rgba(t.$text, .1);
-    border-radius: 24px;
-    background:
-      radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--shortcut-accent) 7%, transparent), transparent 70%),
-      t.$surface;
+    padding: 0;
     list-style: none;
 
     > li {
-      min-width: 0;
-      + li { border-top: 1px solid rgba(t.$text, .08); }
+      flex: 1 1 200px;
     }
   }
 
   &__link {
+    @include dashboard.textured("wwe_mask-3.jpg");
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 14px;
     height: 100%;
-    min-width: 0;
-    min-height: 100px;
-    padding: 20px 12px;
-    border-radius: 16px;
-    color: t.$text;
+    padding: 18px 20px;
+    border-radius: t.$radius-card;
+    color: var(--text);
     text-decoration: none;
+    // Hover lets more of the tinted texture through
+    &::before {
+      transition: opacity 0.15s;
+    }
+
+    &:hover::before {
+      opacity: 0.7;
+    }
 
     &:focus-visible {
-      outline: 2px solid var(--shortcut-ink);
-      outline-offset: -2px;
-    }
-  }
-
-  &__icon {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 44px;
-    height: 44px;
-    border: 1px solid color-mix(in srgb, var(--shortcut-accent) 22%, transparent);
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--shortcut-accent) 8%, transparent);
-    color: var(--shortcut-ink);
-  }
-
-  &__content {
-    flex: 1;
-    min-width: 0;
-
-    h3 {
-      margin: 0;
-      font-size: 1.125rem;
-      font-weight: 650;
-      letter-spacing: -.02em;
-      line-height: 1.4;
-      overflow-wrap: anywhere;
+      outline: 2px solid var(--accent-text);
+      outline-offset: 3px;
     }
 
-    p {
-      margin: 6px 0 0;
-      color: t.$text-muted;
-      font-size: 1rem;
-      line-height: 1.6;
-      overflow-wrap: anywhere;
+    > svg {
+      flex: none;
+      color: var(--accent-text);
+    }
+
+    b {
+      display: block;
+      @include t.display;
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    small {
+      color: var(--muted);
+      font-size: 13px;
     }
   }
-
-  &__arrow {
-    flex-shrink: 0;
-    color: var(--shortcut-ink);
-  }
-}
-
-@container (min-width: 900px) {
-  .career-shortcuts {
-    &__list {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      > li + li { border-top: 0; border-left: 1px solid rgba(t.$text, .08); }
-    }
-    &__link { min-height: 120px; padding: 20px; }
-  }
-}
-
-@media (hover: hover) {
-  .career-shortcuts__link:hover {
-    background: color-mix(in srgb, var(--shortcut-accent) 7%, transparent);
-    .career-shortcuts__icon { border-color: var(--shortcut-ink); }
-    .career-shortcuts__arrow { transform: translate(2px, -2px); }
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .career-shortcuts {
-    &__link { transition: background-color 160ms ease; }
-    &__icon { transition: border-color 160ms ease; }
-    &__arrow { transition: transform 160ms ease; }
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .career-shortcuts__link:hover .career-shortcuts__arrow { transform: none; }
 }

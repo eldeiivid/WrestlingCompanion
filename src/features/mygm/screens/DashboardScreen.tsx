@@ -20,7 +20,7 @@ export default function DashboardScreen() {
   const { career } = useOutletContext<MyGmOutletContext>();
 
   const { data, isLoading, errorMessage, retry } = useMyGmDashboard(career.id);
-  // Hero portraits: the hottest active rivalry (the rivalries section still loads its own list)
+  // Loaded once: the hero shows the hottest rivalry, the Rivalries section the featured list
   const rivalries = useFeaturedRivalries(career.id);
   const topRivalry = rivalries.data?.items[0] ?? null;
 
@@ -60,6 +60,7 @@ export default function DashboardScreen() {
           <FeaturedRivalriesWidget
             key={`rivalries:${career.id}`}
             careerId={career.id}
+            rivalries={rivalries}
           />
         </div>
 
@@ -70,11 +71,17 @@ export default function DashboardScreen() {
               aria-labelledby="dashboard-championships-loading"
               aria-busy="true"
             >
-              <h2 id="dashboard-championships-loading">Championships</h2>
+              <header className="dashboard-screen__head">
+                <h2 id="dashboard-championships-loading">Championships</h2>
+              </header>
 
-              <p role="status">Loading championships…</p>
+              <p className="dashboard-screen__sr" role="status">
+                Loading championships…
+              </p>
 
               <div className="dashboard-screen__skeletons" aria-hidden="true">
+                <span />
+                <span />
                 <span />
                 <span />
                 <span />
@@ -85,13 +92,16 @@ export default function DashboardScreen() {
               className="dashboard-screen__error"
               aria-labelledby="dashboard-championships-error"
             >
-              <h2 id="dashboard-championships-error">Championships</h2>
+              <header className="dashboard-screen__head">
+                <h2 id="dashboard-championships-error">Championships</h2>
+              </header>
 
-              <p role="alert">{errorMessage}</p>
-
-              <button type="button" onClick={retry}>
-                Try again
-              </button>
+              <div>
+                <p role="alert">{errorMessage}</p>
+                <button type="button" onClick={retry}>
+                  Try again
+                </button>
+              </div>
             </section>
           ) : data ? (
             <ChampionsWidget

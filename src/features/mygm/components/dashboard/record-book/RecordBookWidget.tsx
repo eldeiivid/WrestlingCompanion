@@ -1,22 +1,11 @@
-import { useMyGmCareerPath } from "../../../hooks/useMyGmCareerPath";
 import { useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
-import {
-  ArrowUpRight,
-  Crown,
-  Flag,
-  LoaderCircle,
-  ShieldCheck,
-  Star,
-  Trophy,
-  UserRound,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 
+import { useMyGmCareerPath } from "../../../hooks/useMyGmCareerPath";
 import { useRecordBookSummary } from "../../../hooks/record-book/useRecordBookSummary";
-
 import type { RecordBookReign } from "../../../types/record-book/recordBook.types";
+import CareerSetupArtwork from "../../career-setup/CareerSetupArtwork";
 
 import "./RecordBookWidget.scss";
 
@@ -36,27 +25,27 @@ interface RecordRow {
   name: string;
   description: string | null;
   metric: { value: number; unit: string };
-  imageUrl: string | null;
-  imageKind: "title" | "wrestler";
+  photos: (string | null)[];
+  belt: string | null;
 }
 
 interface RecordCategory {
   id: RecordCategoryId;
   tabLabel: string;
   title: string;
-  description: string;
   emptyMessage: string;
-  icon: LucideIcon;
   entries: RecordRow[];
   href: string;
 }
 
-interface RecordThumbnailProps {
-  src: string | null;
-  kind: RecordRow["imageKind"];
-}
+// Podium: the first three of each ranking; the full list lives in the Record Book screen
+const PODIUM_SIZE = 3;
 
-function getMetric(value: number, singular: string, plural: string): RecordRow["metric"] {
+function getMetric(
+  value: number,
+  singular: string,
+  plural: string,
+): RecordRow["metric"] {
   return { value, unit: value === 1 ? singular : plural };
 }
 
@@ -75,116 +64,77 @@ function getReignRows(
       metric === "duration"
         ? getMetric(reign.duration_weeks, "week", "weeks")
         : getMetric(reign.defenses, "defense", "defenses"),
-    imageUrl: reign.title.image_url,
-    imageKind: "title",
+    photos: reign.holders.slice(0, 2).map((holder) => holder.image_url),
+    belt: reign.title.image_url,
   }));
 }
 
-function RecordThumbnail({ src, kind }: RecordThumbnailProps) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
-
-  return (
-    <span
-      className="record-ranking__visual record-book-widget__thumbnail"
-      data-kind={kind}
-      aria-hidden="true"
-    >
-      {src && src !== failedUrl ? (
-        <img
-          src={src}
-          alt=""
-          loading="lazy"
-          onError={() => setFailedUrl(src)}
-        />
-      ) : kind === "title" ? (
-        <Trophy size={25} />
-      ) : (
-        <UserRound size={25} />
-      )}
-    </span>
-  );
-}
-
+// Dashboard · Record Book (STYLE-GUIDE §7 · c-dashboard.html)
 export default function RecordBookWidget({ careerId }: RecordBookWidgetProps) {
   const careerPath = useMyGmCareerPath();
   const headingId = useId();
   const tabsId = useId();
-
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-
   const [activeCategory, setActiveCategory] =
     useState<RecordCategoryId>("longest_reigns");
-
   const { data, isLoading, errorMessage, retry } =
     useRecordBookSummary(careerId);
-
   const recordBookPath = `${careerPath}/record-book`;
-
-  const highRatedRows: RecordRow[] =
-    data?.high_rated_wrestlers.map((entry) => ({
-      id: entry.wrestler.id,
-      rank: entry.rank,
-      name: entry.wrestler.name,
-      description: null,
-      metric: getMetric(entry.match_count, "match", "matches"),
-      imageUrl: entry.wrestler.image_url,
-      imageKind: "wrestler",
-    })) ?? [];
-
-  const mainEventRows: RecordRow[] =
-    data?.wrestlemania_main_eventers.map((entry) => ({
-      id: entry.wrestler.id,
-      rank: entry.rank,
-      name: entry.wrestler.name,
-      description: null,
-      metric: getMetric(entry.appearance_count, "appearance", "appearances"),
-      imageUrl: entry.wrestler.image_url,
-      imageKind: "wrestler",
-    })) ?? [];
 
   const categories: RecordCategory[] = [
     {
       id: "longest_reigns",
       tabLabel: "Reigns",
       title: "Longest reigns",
-      description: "The longest individual championship reigns.",
       emptyMessage: "No reigns with a completed week yet.",
-      icon: Trophy,
       entries: data ? getReignRows(data.longest_reigns, "duration") : [],
-      href:
-        `${recordBookPath}` + "?section=championships&record=longest_reigns",
+      href: `${recordBookPath}?section=championships&record=longest_reigns`,
     },
     {
       id: "most_defenses",
       tabLabel: "Defenses",
       title: "Most successful defenses",
-      description: "Successful title defenses within one reign.",
       emptyMessage: "No successful title defenses recorded yet.",
-      icon: ShieldCheck,
       entries: data ? getReignRows(data.most_defenses, "defenses") : [],
-      href: `${recordBookPath}` + "?section=championships&record=most_defenses",
+      href: `${recordBookPath}?section=championships&record=most_defenses`,
     },
     {
       id: "high_rated_matches",
       tabLabel: "4.5+ stars",
       title: "4.5+ star matches",
-      description: "Appearances in matches rated 4.5 stars or higher.",
       emptyMessage: "No matches rated 4.5 stars or higher yet.",
-      icon: Star,
-      entries: highRatedRows,
-      href: `${recordBookPath}` + "?section=matches&record=high_rated_matches",
+      entries:
+        data?.high_rated_wrestlers.map((entry) => ({
+          id: entry.wrestler.id,
+          rank: entry.rank,
+          name: entry.wrestler.name,
+          description: null,
+          metric: getMetric(entry.match_count, "match", "matches"),
+          photos: [entry.wrestler.image_url],
+          belt: null,
+        })) ?? [],
+      href: `${recordBookPath}?section=matches&record=high_rated_matches`,
     },
     {
       id: "wrestlemania_main_events",
       tabLabel: "WrestleMania",
       title: "WrestleMania main events",
-      description: "Appearances in the final match of week 50 PLEs.",
       emptyMessage: "No WrestleMania main event appearances recorded yet.",
-      icon: Flag,
-      entries: mainEventRows,
-      href:
-        `${recordBookPath}` +
-        "?section=wrestlemania&record=wrestlemania_main_events",
+      entries:
+        data?.wrestlemania_main_eventers.map((entry) => ({
+          id: entry.wrestler.id,
+          rank: entry.rank,
+          name: entry.wrestler.name,
+          description: null,
+          metric: getMetric(
+            entry.appearance_count,
+            "appearance",
+            "appearances",
+          ),
+          photos: [entry.wrestler.image_url],
+          belt: null,
+        })) ?? [],
+      href: `${recordBookPath}?section=wrestlemania&record=wrestlemania_main_events`,
     },
   ];
 
@@ -193,194 +143,162 @@ export default function RecordBookWidget({ careerId }: RecordBookWidgetProps) {
     index: number,
   ) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-
-    let nextIndex: number;
-
-    switch (event.key) {
-      case "ArrowRight":
-        nextIndex = (index + 1) % categories.length;
-        break;
-
-      case "ArrowLeft":
-        nextIndex = (index - 1 + categories.length) % categories.length;
-        break;
-
-      case "Home":
-        nextIndex = 0;
-        break;
-
-      case "End":
-        nextIndex = categories.length - 1;
-        break;
-
-      default:
-        return;
-    }
-
+    const last = categories.length - 1;
+    const next =
+      event.key === "ArrowRight"
+        ? (index + 1) % categories.length
+        : event.key === "ArrowLeft"
+          ? (index - 1 + categories.length) % categories.length
+          : event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? last
+              : null;
+    if (next === null) return;
     event.preventDefault();
-
-    setActiveCategory(categories[nextIndex].id);
-    tabRefs.current[nextIndex]?.focus();
+    setActiveCategory(categories[next].id);
+    tabRefs.current[next]?.focus();
   }
 
   return (
-    <section className="record-book-widget" aria-labelledby={headingId}>
-      <header className="record-book-widget__header">
-        <div>
-          <h2 id={headingId}>Record Book</h2>
-          <p>Milestones that define your career.</p>
-        </div>
-
-        <Link className="dashboard-section-link" to={recordBookPath}>
-          View record book
-          <ArrowUpRight size={16} aria-hidden="true" />
+    <section
+      className="record-book-widget"
+      aria-labelledby={headingId}
+      aria-busy={isLoading}
+    >
+      <header className="record-book-widget__head">
+        <h2 id={headingId}>Record Book</h2>
+        <span>Milestones that define your career</span>
+        <Link className="record-book-widget__more" to={recordBookPath}>
+          Full record book ›
         </Link>
       </header>
 
-      <div aria-busy={isLoading}>
-        {isLoading && (
-          <div className="record-book-widget__state">
-            <LoaderCircle
-              className="record-book-widget__spinner"
-              size={24}
-              aria-hidden="true"
-            />
-
-            <p role="status">Loading career records…</p>
+      {isLoading ? (
+        <div className="record-book-widget__podium">
+          <span className="record-book-widget__skeleton" />
+          <span className="record-book-widget__skeleton" />
+          <span className="record-book-widget__skeleton" />
+          <p className="record-book-widget__sr" role="status">
+            Loading career records…
+          </p>
+        </div>
+      ) : errorMessage ? (
+        <div className="record-book-widget__state">
+          <p role="alert">{errorMessage}</p>
+          <button type="button" onClick={retry}>
+            Try again
+          </button>
+        </div>
+      ) : data ? (
+        <>
+          <div
+            className="record-book-widget__tabs"
+            role="tablist"
+            aria-label="Career record categories"
+          >
+            {categories.map((category, index) => (
+              <button
+                ref={(element) => {
+                  tabRefs.current[index] = element;
+                }}
+                key={category.id}
+                id={`${tabsId}-tab-${category.id}`}
+                type="button"
+                role="tab"
+                aria-selected={activeCategory === category.id}
+                aria-controls={`${tabsId}-panel-${category.id}`}
+                tabIndex={activeCategory === category.id ? 0 : -1}
+                title={category.title}
+                onClick={() => setActiveCategory(category.id)}
+                onKeyDown={(event) => handleTabKeyDown(event, index)}
+              >
+                {category.tabLabel}
+              </button>
+            ))}
           </div>
-        )}
 
-        {!isLoading && errorMessage && (
-          <div className="record-book-widget__state">
-            <p className="record-book-widget__error" role="alert">
-              {errorMessage}
-            </p>
-
-            <button
-              className="record-book-widget__button"
-              type="button"
-              onClick={retry}
-            >
-              Try again
-            </button>
-          </div>
-        )}
-
-        {!isLoading && !errorMessage && data && (
-          <>
+          {categories.map((category) => (
             <div
-              className="record-book-widget__tabs"
-              role="tablist"
-              aria-label="Career record categories"
+              key={category.id}
+              id={`${tabsId}-panel-${category.id}`}
+              className="record-book-widget__panel"
+              role="tabpanel"
+              aria-labelledby={`${tabsId}-tab-${category.id}`}
+              hidden={activeCategory !== category.id}
             >
-              {categories.map((category, index) => (
-                <button
-                  ref={(element) => {
-                    tabRefs.current[index] = element;
-                  }}
-                  key={category.id}
-                  id={`${tabsId}-tab-${category.id}`}
-                  className="record-book-widget__tab"
-                  type="button"
-                  role="tab"
-                  aria-selected={activeCategory === category.id}
-                  aria-controls={`${tabsId}-panel-${category.id}`}
-                  tabIndex={activeCategory === category.id ? 0 : -1}
-                  title={category.title}
+              {category.entries.length === 0 ? (
+                <p className="record-book-widget__empty">
+                  {category.emptyMessage}
+                </p>
+              ) : (
+                <ol
+                  className="record-book-widget__podium"
                   aria-label={category.title}
-                  onClick={() => setActiveCategory(category.id)}
-                  onKeyDown={(event) => handleTabKeyDown(event, index)}
                 >
-                  {category.tabLabel}
-                </button>
-              ))}
-            </div>
-
-            {categories.map((category) => {
-              const Icon = category.icon;
-
-              return (
-                <div
-                  className="record-book-widget__panel record-ranking"
-                  key={category.id}
-                  id={`${tabsId}-panel-${category.id}`}
-                  role="tabpanel"
-                  aria-labelledby={`${tabsId}-tab-${category.id}`}
-                  hidden={activeCategory !== category.id}
-                  tabIndex={0}
-                >
-                  <header className="record-book-widget__category-header">
-                    <div className="record-book-widget__category">
-                      <Icon size={19} aria-hidden="true" />
-                      <div>
-                        <h3>{category.title}</h3>
-                        <p>{category.description}</p>
-                      </div>
-                    </div>
-                    <Link
-                      className="record-book-widget__ranking-link"
-                      to={category.href}
-                      aria-label={`View full ranking: ${category.title}`}
-                    >
-                      View full ranking
-                      <ArrowUpRight size={16} aria-hidden="true" />
-                    </Link>
-                  </header>
-
-                  {category.entries.length === 0 ? (
-                    <div className="record-book-widget__empty">
-                      <p>{category.emptyMessage}</p>
-                    </div>
-                  ) : (
-                    <ol
-                      className="record-ranking__list"
-                      data-first-page="true"
-                      role="list"
-                    >
-                      {category.entries.map((entry) => (
-                        <li
-                          className="record-ranking__row"
-                          data-rank={entry.rank}
-                          key={entry.id}
-                          value={entry.rank}
+                  {category.entries.slice(0, PODIUM_SIZE).map((entry) => (
+                    <li key={entry.id} value={entry.rank}>
+                      <Link
+                        className="record-book-widget__card"
+                        to={category.href}
+                      >
+                        <span
+                          className="record-book-widget__photos"
+                          aria-hidden="true"
                         >
+                          {entry.photos.map((photo, index) => (
+                            <span
+                              key={index}
+                              className="record-book-widget__ph"
+                            >
+                              <CareerSetupArtwork src={photo} fallback={null} />
+                            </span>
+                          ))}
+                        </span>
+                        <span
+                          className="record-book-widget__rank"
+                          aria-hidden="true"
+                        >
+                          #{entry.rank}
+                        </span>
+                        {entry.belt && (
                           <span
-                            className="record-ranking__position"
+                            className="record-book-widget__belt"
+                            aria-hidden="true"
                           >
-                            {entry.rank === 1 && <Crown size={15} aria-hidden="true" />}
-                            <span>#{entry.rank}</span>
+                            <CareerSetupArtwork
+                              src={entry.belt}
+                              fallback={null}
+                            />
                           </span>
-
-                          <RecordThumbnail
-                            src={entry.imageUrl}
-                            kind={entry.imageKind}
-                          />
-
-                          <div className="record-ranking__entry">
-                            <h4>{entry.name}</h4>
-
-                            {entry.description && (
-                              <p className="record-book-widget__description">
-                                {entry.description}
-                              </p>
-                            )}
-                          </div>
-
-                          <p className="record-ranking__metric">
-                            <strong>{entry.metric.value.toLocaleString("en-US")}</strong>
-                            <span>{entry.metric.unit}</span>
-                          </p>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-
-                </div>
-              );
-            })}
-          </>
-        )}
-      </div>
+                        )}
+                        <h3>
+                          <span className="record-book-widget__sr">
+                            Rank {entry.rank}:{" "}
+                          </span>
+                          {entry.name}
+                        </h3>
+                        {entry.description && (
+                          <span className="record-book-widget__meta">
+                            {entry.description}
+                          </span>
+                        )}
+                        <span className="record-book-widget__metric">
+                          <b>{entry.metric.value.toLocaleString("en-US")}</b>{" "}
+                          {entry.metric.unit}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              <Link className="record-book-widget__ranking" to={category.href}>
+                View full ranking: {category.title} ›
+              </Link>
+            </div>
+          ))}
+        </>
+      ) : null}
     </section>
   );
 }

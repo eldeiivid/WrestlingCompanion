@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useId, useRef } from "react";
 import type { MouseEvent, PointerEvent } from "react";
-import { LoaderCircle, Swords, X } from "lucide-react";
+import { X } from "lucide-react";
 
 import { useRivalryDetail } from "../../../hooks/rivalries/useRivalryDetail";
 
 import type {
   RivalryDetail,
   RivalryKind,
+  RivalryMember,
   RivalryStatus,
 } from "../../../types/rivalries/rivalries.types";
 
-import RivalryLevel from "./RivalryLevel";
-import RivalryParticipants from "./RivalryParticipants";
+import CareerSetupArtwork from "../../career-setup/CareerSetupArtwork";
+import RivalryLevelMeter from "./RivalryLevelMeter";
 import RivalryRecentHistory from "./RivalryRecentHistory";
 
 import "./RivalryDetailModal.scss";
@@ -23,9 +24,9 @@ interface RivalryDetailModalProps {
 }
 
 const kindLabels: Record<RivalryKind, string> = {
-  singles: "Singles rivalry",
-  tag_team: "Tag team rivalry",
-  stable: "Stable rivalry",
+  singles: "Singles",
+  tag_team: "Tag team",
+  stable: "Stable",
 };
 
 const statusLabels: Record<RivalryStatus, string> = {
@@ -34,31 +35,39 @@ const statusLabels: Record<RivalryStatus, string> = {
   stale: "Inactive",
 };
 
-function getRivalryName(rivalry: RivalryDetail): string {
-  const customName = rivalry.name?.trim();
+// Faces shown per side on the stage; the rest are counted
+const STAGE_FACES = 3;
 
-  if (customName) return customName;
+function sideOf(rivalry: RivalryDetail, side: 1 | 2): RivalryMember[] {
+  return rivalry.members.filter((member) => member.side === side);
+}
 
-  const firstSide = rivalry.members
-    .filter((member) => member.side === 1)
+function getMatchup(rivalry: RivalryDetail): string {
+  const first = sideOf(rivalry, 1)
+    .map((member) => member.name)
+    .join(" & ");
+  const second = sideOf(rivalry, 2)
     .map((member) => member.name)
     .join(" & ");
 
-  const secondSide = rivalry.members
-    .filter((member) => member.side === 2)
-    .map((member) => member.name)
-    .join(" & ");
+  return first && second ? `${first} vs ${second}` : "";
+}
 
-  return firstSide && secondSide
-    ? `${firstSide} vs ${secondSide}`
-    : "Rivalry details";
+function getInitials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("")
+    .toUpperCase();
 }
 
 function formatTick(tick: number): string {
   const season = Math.floor((tick - 1) / 50) + 1;
   const week = ((tick - 1) % 50) + 1;
 
-  return `Season ${season} · Week ${week}`;
+  return `S${season} · W${week}`;
 }
 
 function prefersReducedMotion(): boolean {
@@ -80,6 +89,35 @@ function isOutsideDialog(
   );
 }
 
+function StageSide({
+  members,
+  side,
+}: {
+  members: RivalryMember[];
+  side: 1 | 2;
+}) {
+  const extra = members.length - STAGE_FACES;
+
+  return (
+    <span className={`rivalry-modal__side rivalry-modal__side--${side}`}>
+      {members.slice(0, STAGE_FACES).map((member) => (
+        <span key={member.wrestler_id} className="rivalry-modal__ph">
+          <CareerSetupArtwork
+            src={member.image_url}
+            fallback={
+              <span className="rivalry-modal__initials">
+                {getInitials(member.name) || "?"}
+              </span>
+            }
+          />
+        </span>
+      ))}
+      {extra > 0 && <span className="rivalry-modal__extra">+{extra}</span>}
+    </span>
+  );
+}
+
+// Rivalry detail (STYLE-GUIDE §7): the matchup on a stage, the story so far and recent activity.
 export default function RivalryDetailModal({
   careerId,
   feudId,
@@ -93,7 +131,6 @@ export default function RivalryDetailModal({
   const onCloseRef = useRef(onClose);
 
   const headingId = useId();
-  const factsId = useId();
 
   const isOpen = feudId !== null;
 
@@ -297,11 +334,15 @@ export default function RivalryDetailModal({
     }
   }
 
+  const rivalry = !isLoading && !errorMessage ? (data?.rivalry ?? null) : null;
+  const matchup = rivalry ? getMatchup(rivalry) : "";
+  const customName = rivalry?.name?.trim() ?? "";
+
   const winnerNames =
-    data?.rivalry.winning_side == null
+    rivalry?.winning_side == null
       ? ""
-      : data.rivalry.members
-          .filter((member) => member.side === data.rivalry.winning_side)
+      : rivalry.members
+          .filter((member) => member.side === rivalry.winning_side)
           .map((member) => member.name)
           .join(" & ");
 
@@ -320,128 +361,115 @@ export default function RivalryDetailModal({
       }}
       onClick={handleBackdropClick}
     >
-      <header className="rivalry-modal__header">
-        <div className="rivalry-modal__header-copy">
-          <span className="rivalry-modal__header-icon" aria-hidden="true">
-            <Swords size={21} />
-          </span>
-
-          <div>
-            <h2 id={headingId}>Rivalry details</h2>
-          </div>
-        </div>
-
-        <button
-          className="rivalry-modal__close"
-          type="button"
-          aria-label="Close rivalry details"
-          autoFocus
-          onClick={requestClose}
-        >
-          <X size={20} aria-hidden="true" />
-        </button>
-      </header>
+      <button
+        className="rivalry-modal__close"
+        type="button"
+        aria-label="Close rivalry details"
+        autoFocus
+        onClick={requestClose}
+      >
+        <X size={20} aria-hidden="true" />
+      </button>
 
       <div
         ref={contentRef}
         className="rivalry-modal__content"
         aria-busy={isLoading}
       >
-        {isLoading && (
-          <div className="rivalry-modal__state">
-            <LoaderCircle
-              className="rivalry-modal__spinner"
-              size={26}
-              aria-hidden="true"
-            />
+        {!rivalry && (
+          <h2 id={headingId} className="rivalry-modal__sr">
+            Rivalry details
+          </h2>
+        )}
 
-            <p role="status">Loading rivalry details…</p>
-          </div>
+        {isLoading && (
+          <>
+            <span className="rivalry-modal__skeleton" aria-hidden="true" />
+            <p className="rivalry-modal__sr" role="status">
+              Loading rivalry details…
+            </p>
+          </>
         )}
 
         {!isLoading && errorMessage && (
           <div className="rivalry-modal__state">
-            <p className="rivalry-modal__error" role="alert">
-              {errorMessage}
-            </p>
-
-            <button
-              className="rivalry-modal__button"
-              type="button"
-              onClick={retry}
-            >
+            <p role="alert">{errorMessage}</p>
+            <button type="button" onClick={retry}>
               Try again
             </button>
           </div>
         )}
 
-        {!isLoading && !errorMessage && data && (
+        {rivalry && data && (
           <>
-            <section
-              className="rivalry-modal__hero"
-              aria-label="Rivalry matchup"
-            >
-              <div className="rivalry-modal__badges">
-                <span>{kindLabels[data.rivalry.kind]}</span>
+            <section className="rivalry-modal__stage">
+              <span className="rivalry-modal__photos" aria-hidden="true">
+                <StageSide members={sideOf(rivalry, 1)} side={1} />
+                <span className="rivalry-modal__vs" />
+                <StageSide members={sideOf(rivalry, 2)} side={2} />
+              </span>
 
-                <span
-                  className={
-                    data.rivalry.status === "active" ? "is-active" : ""
-                  }
-                >
-                  {statusLabels[data.rivalry.status]}
+              <span className="rivalry-modal__pills">
+                <span className="rivalry-modal__pill">
+                  {kindLabels[rivalry.kind]}
                 </span>
-              </div>
+                <span
+                  className={`rivalry-modal__pill${
+                    rivalry.status === "active" ? " is-hot" : ""
+                  }`}
+                >
+                  {statusLabels[rivalry.status]}
+                </span>
+              </span>
 
-              <RivalryParticipants members={data.rivalry.members} />
+              <h2 id={headingId}>
+                {customName || matchup || "Rivalry details"}
+              </h2>
+              {customName && matchup && (
+                <p className="rivalry-modal__matchup">{matchup}</p>
+              )}
 
-              <div className="rivalry-modal__hero-copy">
-                <h3>{getRivalryName(data.rivalry)}</h3>
-                <div className="rivalry-modal__level">
-                  <RivalryLevel level={data.rivalry.level} />
-                </div>
-              </div>
+              <span className="rivalry-modal__level">
+                <RivalryLevelMeter level={rivalry.level} large />
+                <span>
+                  Level {rivalry.level} / 4
+                  {rivalry.level === 4 && rivalry.status === "active"
+                    ? " · ready for a finale"
+                    : ""}
+                </span>
+              </span>
             </section>
 
-            <section
-              className="rivalry-modal__overview"
-              aria-labelledby={factsId}
-            >
-              <h3 id={factsId}>The story so far</h3>
+            <dl className="rivalry-modal__facts" aria-label="The story so far">
+              <div>
+                <dt>Started</dt>
+                <dd>
+                  S{rivalry.started_season} · W{rivalry.started_week}
+                </dd>
+              </div>
 
-              <dl className="rivalry-modal__facts">
+              <div>
+                <dt>Duration</dt>
+                <dd>
+                  {rivalry.weeks_active}{" "}
+                  {rivalry.weeks_active === 1 ? "week" : "weeks"}
+                </dd>
+              </div>
+
+              {rivalry.ended_tick !== null && (
                 <div>
-                  <dt>Started</dt>
-                  <dd>
-                    Season {data.rivalry.started_season}
-                    {" · "}
-                    Week {data.rivalry.started_week}
-                  </dd>
+                  <dt>Ended</dt>
+                  <dd>{formatTick(rivalry.ended_tick)}</dd>
                 </div>
+              )}
 
-                <div>
-                  <dt>Duration</dt>
-                  <dd>
-                    {data.rivalry.weeks_active}{" "}
-                    {data.rivalry.weeks_active === 1 ? "week" : "weeks"}
-                  </dd>
+              {rivalry.status === "resolved" && (
+                <div className="rivalry-modal__winner">
+                  <dt>Rivalry winner</dt>
+                  <dd>{winnerNames || "No winner assigned"}</dd>
                 </div>
-
-                {data.rivalry.ended_tick !== null && (
-                  <div>
-                    <dt>Ended</dt>
-                    <dd>{formatTick(data.rivalry.ended_tick)}</dd>
-                  </div>
-                )}
-
-                {data.rivalry.status === "resolved" && (
-                  <div className="rivalry-modal__winner">
-                    <dt>Rivalry winner</dt>
-                    <dd>{winnerNames || "No winner assigned"}</dd>
-                  </div>
-                )}
-              </dl>
-            </section>
+              )}
+            </dl>
 
             <div className="rivalry-modal__history">
               <RivalryRecentHistory
