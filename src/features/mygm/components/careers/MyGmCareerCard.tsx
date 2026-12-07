@@ -32,7 +32,7 @@ export default function MyGmCareerCard({ career, index = 0, onOverview }: MyGmCa
     "--brand": brandColor,
     "--brand-on": readableInk(brandColor),
     "--season-progress": `${(week / 50) * 100}%`,
-    "--enter-delay": `${Math.min(index, 6) * 50}ms`,
+    "--enter-index": Math.min(index, 6),
   } as CSSProperties;
 
   const logoUrl = career.brand_logo_url !== failedLogoUrl ? career.brand_logo_url : null;

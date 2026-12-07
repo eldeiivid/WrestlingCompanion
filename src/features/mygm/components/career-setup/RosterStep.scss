@@ -3,6 +3,8 @@
 
 // Step 02 · Roster (STYLE-GUIDE §7). Accent comes from the setup frame.
 .roster-step {
+  @include t.enter-children(4);
+
   &__sr {
     @include setup.sr-only;
   }
@@ -195,6 +197,7 @@
   }
 
   &__grid {
+    @include t.enter-children(12, 0ms, 30ms);
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
@@ -219,10 +222,7 @@
 
   &__skeleton {
     height: 220px;
-    border-radius: t.$radius-card;
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.04));
-    background-size: 200% 100%;
-    animation: new-career-shimmer 1.4s linear infinite;
+    @include t.skeleton;
 
     @media (min-width: t.$screen-md-min) {
       height: 250px;

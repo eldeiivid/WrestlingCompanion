@@ -3,6 +3,8 @@
 
 // Step 04 · Summary (STYLE-GUIDE §7). Accent comes from the setup frame.
 .summary-step {
+  @include t.enter-children(3);
+
   &__heading {
     @include setup.heading;
   }
@@ -300,6 +302,19 @@
       height: 100%;
       object-fit: contain;
     }
+  }
+
+  &__skeleton {
+    @include t.skeleton;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  &__skeleton--line {
+    width: 140px;
+    height: 13px;
+    margin-top: 4px;
   }
 
   &__note {

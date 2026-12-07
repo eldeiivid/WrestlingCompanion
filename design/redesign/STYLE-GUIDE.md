@@ -290,6 +290,13 @@ Un solo componente (`<dialog>` nativo con `showModal()`):
 
 Carrusel de noticias: 7 s por historia, **sin barra de progreso**; se pausa con hover, foco o mantener pulsado; swipe en móvil; filtros All / Titles / Rivalries; contador `‹ 7 / 9 ›`; se detiene fuera de pantalla (IntersectionObserver) y con la pestaña oculta.
 
+### 10.1 Entrada, carga y scroll
+
+- **Entrada de pantalla:** `@include t.enter-children($count, $delay, $step)` en el contenedor de cada pantalla o paso (fade + `translateY(12px)` .4 s, escalonado 45 ms por hijo, máximo 8 escalones). Para un bloque suelto, `@include t.enter($delay)`. Ambas usan `fill-mode: backwards` para no bloquear las transiciones de hover. Los `<dialog>` quedan fuera: tienen su propia apertura.
+- **Listas que llegan después:** el mismo mixin en la rejilla (p. ej. `enter-children(12, 0ms, 30ms)`), así el contenido que sustituye al skeleton entra con suavidad.
+- **Skeletons:** `@include t.skeleton` con la **forma del contenido real** (título, líneas, campos, tarjetas del mismo alto). Nunca un spinner a pantalla completa para cargar datos; el spinner solo para acciones (p. ej. "Creating career…").
+- **Scroll:** `ScrollToTop` (src/app) lleva al inicio en cada cambio de ruta, y `history.scrollRestoration = "manual"` hace lo mismo al recargar.
+
 Siempre respetar `prefers-reduced-motion: reduce` (sin animaciones ni autoplay).
 
 ---

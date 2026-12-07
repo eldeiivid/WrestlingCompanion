@@ -86,3 +86,41 @@ $screen-f-min: 1800px;
     font-style: italic;
   }
 }
+
+// Entrance (STYLE-GUIDE §8): content fades up when a screen opens or when real data replaces a skeleton.
+// Stagger lists with --enter-index (set per item). Skipped when the system asks for reduced motion.
+@mixin enter($delay: 0ms, $step: 45ms) {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: wb-enter 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(#{$delay} + min(var(--enter-index, 0), 8) * #{$step});
+  }
+}
+
+// Staggered entrance for the direct children of a container (list items, blocks of a step).
+// Dialogs keep their own opening animation.
+@mixin enter-children($count: 8, $delay: 0ms, $step: 45ms) {
+  > :not(dialog) {
+    @include enter($delay, $step);
+  }
+
+  @for $i from 2 through $count {
+    > :nth-child(#{$i}) {
+      --enter-index: #{$i - 1};
+    }
+  }
+
+  > :nth-child(n + #{$count + 1}) {
+    --enter-index: #{$count};
+  }
+}
+
+// Loading placeholder with the shape of the real content (STYLE-GUIDE §8)
+@mixin skeleton {
+  border-radius: $radius-card;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.04));
+  background-size: 200% 100%;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: wb-shimmer 1.4s linear infinite;
+  }
+}

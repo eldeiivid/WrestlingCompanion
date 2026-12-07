@@ -86,3 +86,18 @@ img {
 .cut-s {
   @include t.cut-s;
 }
+
+// Shared entrance used by the enter() mixin in _tokens.scss
+@keyframes wb-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+// Shared skeleton shimmer used by the skeleton() mixin in _tokens.scss
+@keyframes wb-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}

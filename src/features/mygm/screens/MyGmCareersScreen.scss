@@ -119,6 +119,7 @@
     align-items: flex-start;
     gap: 12px;
     padding: 56px 0 32px;
+    @include t.enter-children(4);
 
     h1 {
       margin: 0;
@@ -196,6 +197,7 @@
     align-items: baseline;
     gap: 12px;
     margin: 0 0 16px;
+    @include t.enter(120ms);
 
     h2 {
       margin: 0;
@@ -219,6 +221,7 @@
     align-items: center;
     gap: 12px;
     margin-bottom: 18px;
+    @include t.enter(160ms);
   }
 
   // Borderless field with the skewed gold slab on focus (same as the auth forms)

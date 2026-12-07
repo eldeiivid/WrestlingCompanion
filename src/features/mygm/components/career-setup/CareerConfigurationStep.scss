@@ -3,6 +3,8 @@
 
 // Step 01 · Configuration (STYLE-GUIDE §7, §12). Accent comes from the setup frame.
 .career-configuration {
+  @include t.enter-children(6);
+
   &__sr {
     @include setup.sr-only;
   }

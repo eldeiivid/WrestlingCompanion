@@ -196,17 +196,25 @@ export default function SummaryStep({
                 return (
                   <li key={slot.key}>
                     <span className="summary-step__belt" aria-hidden="true">
-                      <CareerSetupArtwork
-                        src={title?.image_url ?? null}
-                        fallback={<Trophy size={24} />}
-                      />
+                      {isLoading ? (
+                        <span className="summary-step__skeleton" />
+                      ) : (
+                        <CareerSetupArtwork
+                          src={title?.image_url ?? null}
+                          fallback={<Trophy size={24} />}
+                        />
+                      )}
                     </span>
                     <span>
                       <small>{slot.shortLabel}</small>
                       <b>{holders.length > 0 ? holders.join(" & ") : "Vacant"}</b>
-                      <span>
-                        {isLoading ? "Loading…" : (title?.name ?? "Unavailable championship")}
-                      </span>
+                      {isLoading ? (
+                        <span className="summary-step__skeleton summary-step__skeleton--line">
+                          <span className="summary-step__sr">Loading championship</span>
+                        </span>
+                      ) : (
+                        <span>{title?.name ?? "Unavailable championship"}</span>
+                      )}
                     </span>
                   </li>
                 );

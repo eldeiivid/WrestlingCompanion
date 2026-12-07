@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 
 import App from "./app/App";
+import ScrollToTop from "./app/ScrollToTop";
 import { AuthProvider } from "./features/auth/AuthProvider";
 
 // Self-hosted fonts so the PWA does not depend on Google Fonts (STYLE-GUIDE §3)
@@ -19,6 +20,7 @@ import "./styles/base.scss";
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
+      <ScrollToTop />
       <AuthProvider>
         <App />
       </AuthProvider>

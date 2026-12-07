@@ -302,9 +302,23 @@ export default function NewCareerScreen() {
         <main className="new-career__pane" id="new-career-pane" ref={paneRef} key={currentStep}>
           {isLoading ? (
             <div className="new-career__loading" role="status">
-              <span className="new-career__skeleton" />
-              <span className="new-career__skeleton" />
               <span className="new-career__sr">Loading setup options…</span>
+              <span className="new-career__skeleton new-career__skeleton--title" />
+              <span className="new-career__skeleton new-career__skeleton--line" />
+              <span className="new-career__skeleton new-career__skeleton--field" />
+              <span className="new-career__skeleton-row" aria-hidden="true">
+                {Array.from({ length: 5 }, (_, index) => (
+                  <span key={index} className="new-career__skeleton" />
+                ))}
+              </span>
+              <span
+                className="new-career__skeleton-row new-career__skeleton-row--gms"
+                aria-hidden="true"
+              >
+                {Array.from({ length: 5 }, (_, index) => (
+                  <span key={index} className="new-career__skeleton" />
+                ))}
+              </span>
             </div>
           ) : errorMessage ? (
             <section className="new-career__problem">

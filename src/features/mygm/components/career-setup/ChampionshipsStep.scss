@@ -3,11 +3,14 @@
 
 // Step 03 · Championships (STYLE-GUIDE §7). Accent comes from the setup frame.
 .championships-step {
+  @include t.enter-children(3);
+
   &__heading {
     @include setup.heading;
   }
 
   &__slots {
+    @include t.enter-children(6, 0ms, 40ms);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
@@ -26,10 +29,7 @@
 
   &__skeleton {
     height: 210px;
-    border-radius: t.$radius-card;
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.04));
-    background-size: 200% 100%;
-    animation: new-career-shimmer 1.4s linear infinite;
+    @include t.skeleton;
   }
 
   &__state {

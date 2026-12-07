@@ -238,17 +238,8 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .career-card {
-    animation: career-card-enter 0.32s ease-out var(--enter-delay, 0ms) both;
-  }
-}
-
-@keyframes career-card-enter {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
+.career-card {
+  @include t.enter($step: 50ms);
 }
 
 @media (prefers-reduced-motion: reduce) {
