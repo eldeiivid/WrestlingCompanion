@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B · HUD control desk — Wrestling Book redesign</title>
+<link rel="stylesheet" href="./shared.css">
+<style>
+  body { background: linear-gradient(180deg, #0b0d12, var(--bg)); }
+  .shell { display: flex; flex-wrap: wrap; min-height: 100vh; }
+  .rail { flex: 0 0 88px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 0; background: #0a0b10; border-right: 1px solid var(--line-gold); }
+  .rail a { width: 64px; padding: 10px 0; display: flex; flex-direction: column; align-items: center; gap: 4px; font-family: var(--display); text-transform: uppercase; font-size: 11px; font-weight: 700; color: var(--muted); transition: color .15s, background .15s; }
+  .rail a:hover { color: var(--text); background: rgba(255,255,255,.05); }
+  .rail a[aria-current] { color: #111; background: var(--gold); }
+  .rail svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+  .content { flex: 999 1 560px; min-width: 0; padding: 18px 24px 40px; display: flex; flex-direction: column; gap: 16px; }
+  .tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .tabs .key { padding: 3px 8px; border: 1px solid var(--line-gold); font-family: var(--display); font-weight: 700; color: var(--gold); font-size: 13px; }
+  .tabs a { padding: 8px 16px; font-family: var(--display); text-transform: uppercase; font-weight: 700; font-size: 17px; color: var(--muted); border-bottom: 3px solid transparent; }
+  .tabs a[aria-current] { color: var(--text); border-color: var(--gold); }
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
+  .p { background: linear-gradient(160deg, var(--panel-2), #0c0d12); border: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 10px; position: relative; }
+  .p::before { content: ""; position: absolute; top: 0; left: 0; width: 42px; height: 3px; background: var(--gold); }
+  .label { font-family: var(--display); text-transform: uppercase; font-weight: 700; font-size: 13px; color: var(--muted); letter-spacing: .06em; }
+  .big { font-family: var(--display); font-weight: 800; font-size: 40px; line-height: 1; }
+  .seg { display: flex; gap: 3px; }
+  .seg span { flex: 1; height: 10px; background: rgba(255,255,255,.1); transform: skewX(-20deg); }
+  .seg span.on { background: var(--gold); }
+  .seg span.warn { background: var(--red); }
+  .row-t { display: grid; grid-template-columns: 52px 74px 1fr auto; align-items: center; gap: 12px; padding: 6px 8px; background: rgba(255,255,255,.03); transition: background .15s; }
+  .row-t:hover { background: rgba(231,197,131,.08); }
+  .row-t .render { height: 52px; }
+  .check { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: rgba(255,255,255,.03); }
+  .dot { width: 10px; height: 10px; transform: rotate(45deg); background: rgba(255,255,255,.2); flex: none; }
+  .dot.ok { background: var(--green); } .dot.todo { background: var(--red); }
+  .s4 { grid-column: span 4; } .s3 { grid-column: span 3; } .s5 { grid-column: span 5; } .s7 { grid-column: span 7; } .s8 { grid-column: span 8; }
+  @media (max-width: 1100px) { .s3 { grid-column: span 6; } .s4, .s5, .s7, .s8 { grid-column: span 12; } }
+  @media (max-width: 700px) {
+    .rail { flex: 1 1 100%; flex-direction: row; justify-content: space-around; position: sticky; bottom: 0; order: 2; padding: 6px 0; border-right: 0; border-top: 1px solid var(--line-gold); }
+    .rail a { width: auto; flex: 1; }
+    .rail .extra { display: none; }
+    .s3 { grid-column: span 12; }
+    .content { padding: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" aria-label="Career sections">
+    <img src="../../src/assets/brand/symbol-satin-gold.svg" alt="Wrestling Book" width="34" height="34" class="extra" style="margin-bottom:10px">
+    <a href="#" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Home</a>
+    <a href="#"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 010 8M22 21c0-3-2-6-5-7"/></svg>Roster</a>
+    <a href="#"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17"/><path d="M3 9h18M8 2v4M16 2v4M8 14h8"/></svg>Booking</a>
+    <a href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M2 9h5M17 9h5M2 15h5M17 15h5"/></svg>Titles</a>
+    <a href="#" class="extra"><svg viewBox="0 0 24 24"><path d="M4 20L20 4M14 4h6v6M10 20H4v-6"/></svg>Rivalry</a>
+    <a href="#" class="extra"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 3"/><circle cx="12" cy="12" r="9"/></svg>History</a>
+    <a href="#"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a>
+  </nav>
+
+  <div class="content">
+    <header style="display:flex;flex-wrap:wrap;align-items:center;gap:14px">
+      <img src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/brand-logo/smackdown.png" alt="SmackDown" style="height:34px">
+      <div style="margin-right:auto"><div class="d i" style="font-size:24px;font-weight:800">Test Career 2</div><div class="muted" style="font-size:12px">GM Nick Aldis · Immortal · Season 1</div></div>
+      <div class="tabs" role="tablist" aria-label="Season week">
+        <span class="key">L1</span><a href="#">Week 7</a><a href="#" aria-current="true">Week 8</a><a href="#">Season</a><span class="key">R1</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="p cut s3 rise"><span class="label">Budget</span><span class="big">$71,000</span><span style="font-size:12px;color:var(--green)">▲ $1,000 · 1.43% vs week 6</span>
+        <svg viewBox="0 0 200 50" role="img" aria-label="Budget closing totals weeks 1 to 8" style="width:100%;height:50px"><polyline fill="none" stroke="#e7c583" stroke-width="2" points="0,4 28,40 57,48 85,47 114,46.5 142,46 171,45.8 200,45.7"/><polyline fill="rgba(231,197,131,.12)" stroke="none" points="0,4 28,40 57,48 85,47 114,46.5 142,46 171,45.8 200,45.7 200,50 0,50"/></svg>
+      </div>
+      <div class="p cut s3 rise" style="animation-delay:.05s"><span class="label">Fans</span><span class="big">11,100</span><span style="font-size:12px;color:var(--green)">▲ 100 · 0.91% vs week 6</span>
+        <div class="seg" aria-hidden="true"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span><span></span><span></span></div>
+        <span class="muted" style="font-size:11px">Started at 10,000</span>
+      </div>
+      <div class="p cut s3 rise" style="animation-delay:.1s"><span class="label">Last show rating</span><span class="big gold">3.75<span class="muted" style="font-size:18px"> / 5</span></span>
+        <div class="seg" aria-hidden="true"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span></div>
+        <span class="muted" style="font-size:11px">Week 7 · 2 matches · best 4.5★</span>
+      </div>
+      <div class="p cut s3 rise" style="animation-delay:.15s"><span class="label">Roster</span><span class="big">30</span>
+        <div style="display:flex">
+          <img src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/aj_lee.webp" alt="" style="width:40px;height:40px;object-fit:cover;object-position:top;border:2px solid #0c0d12">
+          <img src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/bayley.webp" alt="" style="width:40px;height:40px;object-fit:cover;object-position:top;border:2px solid #0c0d12;margin-left:-10px">
+          <img src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/iyo_sky.webp" alt="" style="width:40px;height:40px;object-fit:cover;object-position:top;border:2px solid #0c0d12;margin-left:-10px">
+          <span class="d" style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:#222630;margin-left:-10px;font-weight:700">+27</span>
+        </div>
+        <span style="font-size:11px;color:var(--red)">1 contract ends in 7 weeks</span>
+      </div>
+
+      <div class="p cut s5 rise" style="animation-delay:.2s">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span class="label">Week 8 · Booking</span><span class="d" style="font-size:13px;padding:3px 10px;background:rgba(255,138,122,.15);color:var(--red);font-weight:700">Draft</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div><span class="label">Matches 0 / 5</span><div class="seg" style="margin-top:6px"><span></span><span></span><span></span><span></span><span></span></div></div>
+          <div><span class="label">Promos 0 / 4</span><div class="seg" style="margin-top:6px"><span></span><span></span><span></span><span></span></div></div>
+        </div>
+        <div class="check"><span class="dot todo"></span><span>At least 2 matches are required</span></div>
+        <div class="check"><span class="dot ok"></span><span>Card cost $0 fits budget $71,000</span></div>
+        <div class="check"><span class="dot"></span><span>Bayley vs Alexa Bliss is at max level — book the finale?</span></div>
+        <a href="#" class="btn btn-gold cut-s shine" style="justify-content:center">Continue booking ›</a>
+      </div>
+
+      <div class="p cut s7 rise" style="animation-delay:.25s">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span class="label">Championships · 4 held · 2 open</span><a href="#" class="d gold" style="font-weight:700">All ›</a></div>
+        <a href="#" class="row-t"><div class="render cut-s"><img src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/aj_styles.webp" alt=""></div><img src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/titles/smackdown-male-world.webp" alt="" style="height:36px;object-fit:contain"><div><div class="d" style="font-size:18px;font-weight:700">Aj Styles</div><div class="muted" style="font-size:11px">Undisputed WWE Champion</div></div><div style="text-align:right"><div class="d gold" style="font-size:18px;font-weight:700">3 def.</div><div class="muted" style="font-size:11px">7 weeks</div></div></a>
+        <a href="#" class="row-t"><div class="render red cut-s"><img src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/chelsea_green.webp" alt=""></div><img src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/titles/smackdown-female-world.webp" alt="" style="height:36px;object-fit:contain"><div><div class="d" style="font-size:18px;font-weight:700">Chelsea Green</div><div class="muted" style="font-size:11px">WWE Women’s Champion</div></div><div style="text-align:right"><div class="d" style="font-size:18px;font-weight:700">0 def.</div><div class="muted" style="font-size:11px">7 weeks</div></div></a>
+        <a href="#" class="row-t"><div class="render blue cut-s"><img src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/fallon_henley.webp" alt=""></div><img src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/titles/smackdown-female-midcard.webp" alt="" style="height:36px;object-fit:contain"><div><div class="d" style="font-size:18px;font-weight:700">Fallon Henley</div><div class="muted" style="font-size:11px">Women's United States Champion</div></div><div style="text-align:right"><div class="d" style="font-size:18px;font-weight:700">0 def.</div><div class="muted" style="font-size:11px">2 weeks</div></div></a>
+        <a href="#" class="row-t" style="opacity:.75"><div class="cut-s" style="height:52px;background:repeating-linear-gradient(135deg,#1a1d26 0 6px,#13151c 6px 12px)"></div><img src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/titles/smackdown-male-midcard.webp" alt="" style="height:36px;object-fit:contain;filter:grayscale(.7)"><div><div class="d muted" style="font-size:18px;font-weight:700">Vacant</div><div class="muted" style="font-size:11px">United States Champion</div></div><div class="d gold" style="font-size:14px;font-weight:700">Book ›</div></a>
+      </div>
+
+      <div class="p cut s8 rise" style="animation-delay:.3s">
+        <span class="label">Rivalry heat</span>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+          <a href="#" class="lift cut-s" style="background:rgba(255,255,255,.04);padding:10px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;gap:4px"><div class="render cut-s" style="flex:1;height:84px"><img src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/bayley.webp" alt=""></div><div class="render blue cut-s" style="flex:1;height:84px"><img src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/alexa_bliss.webp" alt=""></div></div><span class="d" style="font-size:17px;font-weight:700">Bayley vs Alexa Bliss</span><div class="seg"><span class="warn"></span><span class="warn"></span><span class="warn"></span><span class="warn"></span></div><span style="font-size:11px;color:var(--red)">Max level · 7 weeks</span></a>
+          <a href="#" class="lift cut-s" style="background:rgba(255,255,255,.04);padding:10px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;gap:4px"><div class="render cut-s" style="flex:1;height:84px"><img src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/flammer.webp" alt=""></div><div class="render blue cut-s" style="flex:1;height:84px"><img src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/chelsea_green.webp" alt=""></div></div><span class="d" style="font-size:17px;font-weight:700">Flammer &amp; Iyo Sky vs Green &amp; Sane</span><div class="seg"><span class="on"></span><span class="on"></span><span></span><span></span></div><span class="muted" style="font-size:11px">Level 2 · 7 weeks</span></a>
+          <a href="#" class="lift cut-s" style="background:rgba(255,255,255,.04);padding:10px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;gap:4px"><div class="render cut-s" style="flex:1;height:84px"><img src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/iyo_sky.webp" alt=""></div><div class="render blue cut-s" style="flex:1;height:84px"><img src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/jaida_parker.webp" alt=""></div></div><span class="d" style="font-size:17px;font-weight:700">Iyo Sky vs Jaida Parker</span><div class="seg"><span class="on"></span><span></span><span></span><span></span></div><span class="muted" style="font-size:11px">Level 1 · 7 weeks</span></a>
+        </div>
+      </div>
+
+      <div class="p cut s4 rise" style="animation-delay:.35s">
+        <span class="label">Feed</span>
+        <div class="check"><span class="dot ok"></span><span><b class="d">W7</b> Aj Styles retains the gold</span></div>
+        <div class="check"><span class="dot ok" style="background:var(--gold)"></span><span><b class="d">W6</b> Fallon Henley wins the Women's US title</span></div>
+        <div class="check"><span class="dot ok"></span><span><b class="d">W6</b> Aj Styles retains the gold</span></div>
+        <div class="check"><span class="dot ok" style="background:var(--gold)"></span><span><b class="d">W4</b> Flammer &amp; Iyo Sky win tag gold</span></div>
+        <a href="#" class="d gold" style="font-weight:700">All news ›</a>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

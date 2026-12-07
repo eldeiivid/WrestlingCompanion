@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>C · Full dashboard — Wrestling Book redesign</title>
+<link rel="stylesheet" href="./shared.css">
+<style>
+  /* One accent: the show's colour (wc_brands.primary_color). --accent-ink is the text colour placed on top of it. */
+  :root {
+    --accent: #0078FF; --accent-on: #fff;
+    --accent-text: color-mix(in srgb, var(--accent) 65%, #fff);
+    --accent-soft: color-mix(in srgb, var(--accent) 32%, transparent);
+    --card: #0d0e13;
+  }
+  body { padding-bottom: 48px; }
+
+  /* Same content container as MyGmLayout (__content: max-width 1600px) */
+  .shelf, .stage-inner { width: 100%; max-width: 1600px; margin-inline: auto; }
+
+  /* Textures from wwe-mymg-assets/wwe-logo (grayscale), tinted with the show colour.
+     The app already uses chp-bg-1, sp-match-1/2, rivalry-bg-3 and stk-bg-1 in its current widgets. */
+  :is(.scene, .stat, .shortcut).tex { background-color: var(--card); background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex); background-size: cover; background-position: center; background-blend-mode: color, normal; }
+  :root { --accent-tint: color-mix(in srgb, var(--accent) 70%, transparent); --W: "https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/"; }
+  .t-story { --tex: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-3.webp"); }
+  .t-show { --tex: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-2.webp"); }
+  .t-main { --tex: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-1.webp"); }
+  .t-rival { --tex: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/rivalry-bg-3.webp"); }
+  .t-champ { --tex: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/chp-bg-1.webp"); }
+  :is(.scene).tex.t-champ { background-position: center top; }
+  .t-stat { --tex: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/stk-bg-1.webp"); }
+  .t-mask { --tex: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/wwe_mask-3.jpg"); }
+  /* Photo slots: transparent so the card texture shows */
+  .tex .photos .ph, .tex .photos .ph + .ph { background: none; }
+  .tex::before { opacity: .72; }
+  .show-hero.tex::before, .stat.tex::before, .champ.open.tex::before { opacity: .5; }
+  .stat.tex, .shortcut.tex { position: relative; isolation: isolate; }
+  .stat.tex::before, .shortcut.tex::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, color-mix(in srgb, var(--card) 55%, transparent), var(--card)); }
+  .champ.open.tex::before { display: block; background: linear-gradient(0deg, var(--card) 30%, transparent); }
+  /* Brush "VS" artwork instead of typed text */
+  .vs-art { position: absolute; z-index: 1; width: 92px; height: 112px; background: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-vs.webp") center / contain no-repeat; filter: drop-shadow(0 6px 18px #000); pointer-events: none; }
+  .accent { color: var(--accent-text); }
+
+  /* Prototype-only brand switcher */
+  .proto { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 28px; background: #000; font-size: 12px; color: var(--muted); }
+  .proto button { padding: 3px 10px; border: 1px solid #2a2a2a; background: #111; color: var(--text); font: 700 12px var(--display); text-transform: uppercase; cursor: pointer; }
+  .proto button[aria-pressed="true"] { background: var(--accent); color: var(--accent-on); border-color: var(--accent); }
+
+  /* Buttons */
+  .btn-accent { background: var(--accent); color: var(--accent-on); }
+  .btn-ghost { background: rgba(255,255,255,.1); }
+
+  /* ── Top bar ── */
+  /* Desktop: game-menu bar. Show logo on an accent glow, italic menu items with the same skewed slab as the level meters, HUD numbers, one accent CTA. */
+  .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: stretch; gap: 20px; height: 68px; padding: 0 28px; background: radial-gradient(420px 140% at 0% 50%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%), rgba(7,8,11,.9); backdrop-filter: blur(10px); box-shadow: 0 12px 30px rgba(0,0,0,.35); }
+  .top > * { display: flex; align-items: center; }
+  .top .career { gap: 12px; }
+  .top .career .logo { height: 36px; width: auto; filter: drop-shadow(0 2px 10px rgba(0,0,0,.6)); }
+  .top .career .who { display: flex; flex-direction: column; line-height: 1; }
+  .top .career .who b { font-family: var(--display); text-transform: uppercase; font-style: italic; font-weight: 800; font-size: 19px; }
+  .top .career .who span { margin-top: 3px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .top nav { gap: 0; margin: 0 auto; overflow-x: auto; scrollbar-width: none; }
+  .top nav a { position: relative; height: 100%; display: flex; align-items: center; padding: 0 13px; font-family: var(--display); text-transform: uppercase; font-style: italic; font-weight: 800; font-size: 18px; color: var(--muted); white-space: nowrap; transition: color .15s; }
+  .top nav a::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 4px; transform: skewX(-20deg) scaleX(0); background: rgba(255,255,255,.3); transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+  .top nav a:hover { color: var(--text); }
+  .top nav a:hover::after { transform: skewX(-20deg) scaleX(1); }
+  .top nav a[aria-current] { color: var(--text); }
+  .top nav a[aria-current]::after { transform: skewX(-20deg) scaleX(1); background: var(--accent); }
+  .top .hud { gap: 18px; }
+  .top .hud a { display: flex; flex-direction: column; line-height: 1; }
+  .top .hud span { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+  .top .hud b { margin-top: 3px; font-family: var(--display); font-style: italic; font-weight: 800; font-size: 20px; }
+  .top .hud b i { font-style: normal; font-size: 12px; color: var(--accent-text); margin-left: 4px; }
+  .top .gear { width: 38px; height: 38px; align-self: center; display: grid; place-items: center; border-radius: 50%; color: var(--muted); transition: color .15s, background .15s; }
+  .top .gear:hover { color: var(--text); background: rgba(255,255,255,.08); }
+  .top .cta { align-self: center; padding: 10px 18px; font-size: 16px; }
+  .top .chips { display: none; }
+  @media (max-width: 1280px) { .top .hud .opt, .top .career .who { display: none; } .top nav a { padding: 0 10px; font-size: 17px; } }
+  .chip { display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: rgba(255,255,255,.06); border-radius: 999px; font-family: var(--display); font-weight: 700; font-size: 15px; white-space: nowrap; }
+  .chip small { color: var(--muted); font-weight: 600; font-size: 12px; }
+  .tabbar { display: none; }
+
+  /* ── Shared "scene" card: photo on the right, copy over a dark fade on the left (same language as hero & news) ── */
+  .scene { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; overflow: hidden; padding: 22px; background: var(--card); border-radius: 4px; isolation: isolate; transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
+  a.scene:hover, a.scene:focus-visible { transform: translateY(-4px); box-shadow: 0 20px 40px -20px var(--accent-soft); }
+  .scene .photos { position: absolute; z-index: -1; inset: 0 0 0 36%; display: flex; }
+  .scene .photos .ph { position: relative; flex: 1; min-width: 0; background: radial-gradient(110% 80% at 50% 0%, var(--accent-soft), transparent 65%), linear-gradient(180deg, color-mix(in srgb, var(--accent) 14%, #111), #0d0e12); }
+  .scene .photos .ph + .ph { background: radial-gradient(110% 80% at 50% 0%, rgba(255,255,255,.12), transparent 65%), linear-gradient(180deg, #1a1c24, #0d0e12); }
+  .scene .photos img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; transition: transform .4s ease; }
+  a.scene:hover .photos img { transform: scale(1.04); }
+  .scene::before { content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none; background: linear-gradient(90deg, var(--card) 30%, color-mix(in srgb, var(--card) 70%, transparent) 50%, transparent 80%), linear-gradient(0deg, color-mix(in srgb, var(--card) 85%, transparent), transparent 45%); }
+  .scene .vs-mark { position: absolute; z-index: 0; left: 68%; top: 42%; transform: translate(-50%,-50%) skewX(-10deg); font-family: var(--display); font-weight: 800; font-style: italic; font-size: 54px; color: #fff; text-shadow: 0 4px 24px #000; opacity: .9; }
+  .scene h3 { margin: 0; font-family: var(--display); text-transform: uppercase; font-style: italic; font-weight: 800; font-size: 34px; line-height: .92; max-width: 70%; }
+  .scene p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; max-width: 55%; }
+  .kick { font-family: var(--display); text-transform: uppercase; font-weight: 700; font-size: 13px; letter-spacing: .04em; color: var(--accent-text); }
+  .meta { font-size: 12px; color: var(--muted); }
+  .pill { align-self: flex-start; padding: 3px 10px; border-radius: 999px; font: 700 12px var(--display); text-transform: uppercase; background: rgba(255,255,255,.1); color: var(--text); }
+  .pill.hot { background: var(--accent); color: var(--accent-on); }
+  .lvl { display: flex; gap: 4px; width: 140px; }
+  .lvl span { flex: 1; height: 6px; transform: skewX(-20deg); background: rgba(255,255,255,.14); }
+  .lvl span.on { background: var(--accent); }
+  .lvl.max span { background: #fff; }
+
+  /* ── Stage hero ── */
+  .stage { position: relative; min-height: 600px; height: 74vh; display: flex; align-items: flex-end; overflow: hidden; padding: 40px 28px 48px; }
+  .stage .bg { position: absolute; inset: 0; background: var(--stage-bg) center/cover; filter: brightness(.55) saturate(1.1); transform: scale(1.05); animation: drift 18s ease-in-out infinite alternate; will-change: transform; }
+  .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(55% 65% at 72% 32%, var(--accent-soft), transparent 62%), linear-gradient(90deg, rgba(7,8,11,.96) 0%, rgba(7,8,11,.45) 55%, transparent), linear-gradient(0deg, var(--bg) 2%, transparent 38%); }
+  @keyframes drift { to { transform: scale(1.12) translateX(-2%); } }
+  .fighters { position: absolute; right: 3%; bottom: 0; width: min(46%, 640px); height: 84%; display: flex; z-index: 1; -webkit-mask-image: linear-gradient(0deg, transparent 0, #000 24%), linear-gradient(90deg, transparent 0, #000 10%, #000 90%, transparent 100%); -webkit-mask-composite: source-in; mask-image: linear-gradient(0deg, transparent 0, #000 24%), linear-gradient(90deg, transparent 0, #000 10%, #000 90%, transparent 100%); mask-composite: intersect; }
+  .fighters img { flex: 1; min-width: 0; height: 100%; object-fit: cover; object-position: top center; }
+  .fighters img:first-child { clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%); margin-right: -6%; }
+  .fighters img:last-child { clip-path: polygon(12% 0, 100% 0, 100% 100%, 0 100%); }
+  .fighters::after { content: ""; position: absolute; left: 50%; top: 40%; width: 130px; height: 160px; transform: translate(-50%,-50%); background: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-vs.webp") center / contain no-repeat; filter: drop-shadow(0 6px 24px #000); }
+  .stage-copy { position: relative; z-index: 2; max-width: 600px; display: flex; flex-direction: column; gap: 14px; }
+  .eyebrow { display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; padding: 5px 12px; background: var(--accent); color: var(--accent-on); font-family: var(--display); text-transform: uppercase; font-weight: 800; font-size: 14px; }
+  .eyebrow .pulse { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  .title { font-family: var(--display); text-transform: uppercase; font-style: italic; font-weight: 800; font-size: clamp(46px, 7vw, 92px); line-height: .88; margin: 0; }
+  .meters { display: flex; gap: 22px; flex-wrap: wrap; }
+  .meter { display: flex; flex-direction: column; gap: 6px; min-width: 150px; }
+  .meter b { font-family: var(--display); font-size: 15px; text-transform: uppercase; }
+  .gm { position: absolute; z-index: 2; top: 24px; right: 28px; display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; background: rgba(0,0,0,.55); border-radius: 999px; }
+  .gm img { width: 38px; height: 38px; object-fit: cover; object-position: top; border-radius: 50%; background: #222; }
+
+  /* ── Sections ── */
+  .shelf { padding: 0 28px; margin-top: 40px; content-visibility: auto; contain-intrinsic-size: auto 420px; }
+  .shelf-head { display: flex; align-items: baseline; gap: 12px; margin: 0 0 14px; }
+  .shelf-head h2 { margin: 0; font-family: var(--display); text-transform: uppercase; font-style: italic; font-weight: 800; font-size: 32px; white-space: nowrap; }
+  .shelf-head .sub { color: var(--muted); font-size: 13px; }
+  .shelf-head .more { margin-left: auto; font-family: var(--display); text-transform: uppercase; font-weight: 700; color: var(--accent-text); white-space: nowrap; }
+  .row { display: flex; gap: 14px; overflow-x: auto; padding: 4px 2px 14px; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: #2a2d38 transparent; overscroll-behavior-x: contain; }
+  .row > * { scroll-snap-align: start; }
+
+  /* News */
+  .news-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; }
+  .filters { display: flex; gap: 6px; }
+  .filters button { padding: 5px 12px; border: 0; background: rgba(255,255,255,.06); color: var(--muted); font: 700 13px var(--display); text-transform: uppercase; border-radius: 999px; cursor: pointer; }
+  .filters button[aria-pressed="true"] { color: var(--accent-on); background: var(--accent); }
+  .story { height: 400px; padding: 28px; touch-action: pan-y; user-select: none; }
+  .story h3 { font-size: clamp(34px, 4vw, 54px); max-width: 62%; }
+  .story .photos img { animation: kb 7s ease-out forwards; }
+  @keyframes kb { from { transform: scale(1.08); } to { transform: scale(1); } }
+  .story .copy { display: flex; flex-direction: column; gap: 8px; }
+  .story .copy.fade { animation: storyIn .45s cubic-bezier(.2,.8,.2,1); }
+  @keyframes storyIn { from { opacity: 0; transform: translateX(18px); } }
+  .story .belt { height: 44px; width: auto; align-self: flex-start; filter: drop-shadow(0 4px 10px #000); }
+  .story .nav { position: absolute; z-index: 2; right: 18px; bottom: 18px; display: flex; align-items: center; gap: 6px; font-family: var(--display); font-weight: 700; color: var(--muted); }
+  .story .nav button { width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(255,255,255,.1); color: var(--text); font-size: 18px; cursor: pointer; }
+  .story .nav button:hover { background: var(--accent); color: var(--accent-on); }
+  .queue { display: flex; flex-direction: column; gap: 6px; max-height: 400px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #2a2d38 transparent; }
+  .q { display: grid; grid-template-columns: 60px 1fr; gap: 12px; align-items: center; padding: 6px; border: 0; border-radius: 4px; background: transparent; text-align: left; color: var(--muted); font: inherit; cursor: pointer; transition: background .15s; }
+  .q:hover { background: rgba(255,255,255,.05); }
+  .q[aria-current="true"] { background: rgba(255,255,255,.07); color: var(--text); }
+  .q[aria-current="true"] .thumb { box-shadow: inset 0 -3px 0 var(--accent); }
+  .q .thumb { position: relative; height: 60px; overflow: hidden; border-radius: 3px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 18%, #111), #0d0e12); }
+  .q .thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .q b { display: block; font-family: var(--display); text-transform: uppercase; font-size: 16px; line-height: 1.05; }
+
+  /* Resources */
+  .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .stat { display: flex; flex-direction: column; gap: 8px; padding: 22px; background: var(--card); border-radius: 4px; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+  .stat:hover { transform: translateY(-4px); }
+  .big { font-family: var(--display); font-style: italic; font-weight: 800; font-size: 52px; line-height: 1; }
+  .delta { font-size: 13px; color: var(--green); font-weight: 600; }
+
+  /* Latest show */
+  .show { padding: 0; background: none; }
+  .show-hero { min-height: 170px; justify-content: center; }
+  .show-hero .photos { inset: 0; }
+  .show-hero .photos .ph { background: var(--stage-bg) center/cover; filter: brightness(.6); }
+  .show-hero::before { background: linear-gradient(90deg, var(--card) 25%, color-mix(in srgb, var(--card) 40%, transparent)); }
+  .rating { font-family: var(--display); font-style: italic; font-weight: 800; font-size: 64px; line-height: 1; }
+  .rating small { font-size: 22px; color: var(--muted); font-style: normal; }
+  .matches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+  .match { height: 230px; }
+  .match .photos { inset: 0 0 0 42%; }
+  .match .win { position: absolute; z-index: 1; bottom: 0; left: 0; right: 0; padding: 4px; text-align: center; font: 800 12px var(--display); text-transform: uppercase; background: var(--accent); color: var(--accent-on); }
+  .stars { color: var(--accent-text); letter-spacing: 2px; font-size: 16px; }
+
+  /* Rivalries */
+  .rivals { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 14px; }
+  .rival { height: 340px; }
+  .rival .photos { inset: 0 0 26% 0; }
+  .rival::before { background: linear-gradient(0deg, var(--card) 34%, color-mix(in srgb, var(--card) 60%, transparent) 50%, transparent 68%); }
+  .rival .vs-mark { left: 50%; top: 34%; }
+  .rival h3 { max-width: 100%; font-size: 24px; }
+  .rival.lead h3 { font-size: 38px; }
+
+  /* Championships: portrait cards (owner liked these), restyled to the same language */
+  .champ { flex: 0 0 230px; height: 350px; padding: 16px; }
+  .champ .photos { inset: 0 0 24% 0; }
+  .champ::before { background: linear-gradient(0deg, var(--card) 33%, color-mix(in srgb, var(--card) 55%, transparent) 50%, transparent 66%); }
+  .champ h3 { max-width: 100%; font-size: 26px; }
+  .champ .belt { height: 44px; width: auto; max-width: 75%; object-fit: contain; align-self: flex-start; filter: drop-shadow(0 4px 10px rgba(0,0,0,.8)); }
+  .champ.wide { flex-basis: 340px; }
+  .champ.open { background: linear-gradient(160deg, #15171e, #0b0c10); }
+  .champ.open::before { display: none; }
+  .champ.open .belt { opacity: .55; filter: grayscale(1); margin-bottom: auto; margin-top: 10px; height: 64px; }
+  .stats { display: flex; gap: 16px; margin-top: 4px; }
+  .stats div { display: flex; flex-direction: column; }
+  .stats b { font-family: var(--display); font-style: italic; font-size: 24px; line-height: 1; }
+  .stats span { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+
+  /* Shortcuts */
+  .shortcuts { display: flex; gap: 14px; flex-wrap: wrap; }
+  .shortcut { flex: 1 1 200px; display: flex; align-items: center; gap: 14px; padding: 18px 20px; background: var(--card); border-radius: 4px; transition: background .15s; }
+  .shortcut:hover { background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
+  .shortcut svg { width: 30px; height: 30px; stroke: var(--accent-text); fill: none; stroke-width: 1.6; flex: none; }
+  .shortcut b { font-family: var(--display); font-style: italic; text-transform: uppercase; font-size: 22px; display: block; }
+
+  /* Record Book */
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tabs button { padding: 6px 14px; border: 0; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--muted); font-family: var(--display); text-transform: uppercase; font-weight: 700; font-size: 15px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-on); }
+  .podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: end; }
+  .podium .scene { min-height: 320px; }
+  .podium .scene:first-child { min-height: 370px; }
+  .podium .photos { inset: 0 0 28% 0; }
+  .podium .scene::before { background: linear-gradient(0deg, var(--card) 34%, color-mix(in srgb, var(--card) 55%, transparent) 50%, transparent 68%); }
+  [hidden] { display: none !important; }
+  .podium h3 { max-width: 100%; font-size: 28px; }
+  .rank { position: absolute; top: 12px; left: 16px; font-family: var(--display); font-weight: 800; font-style: italic; font-size: 44px; color: #fff; text-shadow: 0 2px 14px #000; }
+  .empty-note { padding: 40px 14px; text-align: center; color: var(--muted); background: var(--card); border-radius: 4px; }
+
+  @media (max-width: 1100px) {
+    .news-wrap { grid-template-columns: 1fr; }
+    .queue { flex-direction: row; overflow-x: auto; max-height: none; }
+    .q { flex: 0 0 240px; }
+    .rivals { grid-template-columns: 1fr 1fr; }
+    .rival.lead { grid-column: 1 / -1; }
+  }
+
+  /* ── Phones: app layout + lighter effects ── */
+  @media (max-width: 760px) {
+    body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+    .proto { padding: 6px 14px; }
+    .top { height: auto; padding: 8px 14px; gap: 8px; backdrop-filter: none; background: rgba(7,8,11,.97); box-shadow: none; }
+    .top nav, .top .hide-m, .top .hud, .top .gear, .top .cta { display: none; }
+    .top .career .logo { height: 26px; }
+    .top .chips { display: flex; margin-left: auto; }
+    .tabbar { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(10,11,16,.98); }
+    .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; color: var(--muted); font: 700 11px var(--display); text-transform: uppercase; }
+    .tabbar a[aria-current] { color: var(--accent-text); }
+    .tabbar svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .tabbar .book { margin-top: -24px; color: var(--text); }
+    .tabbar .book .fab { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--accent-on); box-shadow: 0 8px 20px rgba(0,0,0,.55); }
+
+    .stage { min-height: 600px; height: auto; padding: 0 16px 30px; }
+    .stage .bg { animation: none; transform: none; will-change: auto; }
+    .fighters { right: 0; width: 100%; height: 52%; top: 0; bottom: auto; opacity: .6; }
+    .fighters::after { width: 90px; height: 110px; }
+    .gm { display: none; }
+    .shine::after { display: none; }
+    .shelf { padding: 0 14px; margin-top: 32px; }
+    .shelf-head { flex-wrap: wrap; row-gap: 6px; }
+    .shelf-head h2 { font-size: 26px; }
+    .shelf-head .sub { order: 3; flex-basis: 100%; }
+    .filters { order: 4; flex-basis: 100%; }
+    .scene { padding: 16px; }
+    .scene h3 { font-size: 26px; max-width: 100%; }
+    .scene p { max-width: 100%; }
+    a.scene:hover { transform: none; }
+
+    .story { height: 460px; padding: 18px 18px 64px; }
+    .story { height: 500px; }
+    .story .photos { inset: 0 0 42% 0; }
+    .story::before { background: linear-gradient(0deg, var(--card) 44%, color-mix(in srgb, var(--card) 50%, transparent) 54%, transparent 70%); }
+    .story .belt { display: none; }
+    .match { height: 300px; }
+    .match .photos { inset: 0 0 44% 0 !important; }
+    .match::before { background: linear-gradient(0deg, var(--card) 46%, transparent 62%); }
+    .rival .photos { inset: 0 0 40% 0; }
+    .rival::before { background: linear-gradient(0deg, var(--card) 42%, transparent 62%); }
+    .rival.lead h3 { font-size: 28px; }
+    .story h3 { max-width: 100%; }
+    .queue { display: none; }
+
+    .duo, .matches, .rivals { grid-template-columns: 1fr; }
+    .big { font-size: 42px; }
+    .rival { height: 320px; }
+    .champ { flex-basis: 180px; height: 320px; transition: none; }
+    .champ .photos { inset: 0 0 40% 0; }
+    .champ::before { background: linear-gradient(0deg, var(--card) 42%, transparent 62%); }
+    .champ h3 { font-size: 22px; }
+    .champ.wide { flex-basis: 280px; }
+    .podium { grid-template-columns: 1fr; }
+    .podium .scene, .podium .scene:first-child { min-height: 180px; padding-left: 48%; }
+    .podium .photos { right: 52%; }
+    .podium .scene::before { background: linear-gradient(90deg, transparent 45%, var(--card) 52%); }
+    .rank { left: auto; right: 14px; font-size: 36px; }
+  }
+
+  /* ── Photos melt into the card: no hard bottom/side edge of the PNG/WebP ── */
+  .scene .photos .ph { overflow: visible; }
+  /* Photo slots inside textured cards stay transparent (beats the base .scene .photos .ph backdrop) */
+  .scene.tex .photos .ph, .scene.tex .photos .ph + .ph { background: none; }
+  .scene .photos img {
+    -webkit-mask-image: linear-gradient(to top, transparent 0, #000 38%), linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to top, transparent 0, #000 38%), linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%);
+    mask-composite: intersect;
+  }
+  /* Pairs: keep the inner edges soft so the two photos blend at the VS */
+  .scene .photos .ph:first-child:not(:only-child) img { mask-image: linear-gradient(to top, transparent 0, #000 38%), linear-gradient(to right, transparent 0, #000 12%, #000 80%, transparent 100%); -webkit-mask-image: linear-gradient(to top, transparent 0, #000 38%), linear-gradient(to right, transparent 0, #000 12%, #000 80%, transparent 100%); }
+  .scene .photos .ph + .ph img { mask-image: linear-gradient(to top, transparent 0, #000 38%), linear-gradient(to right, transparent 0, #000 20%, #000 88%, transparent 100%); -webkit-mask-image: linear-gradient(to top, transparent 0, #000 38%), linear-gradient(to right, transparent 0, #000 20%, #000 88%, transparent 100%); }
+  .match .win { bottom: 12%; left: 14%; right: 14%; }
+
+  /* ── Readable copy over photos: soft dark plate + shadow, titles clamp to 2 lines ── */
+  .scene h3, .scene .kick, .scene .meta, .scene .stats { text-shadow: 0 2px 12px rgba(0,0,0,.85), 0 1px 2px rgba(0,0,0,.9); }
+  .rival h3, .champ h3 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .rival::after, .champ::after, .match::after, .podium .scene::after { content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 55%; pointer-events: none; background: linear-gradient(0deg, rgba(7,8,11,.92) 0%, rgba(7,8,11,.7) 45%, transparent); }
+
+  @media (max-width: 760px) {
+/* Rivalries & matches on phones: wide/short slots expose each photo's own backdrop, so fade with an ellipse around the wrestler */    :is(.rival, .match) .photos .ph img, :is(.rival, .match) .photos .ph:first-child:not(:only-child) img, :is(.rival, .match) .photos .ph + .ph img { -webkit-mask-image: linear-gradient(to top, transparent 0, #000 45%), radial-gradient(ellipse 62% 90% at 50% 30%, #000 55%, transparent 100%); -webkit-mask-composite: source-in; mask-image: linear-gradient(to top, transparent 0, #000 45%), radial-gradient(ellipse 62% 90% at 50% 30%, #000 55%, transparent 100%); mask-composite: intersect; }    :is(.rival, .match) .photos { inset: 8px 0 38% 0 !important; }    :is(.rival, .match) .photos .ph + .ph { margin-left: -10%; }
+    /* Record Book rows: photo fades to the right and bottom instead of a boxed crop */
+.podium .scene, .podium .scene:first-child { min-height: 170px; padding: 16px 16px 16px 46%; justify-content: center; }    .podium .photos { inset: 0 38% 0 0 !important; }    .podium .photos img { -webkit-mask-image: linear-gradient(to right, #000 50%, transparent 100%), linear-gradient(to top, transparent 0, #000 35%); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, #000 50%, transparent 100%), linear-gradient(to top, transparent 0, #000 35%); mask-composite: intersect; }    .podium .scene::before { background: linear-gradient(90deg, color-mix(in srgb, var(--card) 35%, transparent) 0%, color-mix(in srgb, var(--card) 80%, transparent) 50%, var(--card) 68%); opacity: 1; }    .podium .scene::after { display: none; }    .podium .rank { position: static; order: -1; font-size: 30px; line-height: 1; }
+  }
+
+  /* ══ Dialogs: one base for modals (desktop) and bottom sheets (phone). No borders: depth comes from the backdrop and the texture. ══ */
+  .sheet { padding: 0; border: 0; color: var(--text); background: var(--card); border-radius: 6px; width: min(760px, calc(100% - 32px)); max-width: none; max-height: min(88dvh, 860px); overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.7); }
+  .sheet[open] { display: flex; flex-direction: column; animation: sheet-in .28s cubic-bezier(.2,.8,.2,1); }
+  .sheet.closing { animation: sheet-out .18s ease-in forwards; }
+  .sheet::backdrop { background: rgba(4,5,8,.72); backdrop-filter: blur(6px); }
+  .sheet[open]::backdrop { animation: fade-in .28s ease; }
+  .sheet.closing::backdrop { animation: fade-out .18s ease-in forwards; }
+  @keyframes sheet-in { from { opacity: 0; transform: translateY(18px) scale(.985); } }
+  @keyframes sheet-out { to { opacity: 0; transform: translateY(12px) scale(.99); } }
+  @keyframes fade-in { from { opacity: 0; } }
+  @keyframes fade-out { to { opacity: 0; } }
+  .sheet .scroll { overflow-y: auto; overscroll-behavior: contain; }
+  .sheet .close { position: absolute; z-index: 3; top: 12px; right: 12px; width: 38px; height: 38px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: var(--text); cursor: pointer; }
+  .sheet .close:hover { background: rgba(0,0,0,.8); }
+  .sheet .close svg, .ico { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .sheet .grab { display: none; }
+  .sheet button:focus-visible, .sheet a:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+
+  /* Rivalry detail: same stage language as the dashboard rivalry card, then the story */
+  .rv-hero { position: relative; min-height: 270px; padding: 22px 24px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; overflow: hidden; isolation: isolate; background-color: var(--card); }
+  .rv-hero.tex { background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex); background-size: cover; background-position: center; background-blend-mode: color, normal; }
+  .rv-hero .side { position: absolute; z-index: -1; top: 0; bottom: 18%; width: 46%; display: flex; }
+  .rv-hero .side.a { left: 2%; } .rv-hero .side.b { right: 2%; }
+  .rv-hero .side img { flex: 1; min-width: 0; height: 100%; object-fit: cover; object-position: top center; -webkit-mask-image: linear-gradient(to top, transparent 0, #000 40%), radial-gradient(ellipse 60% 95% at 50% 30%, #000 55%, transparent 100%); -webkit-mask-composite: source-in; mask-image: linear-gradient(to top, transparent 0, #000 40%), radial-gradient(ellipse 60% 95% at 50% 30%, #000 55%, transparent 100%); mask-composite: intersect; }
+  .rv-hero .side img + img { margin-left: -18%; }
+  .rv-hero::after { content: ""; position: absolute; z-index: -1; inset: auto 0 0 0; height: 60%; background: linear-gradient(0deg, var(--card) 8%, rgba(13,14,19,.75) 50%, transparent); }
+  .rv-hero .vs-art { left: 50%; top: 38%; transform: translate(-50%,-50%); }
+  .rv-hero .badges { display: flex; gap: 6px; flex-wrap: wrap; }
+  .rv-hero h2 { margin: 0; max-width: 90%; font-family: var(--display); text-transform: uppercase; font-style: italic; font-weight: 800; font-size: clamp(30px, 5vw, 44px); line-height: .92; text-shadow: 0 2px 14px rgba(0,0,0,.9); }
+  .rv-hero .lvl-row { display: flex; align-items: center; gap: 12px; font: 700 14px var(--display); text-transform: uppercase; }
+  .rv-hero .lvl { width: 180px; }
+  .rv-body { padding: 6px 24px 24px; display: grid; gap: 22px; }
+  .rv-body h3 { margin: 0 0 10px; display: flex; align-items: baseline; gap: 10px; font-family: var(--display); text-transform: uppercase; font-style: italic; font-weight: 800; font-size: 22px; }
+  .rv-body h3 small { font: 600 12px var(--body); font-style: normal; text-transform: none; color: var(--muted); }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .facts div { padding: 12px 14px; background: rgba(255,255,255,.04); border-radius: 4px; }
+  .facts span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .facts b { font-family: var(--display); font-style: italic; font-size: 24px; line-height: 1.1; }
+  .facts b small { font-size: 14px; color: var(--muted); }
+  .events { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .ev { position: relative; display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; align-items: center; padding: 10px 14px 10px 10px; background: rgba(255,255,255,.04); border-radius: 4px; }
+  .ev .th { position: relative; width: 64px; height: 64px; overflow: hidden; border-radius: 3px; background: radial-gradient(100% 80% at 50% 0%, var(--accent-soft), transparent 70%), #15161c; display: grid; place-items: center; color: var(--accent-text); }
+  .ev .th img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; -webkit-mask-image: linear-gradient(to top, transparent 0, #000 35%); mask-image: linear-gradient(to top, transparent 0, #000 35%); }
+  .ev .th img:first-child:not(:only-child) { left: -22%; }
+  .ev .th img + img { left: 22%; }
+  .ev .when { font: 700 12px var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); }
+  .ev b { display: block; font-family: var(--display); text-transform: uppercase; font-size: 19px; line-height: 1.05; }
+  .ev .how { display: block; font-size: 12px; color: var(--muted); }
+  .ev .step { display: inline-flex; align-items: center; gap: 8px; margin-top: 5px; font: 700 11px var(--display); text-transform: uppercase; color: var(--muted); }
+  .ev .step .lvl { width: 64px; } .ev .step .lvl span { height: 4px; }
+  .ev .score { text-align: right; font-family: var(--display); font-style: italic; font-weight: 800; font-size: 30px; line-height: 1; }
+  .ev .score small { display: block; font-size: 11px; font-style: normal; font-weight: 700; color: var(--muted); }
+  .ev .score.word { font-size: 18px; }
+
+  /* "More" menu: phone only (desktop already shows every section in the top bar) */
+  .more-sheet .head { display: flex; align-items: center; gap: 12px; padding: 22px 20px 6px; }
+  .more-sheet .head img { height: 30px; width: auto; }
+  .more-sheet .head b { display: block; font-family: var(--display); text-transform: uppercase; font-style: italic; font-weight: 800; font-size: 22px; line-height: 1; }
+  .more-sheet .head span { font-size: 12px; color: var(--muted); }
+  .more-sheet .head .switch { margin-left: auto; margin-right: 44px; font: 700 13px var(--display); text-transform: uppercase; color: var(--accent-text); white-space: nowrap; }
+  .more-sheet .grp { padding: 12px 16px 4px; }
+  .more-sheet .grp > span { display: block; margin: 0 4px 8px; font: 700 12px var(--display); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .tile { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; min-height: 64px; padding: 12px; overflow: hidden; background: rgba(255,255,255,.05); border-radius: 4px; transition: background .15s; }
+  .tile:active { background: rgba(255,255,255,.09); }
+  .tile .ico { grid-row: span 2; width: 24px; height: 24px; color: var(--accent-text); }
+  .tile b { font-family: var(--display); text-transform: uppercase; font-weight: 800; font-size: 17px; line-height: 1; }
+  .tile small { font-size: 11px; color: var(--muted); line-height: 1.3; }
+  .tile small.up { color: var(--text); font: 700 14px var(--display); }
+  .tile small.up i { font-style: normal; color: var(--accent-text); }
+  .tile.wide { grid-column: span 2; }
+  .tile.tex { background-color: var(--card); background-image: linear-gradient(90deg, var(--card) 30%, color-mix(in srgb, var(--card) 40%, transparent)), linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex); background-size: cover; background-position: center; background-blend-mode: normal, color, normal; }
+  .more-sheet .foot { display: flex; gap: 8px; padding: 12px 16px 18px; }
+  .more-sheet .foot a { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: 4px; background: rgba(255,255,255,.05); font: 700 14px var(--display); text-transform: uppercase; color: var(--muted); }
+  .tabbar a[aria-expanded="true"] { color: var(--accent-text); }
+  .rival { cursor: pointer; }
+
+  @media (max-width: 760px) {
+    /* Bottom sheet: anchored to the thumb zone, drag handle as an affordance */
+    .sheet { width: 100%; margin: auto 0 0; max-height: 92dvh; border-radius: 14px 14px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+    .sheet[open] { animation-name: sheet-up; }
+    .sheet.closing { animation: sheet-down .2s ease-in forwards; }
+    @keyframes sheet-up { from { transform: translateY(100%); } }
+    @keyframes sheet-down { to { transform: translateY(100%); } }
+    .sheet::backdrop { backdrop-filter: none; background: rgba(4,5,8,.78); }
+    .sheet .grab { display: block; position: absolute; z-index: 3; top: 7px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: rgba(255,255,255,.35); }
+    .rv-hero { min-height: 240px; padding: 18px; }
+    .rv-hero .side { width: 50%; } .rv-hero .side.a { left: 0; } .rv-hero .side.b { right: 0; }
+    .rv-hero .vs-art { width: 70px; height: 86px; }
+    .rv-body { padding: 4px 16px 20px; }
+    .facts b { font-size: 20px; }
+    .ev { grid-template-columns: 52px 1fr auto; gap: 10px; }
+    .ev .th { width: 52px; height: 52px; }
+    .ev b { font-size: 17px; }
+    .ev .score { font-size: 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sheet[open], .sheet.closing, .sheet[open]::backdrop, .sheet.closing::backdrop { animation: none !important; }
+  }
+  /* News rivalry stories: each side is a group (tag teams show both members), the brush VS sits between the sides, not over the copy */
+  .story .ph.duo img { width: 68%; }
+  .story .ph.duo img:first-child { left: 0; right: auto; z-index: 1; }
+  .story .ph.duo img + img { left: auto; right: 0; }
+  .story.is-vs .photos { inset: 0 0 0 42%; }
+  .story.is-vs .photos .ph + .ph { margin-left: -4%; }
+  .story .vs-art { left: 71%; top: 44%; width: 120px; height: 146px; transform: translate(-50%,-50%); z-index: 0; }
+  .story.is-vs h3 { font-size: clamp(30px, 2.9vw, 44px); max-width: 40%; }
+  .story.is-vs p { max-width: 38%; }
+  @media (max-width: 760px) {
+    .story.is-vs .photos { inset: 0 0 42% 0; }
+    .story .vs-art { left: 50%; top: 27%; width: 78px; height: 96px; }
+    .story.is-vs h3, .story.is-vs p { max-width: 100%; }
+    .story.is-vs h3 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="proto" role="group" aria-label="Prototype brand preview">
+  <span>Prototype only · show colour:</span>
+  <button type="button" data-brand="raw">Raw</button>
+  <button type="button" data-brand="smackdown" aria-pressed="true">SmackDown</button>
+  <button type="button" data-brand="nxt">NXT</button>
+  <button type="button" data-brand="ecw">ECW</button>
+  <button type="button" data-brand="wcw">WCW</button>
+</div>
+
+<header class="top">
+  <div class="career">
+    <img src="../../src/assets/brand/symbol-satin-gold.svg" alt="Wrestling Book" width="30" height="30">
+    <img class="logo" data-brand-logo src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/brand-logo/smackdown.png" alt="SmackDown">
+    <div class="who"><b>Test Career 2</b><span>Season 1 · Week 8</span></div>
+  </div>
+  <nav aria-label="Career sections">
+    <a href="#" aria-current="page">Home</a><a href="#">Roster</a><a href="#">Market</a><a href="#">Titles</a><a href="#">Rivalries</a><a href="#">History</a><a href="#">Records</a>
+  </nav>
+  <div class="hud">
+    <a href="#"><span>Budget</span><b>$71,000<i>+1.4%</i></b></a>
+    <a href="#" class="opt"><span>Fans</span><b>11,100<i>+0.9%</i></b></a>
+  </div>
+  <a href="#" class="gear" aria-label="Career settings"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></a>
+  <a href="#" class="btn btn-accent cut-s cta">Book show ›</a>
+  <div class="chips" style="gap:8px">
+    <span class="chip">$71,000</span>
+    <span class="chip hide-m">11,100 <small>fans</small></span>
+    <span class="chip">S1 · W8</span>
+  </div>
+</header>
+
+<nav class="tabbar" aria-label="Career sections">
+  <a href="#" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Home</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 010 8M22 21c0-3-2-6-5-7"/></svg>Roster</a>
+  <a href="#" class="book"><span class="fab"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17"/><path d="M3 9h18M8 2v4M16 2v4M12 12v6M9 15h6"/></svg></span>Book</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M2 9h5M17 9h5M2 15h5M17 15h5"/></svg>Titles</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a>
+</nav>
+
+<main id="page" style="--stage-bg:url('https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/backgrounds/smackdown-background.jpg')">
+
+<!-- 1. Stage hero -->
+<section class="stage" aria-labelledby="stage-title">
+  <div class="bg" aria-hidden="true"></div>
+  <div class="fighters" aria-hidden="true">
+    <img src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/bayley.webp" alt="" fetchpriority="high">
+    <img src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/alexa_bliss.webp" alt="" fetchpriority="high">
+  </div>
+  <div class="gm"><img src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/managers/nickaldis.png" alt=""><div><div class="d" style="font-weight:800;font-size:16px">Test Career 2</div><div class="meta">GM Nick Aldis · Immortal</div></div></div>
+  <div class="stage-copy rise">
+    <span class="eyebrow"><span class="pulse"></span>Up next · Season 1 · Week 8</span>
+    <h1 class="title" id="stage-title">Your next<br><span class="accent">big night</span></h1>
+    <p class="muted" style="margin:0;font-size:15px;line-height:1.5;max-width:480px">Booking in progress. <b style="color:var(--text)">Bayley vs Alexa Bliss</b> is at max level — the crowd is ready for the finale.</p>
+    <div class="meters">
+      <div class="meter"><b>Matches <span class="muted">0 / 5</span></b><div class="lvl" style="width:160px"><span></span><span></span><span></span><span></span><span></span></div></div>
+      <div class="meter"><b>Promos <span class="muted">0 / 4</span></b><div class="lvl" style="width:130px"><span></span><span></span><span></span><span></span></div></div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px">
+      <a href="#" class="btn btn-accent cut-s">Continue booking ›</a>
+      <a href="#latest" class="btn btn-ghost cut-s">Last show recap</a>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Career news -->
+<section class="shelf" style="content-visibility:visible" aria-labelledby="news-title">
+  <div class="shelf-head">
+    <h2 id="news-title">Career news</h2>
+    <div class="filters" role="group" aria-label="Filter news">
+      <button type="button" data-filter="all" aria-pressed="true">All</button>
+      <button type="button" data-filter="title" aria-pressed="false">Titles</button>
+      <button type="button" data-filter="rivalry" aria-pressed="false">Rivalries</button>
+    </div>
+    <a href="#" class="more">All news ›</a>
+  </div>
+  <div class="news-wrap">
+    <article class="scene story tex t-story" id="story" tabindex="0" aria-roledescription="carousel" aria-label="Career news">
+      <div class="photos" id="story-media"></div>
+      <div class="copy" id="story-copy" aria-live="polite"></div>
+      <div class="nav"><button type="button" class="prev" aria-label="Previous story">‹</button><span id="count"></span><button type="button" class="next" aria-label="Next story">›</button></div>
+    </article>
+    <div class="queue" id="queue" aria-label="Up next"></div>
+  </div>
+</section>
+
+<!-- 3. Budget & Fans -->
+<section class="shelf" aria-labelledby="res-title">
+  <div class="shelf-head"><h2 id="res-title">Budget &amp; Fans</h2><span class="sub">Your balance and audience, week by week</span></div>
+  <div class="duo">
+    <a href="#" class="stat tex t-stat">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="kick">Budget</span><span class="pill">Week 8 · In progress</span></div>
+      <span class="big">$71,000</span>
+      <span class="delta">▲ +$1,000 (1.43%) <span class="muted" style="font-weight:400">· week 6 → week 7</span></span>
+      <svg viewBox="0 0 300 80" role="img" aria-label="Budget, last 8 weeks" style="width:100%;height:90px;color:var(--accent)" preserveAspectRatio="none">
+        <defs><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+        <polygon fill="url(#gb)" points="0,6 43,62 86,75 129,74 171,73.5 214,73 257,72.8 300,72.7 300,80 0,80"/>
+        <polyline fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke" points="0,6 43,62 86,75 129,74 171,73.5 214,73 257,72.8 300,72.7"/>
+      </svg>
+      <div style="display:flex;justify-content:space-between" class="meta"><span>Week 1</span><span>This week so far <b style="color:var(--text)">$0</b></span><span>Week 8</span></div>
+    </a>
+    <a href="#" class="stat tex t-stat">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="kick">Fans</span><span class="pill">Week 8 · In progress</span></div>
+      <span class="big">11,100</span>
+      <span class="delta">▲ +100 (0.91%) <span class="muted" style="font-weight:400">· week 6 → week 7</span></span>
+      <div style="display:flex;align-items:flex-end;gap:5px;height:90px" aria-hidden="true">
+        <!-- Real closing totals: 1,500 · 2,000 · 4,500 · 6,500 · 10,500 · 11,000 · 11,100 · 11,100 (W8 provisional) -->
+        <span title="W1 · 1,500" style="flex:1;height:13.5%;background:color-mix(in srgb,var(--accent) 35%,transparent)"></span><span title="W2 · 2,000" style="flex:1;height:18%;background:color-mix(in srgb,var(--accent) 40%,transparent)"></span><span title="W3 · 4,500" style="flex:1;height:40.5%;background:color-mix(in srgb,var(--accent) 48%,transparent)"></span><span title="W4 · 6,500" style="flex:1;height:58.6%;background:color-mix(in srgb,var(--accent) 56%,transparent)"></span><span title="W5 · 10,500" style="flex:1;height:94.6%;background:color-mix(in srgb,var(--accent) 66%,transparent)"></span><span title="W6 · 11,000" style="flex:1;height:99.1%;background:color-mix(in srgb,var(--accent) 80%,transparent)"></span><span title="W7 · 11,100" style="flex:1;height:100%;background:var(--accent)"></span><span title="W8 · 11,100 provisional" style="flex:1;height:100%;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--accent) 50%,transparent) 0 4px,transparent 4px 8px)"></span>
+      </div>
+      <div style="display:flex;justify-content:space-between" class="meta"><span>Week 1</span><span>This week so far <b style="color:var(--text)">0</b></span><span>Week 8</span></div>
+    </a>
+  </div>
+</section>
+
+<!-- 4. Latest show: show banner + one scene card per match -->
+<section class="shelf" id="latest" aria-labelledby="show-title">
+  <div class="shelf-head"><h2 id="show-title">Latest show</h2><span class="sub">The results. The moments. The fallout.</span><a href="#" class="more">Show history ›</a></div>
+  <a href="#" class="scene show-hero tex t-show">
+    
+    <div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap">
+      <div style="margin-right:auto"><span class="kick">Season 1 · Week 7</span><h3 style="max-width:none">Weekly show</h3><span class="meta">2 matches · 0 promos</span></div>
+      <div><span class="kick">Show rating</span><div class="rating">3.75<small> / 5</small></div></div>
+    </div>
+  </a>
+  <div class="matches">
+    <a href="#" class="scene match tex t-show">
+      <div class="photos"><div class="ph"><img loading="lazy" decoding="async" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/aj_styles.webp" alt=""><span class="win">Winner</span></div><div class="ph"><img loading="lazy" decoding="async" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/bige.webp" alt=""></div></div>
+      <span class="kick">Opener · Title match</span>
+      <h3>Aj Styles vs Big E</h3>
+      <span class="meta">1 vs 1 · Tables<br>Undisputed WWE Champion · retains</span>
+      <span class="stars" aria-label="3 of 5 stars">★★★<span style="opacity:.25">★★</span> <b class="d" style="color:var(--text)">3 / 5</b></span>
+    </a>
+    <a href="#" class="scene match tex t-main">
+      <div class="photos"><div class="ph"><img loading="lazy" decoding="async" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/bayley.webp" alt=""></div><div class="ph"><img loading="lazy" decoding="async" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/alexa_bliss.webp" alt=""><span class="win">Winner</span></div></div>
+      <span class="kick">Main event · Match of the night</span>
+      <h3>Bayley vs Alexa Bliss</h3>
+      <span class="meta">1 vs 1 · Normal</span>
+      <span class="stars" aria-label="4.5 of 5 stars">★★★★<span style="opacity:.5">★</span> <b class="d" style="color:var(--text)">4.5 / 5</b></span>
+    </a>
+  </div>
+</section>
+
+<!-- 5. Rivalries -->
+<section class="shelf" aria-labelledby="riv-title">
+  <div class="shelf-head"><h2 id="riv-title">Rivalries</h2><span class="sub">3 active</span><a href="#" class="more">All rivalries ›</a></div>
+  <div class="rivals">
+    <a href="#" class="scene rival lead tex t-rival">
+      <div class="photos"><div class="ph"><img loading="lazy" decoding="async" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/bayley.webp" alt=""></div><div class="ph"><img loading="lazy" decoding="async" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/alexa_bliss.webp" alt=""></div></div>
+      <span class="vs-art" aria-hidden="true" style="left:50%;top:34%;transform:translate(-50%,-50%)"></span>
+      <span class="pill hot">Max level · ready for a finale</span>
+      <h3>Bayley vs Alexa Bliss</h3>
+      <div class="lvl max"><span></span><span></span><span></span><span></span></div>
+      <span class="meta">Singles · Level 4 / 4 · 7 weeks</span>
+    </a>
+    <a href="#" class="scene rival tex t-rival">
+      <div class="photos"><div class="ph"><img loading="lazy" decoding="async" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/flammer.webp" alt=""></div><div class="ph"><img loading="lazy" decoding="async" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/chelsea_green.webp" alt=""></div></div>
+      <span class="vs-art" aria-hidden="true" style="left:50%;top:34%;transform:translate(-50%,-50%)"></span>
+      <span class="pill">Tag team</span>
+      <h3>Flammer &amp; Iyo Sky vs Chelsea Green &amp; Kairi Sane</h3>
+      <div class="lvl"><span class="on"></span><span class="on"></span><span></span><span></span></div>
+      <span class="meta">Level 2 / 4 · 7 weeks</span>
+    </a>
+    <a href="#" class="scene rival tex t-rival">
+      <div class="photos"><div class="ph"><img loading="lazy" decoding="async" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/iyo_sky.webp" alt=""></div><div class="ph"><img loading="lazy" decoding="async" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/jaida_parker.webp" alt=""></div></div>
+      <span class="vs-art" aria-hidden="true" style="left:50%;top:34%;transform:translate(-50%,-50%)"></span>
+      <span class="pill">Singles</span>
+      <h3>Iyo Sky vs Jaida Parker</h3>
+      <div class="lvl"><span class="on"></span><span></span><span></span><span></span></div>
+      <span class="meta">Level 1 / 4 · 7 weeks</span>
+    </a>
+  </div>
+</section>
+
+<!-- 6. Championships -->
+<section class="shelf" aria-labelledby="titles-title">
+  <div class="shelf-head"><h2 id="titles-title">Championships</h2><span class="sub">4 held · 2 vacant</span><a href="#" class="more">All titles ›</a></div>
+  <div class="row">
+    <a href="#" class="scene champ tex t-champ"><div class="photos"><div class="ph"><img loading="lazy" decoding="async" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/aj_styles.webp" alt=""></div></div><img class="belt" loading="lazy" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/titles/smackdown-male-world.webp" alt=""><span class="kick">World</span><h3>Aj Styles</h3><span class="meta">Undisputed WWE Champion</span><div class="stats"><div><b>7</b><span>weeks</span></div><div><b class="accent">3</b><span>defenses</span></div></div></a>
+    <a href="#" class="scene champ tex t-champ"><div class="photos"><div class="ph"><img loading="lazy" decoding="async" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/chelsea_green.webp" alt=""></div></div><img class="belt" loading="lazy" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/titles/smackdown-female-world.webp" alt=""><span class="kick">World</span><h3>Chelsea Green</h3><span class="meta">WWE Women’s Champion</span><div class="stats"><div><b>7</b><span>weeks</span></div><div><b>0</b><span>defenses</span></div></div></a>
+    <a href="#" class="scene champ open tex t-champ"><img class="belt" loading="lazy" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/titles/smackdown-male-midcard.webp" alt=""><span class="kick">Midcard</span><h3 class="muted">Vacant</h3><span class="meta">United States Champion</span><span class="pill hot" style="margin-top:6px">Book a title match</span></a>
+    <a href="#" class="scene champ tex t-champ"><div class="photos"><div class="ph"><img loading="lazy" decoding="async" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/fallon_henley.webp" alt=""></div></div><img class="belt" loading="lazy" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/titles/smackdown-female-midcard.webp" alt=""><span class="kick">Midcard</span><h3>Fallon Henley</h3><span class="meta">Women's United States Champion</span><div class="stats"><div><b>2</b><span>weeks</span></div><div><b>0</b><span>defenses</span></div></div></a>
+    <a href="#" class="scene champ open tex t-champ"><img class="belt" loading="lazy" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/titles/smackdown-male-tagteam.webp" alt=""><span class="kick">Tag team</span><h3 class="muted">Vacant</h3><span class="meta">WWE Tag Team Champs</span><span class="pill hot" style="margin-top:6px">Book a title match</span></a>
+    <a href="#" class="scene champ wide tex t-champ"><div class="photos"><div class="ph"><img loading="lazy" decoding="async" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/flammer.webp" alt=""></div><div class="ph"><img loading="lazy" decoding="async" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/iyo_sky.webp" alt=""></div></div><img class="belt" loading="lazy" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/titles/female-tagteam.webp" alt=""><span class="kick">Tag team</span><h3>Flammer &amp; Iyo Sky</h3><span class="meta">WWE Women's Tag Team</span><div class="stats"><div><b>4</b><span>weeks</span></div><div><b>0</b><span>defenses</span></div></div></a>
+    <a href="#" class="scene champ open tex t-champ"><img class="belt" loading="lazy" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/titles/male-moneyinthebank.png" alt=""><span class="kick">Money in the Bank</span><h3 class="muted">Unclaimed</h3><span class="meta">Men's MITB briefcase</span></a>
+    <a href="#" class="scene champ open tex t-champ"><img class="belt" loading="lazy" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/titles/female-moneyinthebank.png" alt=""><span class="kick">Money in the Bank</span><h3 class="muted">Unclaimed</h3><span class="meta">Women's MITB briefcase</span></a>
+  </div>
+</section>
+
+<!-- 7. Shortcuts -->
+<section class="shelf" aria-label="Shortcuts" style="contain-intrinsic-size:auto 80px">
+  <div class="shortcuts">
+    <a href="#" class="shortcut tex t-mask"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17"/><path d="M3 9h18M8 2v4M16 2v4M8 14h8"/></svg><span><b>Booking</b><span class="meta">Prepare your next show</span></span></a>
+    <a href="#" class="shortcut tex t-mask"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 010 8M22 21c0-3-2-6-5-7"/></svg><span><b>Roster</b><span class="meta">Manage your wrestlers</span></span></a>
+    <a href="#" class="shortcut tex t-mask"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 3"/><circle cx="12" cy="12" r="9"/></svg><span><b>Show history</b><span class="meta">Revisit your results</span></span></a>
+  </div>
+</section>
+
+<!-- 8. Record Book -->
+<section class="shelf" aria-labelledby="rec-title" style="contain-intrinsic-size:auto 520px">
+  <div class="shelf-head"><h2 id="rec-title">Record Book</h2><span class="sub">Milestones that define your career</span><a href="#" class="more">Full record book ›</a></div>
+  <div class="tabs" role="tablist" aria-label="Record categories">
+    <button type="button" role="tab" aria-selected="true" data-tab="reigns">Reigns</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="defenses">Defenses</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="stars">4.5+ stars</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="mania">WrestleMania</button>
+  </div>
+  <div data-panel="reigns" class="podium">
+    <a href="#" class="scene tex t-champ"><div class="photos"><div class="ph"><img loading="lazy" decoding="async" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/chelsea_green.webp" alt=""></div></div><span class="rank">#1</span><h3>Chelsea Green</h3><span class="meta">WWE Women’s · ongoing</span><span class="big accent" style="font-size:32px">7 weeks</span></a>
+    <a href="#" class="scene tex t-champ"><div class="photos"><div class="ph"><img loading="lazy" decoding="async" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/aj_styles.webp" alt=""></div></div><span class="rank">#1</span><h3>Aj Styles</h3><span class="meta">Undisputed WWE · ongoing</span><span class="big accent" style="font-size:32px">7 weeks</span></a>
+    <a href="#" class="scene tex t-champ"><div class="photos"><div class="ph"><img loading="lazy" decoding="async" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/aj_lee.webp" alt=""></div></div><span class="rank">#3</span><h3>Aj Lee</h3><span class="meta">Women's United States</span><span class="big" style="font-size:32px">4 weeks</span></a>
+  </div>
+  <div data-panel="defenses" class="podium" hidden>
+    <a href="#" class="scene tex t-champ"><div class="photos"><div class="ph"><img loading="lazy" decoding="async" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/aj_styles.webp" alt=""></div></div><span class="rank">#1</span><h3>Aj Styles</h3><span class="meta">Undisputed WWE · ongoing</span><span class="big accent" style="font-size:32px">3 defenses</span></a>
+    <div class="empty-note" style="grid-column:span 2">No other champion has defended a title yet.</div>
+  </div>
+  <div data-panel="stars" hidden>
+    <a href="#" class="scene match" style="max-width:640px">
+      <div class="photos"><div class="ph"><img loading="lazy" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/bayley.webp" alt=""></div><div class="ph"><img loading="lazy" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/roster/alexa_bliss.webp" alt=""><span class="win">Winner</span></div></div>
+      <span class="kick">Season 1 · Week 7</span><h3>Bayley vs Alexa Bliss</h3><span class="stars">★★★★<span style="opacity:.5">★</span> <b class="d" style="color:var(--text)">4.5 / 5</b></span>
+    </a>
+  </div>
+  <div data-panel="mania" hidden>
+    <div class="empty-note">WrestleMania hasn't happened yet in this career. Its results will be recorded here.</div>
+  </div>
+</section>
+</main>
+
+
+<!-- Rivalry detail (mirrors RivalryDetailModal: kind, status, sides, level, story so far, recent activity) -->
+<dialog class="sheet rv-sheet" id="rv-dialog" aria-labelledby="rv-name">
+  <span class="grab" aria-hidden="true"></span>
+  <button type="button" class="close" data-close aria-label="Close rivalry details"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="scroll">
+    <div class="rv-hero tex t-rival">
+      <div class="side a" data-side="a"></div><div class="side b" data-side="b"></div>
+      <span class="vs-art" aria-hidden="true"></span>
+      <div class="badges"><span class="pill" data-kind></span><span class="pill hot">Active</span></div>
+      <h2 id="rv-name"></h2>
+      <div class="lvl-row"><div class="lvl" data-lvl></div><span data-lvl-text></span></div>
+    </div>
+    <div class="rv-body">
+      <section><h3>The story so far</h3>
+        <div class="facts"><div><span>Started</span><b data-started></b></div><div><span>Duration</span><b data-duration></b></div><div><span>Level</span><b data-level></b></div></div>
+      </section>
+      <section><h3>Recent activity <small data-count></small></h3><ol class="events" data-events></ol></section>
+    </div>
+  </div>
+</dialog>
+
+<!-- "More" (phone): the sections that don't fit in the tab bar -->
+<dialog class="sheet more-sheet" id="more-dialog" aria-labelledby="more-title">
+  <span class="grab" aria-hidden="true"></span>
+  <button type="button" class="close" data-close aria-label="Close menu"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="scroll">
+    <div class="head">
+      <img data-brand-logo src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/brand-logo/smackdown.png" alt="SmackDown">
+      <div><b id="more-title">Test Career 2</b><span>Season 1 · Week 8 · Nick Aldis</span></div>
+      <a href="#" class="switch">Switch ›</a>
+    </div>
+    <div class="grp"><span>Run the show</span>
+      <div class="tiles">
+        <a href="#" class="tile"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7h18l-2 13H5zM8 7V5a4 4 0 018 0v2"/></svg><b>Market</b><small>Sign &amp; release</small></a>
+        <a href="#" class="tile"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 6.5L13 3h3v3l-3.5 3.5M5 14l-2 2 4 4 2-2"/></svg><b>Rivalries</b><small>3 active</small></a>
+        <a href="#" class="tile"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4h13v16H6a2 2 0 01-2-2zM17 8h3v10a2 2 0 01-2 2M8 8h5M8 12h5M8 16h3"/></svg><b>News</b><small>9 stories</small></a>
+        <a href="#" class="tile"><svg class="ico" viewBox="0 0 24 24"><path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.3M3 4v4h4M12 7v5l3 2"/></svg><b>History</b><small>7 shows</small></a>
+      </div>
+    </div>
+    <div class="grp"><span>Resources</span>
+      <div class="tiles">
+        <a href="#" class="tile tex t-stat"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h12v4M17 13.5h.01"/></svg><b>Budget</b><small class="up">$71,000 <i>+1.43%</i></small></a>
+        <a href="#" class="tile tex t-stat"><svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 010 8M22 21c0-3-2-6-5-7"/></svg><b>Fans</b><small class="up">11,100 <i>+0.91%</i></small></a>
+        <a href="#" class="tile wide tex t-mask"><svg class="ico" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4"/></svg><b>Record Book</b><small>Longest reign · Chelsea Green, 7 weeks</small></a>
+      </div>
+    </div>
+    <div class="foot">
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Lobby</a>
+    </div>
+  </div>
+</dialog>
+<script>
+  const IMG = 'https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Real news of Test Career 2
+  const NEWS = [
+    { type: 'title', tag: 'Successful defense', when: 'Season 1 · Week 7', title: 'Aj Styles retains the gold', body: 'Undisputed WWE Champion successfully defended. 3 successful defenses in this reign.', pics: ['roster/aj_styles.webp'], belt: 'titles/smackdown-male-world.webp' },
+    { type: 'title', tag: 'New champion', when: 'Season 1 · Week 6', title: 'Fallon Henley wins championship gold', body: "Women's United States Champion has a new champion.", pics: ['roster/fallon_henley.webp'], belt: 'titles/smackdown-female-midcard.webp' },
+    { type: 'title', tag: 'Successful defense', when: 'Season 1 · Week 6', title: 'Aj Styles retains the gold', body: 'Undisputed WWE Champion successfully defended. 2 successful defenses in this reign.', pics: ['roster/aj_styles.webp'], belt: 'titles/smackdown-male-world.webp' },
+    { type: 'title', tag: 'New champions', when: 'Season 1 · Week 4', title: 'Flammer & Iyo Sky win championship gold', body: "WWE Women's Tag Team has new champions.", pics: [['roster/flammer.webp', 'roster/iyo_sky.webp']], belt: 'titles/female-tagteam.webp' },
+    { type: 'title', tag: 'New champion', when: 'Season 1 · Week 1', title: 'Aj Lee wins championship gold', body: "Women's United States Champion has a new champion.", pics: ['roster/aj_lee.webp'], belt: 'titles/smackdown-female-midcard.webp' },
+    { type: 'title', tag: 'Successful defense', when: 'Season 1 · Week 1', title: 'Aj Styles retains the gold', body: 'Undisputed WWE Champion successfully defended. 1 successful defense in this reign.', pics: ['roster/aj_styles.webp'], belt: 'titles/smackdown-male-world.webp' },
+    { type: 'rivalry', tag: 'New rivalry', when: 'Season 1 · Week 1', title: 'Flammer & Iyo Sky vs Chelsea Green & Kairi Sane', body: 'A new rivalry begins at level 1.', pics: [['roster/flammer.webp', 'roster/iyo_sky.webp'], ['roster/chelsea_green.webp', 'roster/kairi_sane.webp']] },
+    { type: 'rivalry', tag: 'New rivalry', when: 'Season 1 · Week 1', title: 'Bayley vs Alexa Bliss', body: 'A new rivalry begins at level 1.', pics: ['roster/bayley.webp', 'roster/alexa_bliss.webp'] },
+    { type: 'rivalry', tag: 'New rivalry', when: 'Season 1 · Week 1', title: 'Iyo Sky vs Jaida Parker', body: 'A new rivalry begins at level 1.', pics: ['roster/iyo_sky.webp', 'roster/jaida_parker.webp'] },
+  ];
+
+  const story = document.getElementById('story'), media = document.getElementById('story-media'), copy = document.getElementById('story-copy'),
+        queue = document.getElementById('queue'), count = document.getElementById('count');
+  let list = NEWS, i = 0, timer = null, held = false, visible = true;
+  const DUR = 7000;
+
+  function renderAll() {
+    queue.innerHTML = list.map((n, k) => `<button type="button" class="q" data-k="${k}"><span class="thumb"><img loading="lazy" src="${IMG + [n.pics[0]].flat()[0]}" alt=""></span><span><span class="meta">${n.when}</span><b>${n.title}</b></span></button>`).join('');
+    queue.querySelectorAll('.q').forEach(b => b.addEventListener('click', () => show(+b.dataset.k)));
+    show(0);
+  }
+  function show(k) {
+    i = (k + list.length) % list.length;
+    const n = list[i];
+    media.innerHTML = n.pics.map(p => [p].flat()).map(g => `<div class="ph${g.length > 1 ? " duo" : ""}">${g.map(p => `<img src="${IMG + p}" alt="">`).join("")}</div>`).join("");
+    story.classList.toggle("is-vs", n.type === "rivalry");
+    story.querySelector('.vs-art')?.remove();
+    if (n.type === 'rivalry') media.insertAdjacentHTML('afterend', '<span class="vs-art" aria-hidden="true"></span>');
+    copy.innerHTML = `<span class="pill ${n.tag.startsWith('New') ? 'hot' : ''}">${n.tag}</span><span class="kick">${n.when}</span><h3>${n.title}</h3>${n.belt ? `<img class="belt" src="${IMG + n.belt}" alt="">` : ''}<p>${n.body}</p><div><a href="#" class="btn btn-accent cut-s" style="font-size:16px;padding:10px 18px">View show ›</a></div>`;
+    copy.classList.remove('fade'); void copy.offsetWidth; copy.classList.add('fade');
+    queue.querySelectorAll('.q').forEach((q, x) => q.setAttribute('aria-current', String(x === i)));
+    queue.children[i]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    count.textContent = `${i + 1} / ${list.length}`;
+    schedule();
+  }
+  function schedule() {
+    clearTimeout(timer);
+    if (!held && visible && !reduce && !document.hidden) timer = setTimeout(() => show(i + 1), DUR);
+  }
+  story.querySelector('.prev').addEventListener('click', () => show(i - 1));
+  story.querySelector('.next').addEventListener('click', () => show(i + 1));
+  story.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { held = true; schedule(); } });
+  story.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { held = false; schedule(); } });
+  story.addEventListener('focusin', () => { held = true; schedule(); });
+  story.addEventListener('focusout', () => { held = false; schedule(); });
+  let x0 = null;
+  story.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; held = true; schedule(); }, { passive: true });
+  story.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - x0; held = false; if (Math.abs(dx) > 50) show(i + (dx < 0 ? 1 : -1)); else schedule(); }, { passive: true });
+  story.addEventListener('keydown', e => { if (e.key === 'ArrowRight') show(i + 1); if (e.key === 'ArrowLeft') show(i - 1); });
+  new IntersectionObserver(([en]) => { visible = en.isIntersecting; schedule(); }).observe(story);
+  document.addEventListener('visibilitychange', schedule);
+  document.querySelectorAll('.filters button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.filters button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    list = b.dataset.filter === 'all' ? NEWS : NEWS.filter(n => n.type === b.dataset.filter);
+    renderAll();
+  }));
+  renderAll();
+
+  // Record Book tabs
+  const tabs = document.querySelectorAll('[role="tab"]');
+  tabs.forEach(t => t.addEventListener('click', () => {
+    tabs.forEach(x => x.setAttribute('aria-selected', String(x === t)));
+    document.querySelectorAll('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== t.dataset.tab);
+  }));
+
+  // Prototype: show colour preview (wc_brands.primary_color) and readable text on top of it
+  const BRANDS = { raw: ['#E2231A', '#fff'], smackdown: ['#0078FF', '#fff'], nxt: ['#FFC72C', '#111'], ecw: ['#A259FF', '#fff'], wcw: ['#e08651', '#111'] };
+  document.querySelectorAll('[data-brand]').forEach(b => b.addEventListener('click', () => {
+    const key = b.dataset.brand, [c, on] = BRANDS[key];
+    document.querySelectorAll('[data-brand]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    document.documentElement.style.setProperty('--accent', c);
+    document.documentElement.style.setProperty('--accent-on', on);
+    document.querySelectorAll('[data-brand-logo]').forEach(img => { img.src = `${IMG}brand-logo/${key}.png`; img.alt = key; });
+    document.getElementById('page').style.setProperty('--stage-bg', `url('${IMG}backgrounds/${key}-background.jpg')`);
+  }));
+
+  // ── Dialogs: open with showModal, close on Esc / backdrop / X with a short exit animation ──
+  function closeSheet(d) {
+    if (!d.open || d.classList.contains('closing')) return;
+    if (reduce) { d.close(); return; }
+    d.classList.add('closing');
+    d.addEventListener('animationend', () => { d.classList.remove('closing'); d.close(); }, { once: true });
+  }
+  document.querySelectorAll('dialog.sheet').forEach(d => {
+    d.addEventListener('cancel', e => { e.preventDefault(); closeSheet(d); });
+    d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) closeSheet(d); });
+  });
+
+  // Real rivalry details of Test Career 2 (read from the app's rivalry modal)
+  const RIVALS = [
+    { name: 'Bayley vs Alexa Bliss', kind: 'Singles rivalry', a: ['bayley'], b: ['alexa_bliss'], level: 4, weeks: 7, events: [
+      { when: 'S1 · Week 6 · Segment 4', who: 'Fallon Henley', pics: ['fallon_henley'], how: 'Winner · 6-Way Free For All · Steel Cage', step: 'Level increased', lvl: 4, score: '4.5' },
+      { when: 'S1 · Week 4 · Segment 1', who: 'Bayley', pics: ['bayley'], how: 'Winner · 1 vs 1 · Normal', step: 'Level increased', lvl: 3, score: '2' },
+      { when: 'S1 · Week 2 · Segment 1', who: 'Alexa Bliss', pics: ['alexa_bliss'], how: 'Winner · 1 vs 1 · Normal', step: 'Level increased', lvl: 2, score: '3.5' },
+      { when: 'S1 · Week 1 · Segment 3', who: 'Aj Lee', pics: ['aj_lee'], how: 'Winner · Interference · 1 vs 1 · TLC', step: 'Started', lvl: 1, score: '5' } ] },
+    { name: 'Flammer & Iyo Sky vs Chelsea Green & Kairi Sane', kind: 'Tag team rivalry', a: ['flammer', 'iyo_sky'], b: ['chelsea_green', 'kairi_sane'], level: 2, weeks: 7, events: [
+      { when: 'S1 · Week 4 · Segment 2', who: 'Flammer & Iyo Sky', pics: ['flammer', 'iyo_sky'], how: 'Winners · Tag Team · Normal', step: 'Level increased', lvl: 2, score: '5' },
+      { when: 'S1 · Week 1 · Segment 1', who: 'Flammer & Iyo Sky', pics: ['flammer', 'iyo_sky'], how: 'Winners · Tag Team · Tables', step: 'Started', lvl: 1, score: '2' } ] },
+    { name: 'Iyo Sky vs Jaida Parker', kind: 'Singles rivalry', a: ['iyo_sky'], b: ['jaida_parker'], level: 1, weeks: 7, events: [
+      { when: 'S1 · Week 1 · Segment 6', who: 'Rivalry started', pics: [], how: 'Promo · Call Out', step: 'Level', lvl: 1, score: 'Good', word: true } ] },
+  ];
+  const rvDialog = document.getElementById('rv-dialog');
+  const pic = n => `<img src="${IMG}roster/${n}.webp" alt="">`;
+  const lvlBars = n => [1, 2, 3, 4].map(i => `<span class="${i <= n ? 'on' : ''}"></span>`).join('');
+  function openRival(i) {
+    const r = RIVALS[i], q = s => rvDialog.querySelector(s);
+    q('[data-side="a"]').innerHTML = r.a.map(pic).join('');
+    q('[data-side="b"]').innerHTML = r.b.map(pic).join('');
+    q('[data-kind]').textContent = r.kind;
+    q('#rv-name').textContent = r.name;
+    const lvl = q('[data-lvl]'); lvl.innerHTML = lvlBars(r.level); lvl.classList.toggle('max', r.level === 4);
+    q('[data-lvl-text]').textContent = `Level ${r.level} / 4${r.level === 4 ? ' · Maximum' : ''}`;
+    q('[data-started]').textContent = 'S1 · W1';
+    q('[data-duration]').textContent = `${r.weeks} weeks`;
+    q('[data-level]').innerHTML = `${r.level}<small> / 4</small>`;
+    q('[data-count]').textContent = `${r.events.length} event${r.events.length === 1 ? '' : 's'}`;
+    q('[data-events]').innerHTML = r.events.map(e => `
+      <li class="ev">
+        <div class="th">${e.pics.length ? e.pics.map(pic).join('') : '<svg class="ico" viewBox="0 0 24 24"><path d="M12 3a3 3 0 013 3v6a3 3 0 01-6 0V6a3 3 0 013-3zM5 11a7 7 0 0014 0M12 18v3"/></svg>'}</div>
+        <div><span class="when">${e.when}</span><b>${e.who}</b><span class="how">${e.how}</span>
+          <span class="step"><span class="lvl">${lvlBars(e.lvl)}</span>${e.step} ${e.lvl} / 4</span></div>
+        <div class="score ${e.word ? 'word' : ''}">${e.score}${e.word ? '' : '<small>/ 5</small>'}</div>
+      </li>`).join('');
+    rvDialog.showModal();
+    rvDialog.querySelector('.scroll').scrollTop = 0;
+  }
+  document.querySelectorAll('.rival').forEach((card, i) => {
+    card.setAttribute('aria-haspopup', 'dialog');
+    card.addEventListener('click', e => { e.preventDefault(); openRival(i); });
+  });
+
+  const moreDialog = document.getElementById('more-dialog');
+  const moreBtn = document.querySelector('.tabbar a:last-child');
+  moreBtn.setAttribute('aria-haspopup', 'dialog'); moreBtn.setAttribute('aria-expanded', 'false');
+  moreBtn.addEventListener('click', e => { e.preventDefault(); moreDialog.showModal(); moreBtn.setAttribute('aria-expanded', 'true'); });
+  moreDialog.addEventListener('close', () => moreBtn.setAttribute('aria-expanded', 'false'));
+</script>
+</body>
+</html>

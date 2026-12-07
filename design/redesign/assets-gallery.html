@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>wwe-logo assets</title>
+<style>body{margin:0;background:#222;color:#eee;font:12px sans-serif;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px}figure{margin:0;background:repeating-conic-gradient(#333 0 25%,#2a2a2a 0 50%) 0/16px 16px}img{width:100%;height:160px;object-fit:contain;display:block}figcaption{padding:4px;background:#000}</style></head>
+<body>
+<script>
+const base='https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/';
+['booking-ring.webp','chp-bg-1.webp','mask-bg-2.jpg','mask-bg.jpg','match-card-left.png','match-card-rigth.png','rivalry-bg-1-2.webp','rivalry-bg-1.webp','rivalry-bg-2-2.webp','rivalry-bg-2.webp','rivalry-bg-3-2.webp','rivalry-bg-3.webp','rivalry-bg-4.webp','sp-match-1.webp','sp-match-2.webp','sp-match-3.webp','sp-match-vs.webp','stk-bg-1.webp','wwe_mask-1.jpg','wwe_mask-2.jpg','wwe_mask-3.jpg']
+.forEach(n=>document.body.insertAdjacentHTML('beforeend',`<figure><img src="${base+n}" onload="this.nextElementSibling.textContent+=' '+this.naturalWidth+'×'+this.naturalHeight"><figcaption>${n}</figcaption></figure>`));
+</script>
+</body></html>
