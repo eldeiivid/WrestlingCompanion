@@ -59,6 +59,7 @@ export default function WrestlerContractActions({
         careerId={career.id}
         membershipId={membership.id}
         wrestlerName={wrestler.name}
+        wrestlerImage={wrestler.image_url}
         hasChampionships={profile.championships.length > 0}
         hasActiveRivalries={profile.rivalries.length > 0}
         onTerminated={onChanged}
@@ -70,6 +71,7 @@ export default function WrestlerContractActions({
           careerId={career.id}
           membershipId={membership.id}
           wrestlerName={wrestler.name}
+          wrestlerImage={wrestler.image_url}
           currentTick={profile.current_tick}
           contractEndTick={endTick}
           financesEnabled={career.finances_enabled}

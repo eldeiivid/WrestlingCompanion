@@ -67,6 +67,7 @@ export default function WrestlerProfileScreen({
                 wrestlerId: data.wrestler.id,
               }}
               wrestlerName={data.wrestler.name}
+              wrestlerImage={data.wrestler.image_url}
               onSigned={handleContractChanged}
             />
           )

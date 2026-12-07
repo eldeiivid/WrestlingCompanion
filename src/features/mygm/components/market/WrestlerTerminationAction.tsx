@@ -8,6 +8,7 @@ interface WrestlerTerminationActionProps {
   careerId: string;
   membershipId: string;
   wrestlerName: string;
+  wrestlerImage?: string | null;
   hasChampionships: boolean;
   hasActiveRivalries: boolean;
   onTerminated: (result: TerminateContractResult) => void;
@@ -17,6 +18,7 @@ export default function WrestlerTerminationAction({
   careerId,
   membershipId,
   wrestlerName,
+  wrestlerImage = null,
   hasChampionships,
   hasActiveRivalries,
   onTerminated,
@@ -44,6 +46,7 @@ export default function WrestlerTerminationAction({
           careerId={careerId}
           membershipId={membershipId}
           wrestlerName={wrestlerName}
+          wrestlerImage={wrestlerImage}
           hasChampionships={hasChampionships}
           hasActiveRivalries={hasActiveRivalries}
           onClose={() => setIsOpen(false)}

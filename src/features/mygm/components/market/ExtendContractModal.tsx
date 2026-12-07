@@ -1,17 +1,19 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { CalendarPlus, Check, CircleAlert, LoaderCircle, X } from "lucide-react";
+import { Check, CircleAlert, LoaderCircle } from "lucide-react";
 
 import { useExtendContract } from "../../hooks/market/useExtendContract";
 
 import type { ExtendContractResult } from "../../types/market/marketContracts.types";
 
-import "./ExtendContractModal.scss";
+import ContractModalHead from "./ContractModalHead";
+import { formatShortTick, plural } from "../roster/profile/profileFormat";
 
 interface ExtendContractModalProps {
   careerId: string;
   membershipId: string;
   wrestlerName: string;
+  wrestlerImage?: string | null;
   currentTick: number;
   contractEndTick: number;
   financesEnabled: boolean;
@@ -27,13 +29,6 @@ const currencyFormatter = new Intl.NumberFormat("en-US", {
   currency: "USD",
   maximumFractionDigits: 0,
 });
-
-function formatPeriod(tick: number): string {
-  const season = Math.floor((tick - 1) / 50) + 1;
-  const week = ((tick - 1) % 50) + 1;
-
-  return `Season ${season} · Week ${week}`;
-}
 
 function isOutsideDialog(
   dialog: HTMLDialogElement,
@@ -54,6 +49,7 @@ export default function ExtendContractModal({
   careerId,
   membershipId,
   wrestlerName,
+  wrestlerImage = null,
   currentTick,
   contractEndTick,
   financesEnabled,
@@ -209,7 +205,7 @@ export default function ExtendContractModal({
   return (
     <dialog
       ref={dialogRef}
-      className="extend-contract-modal"
+      className="contract-modal"
       aria-labelledby={headingId}
       aria-describedby={descriptionId}
       onCancel={(event) => {
@@ -234,195 +230,222 @@ export default function ExtendContractModal({
         }
       }}
     >
-      <header className="extend-contract-modal__header">
-        <div>
-          <h2 id={headingId}>Extend contract</h2>
-          <p>{wrestlerName}</p>
-        </div>
-
-        <button
-          className="extend-contract-modal__close"
-          type="button"
-          aria-label="Close extension form"
-          disabled={isExtending}
-          onClick={requestClose}
-        >
-          <X size={20} aria-hidden="true" />
-        </button>
-      </header>
+      <ContractModalHead
+        headingId={headingId}
+        action="Extend contract"
+        wrestlerName={wrestlerName}
+        wrestlerImage={wrestlerImage}
+        closeLabel="Close extension form"
+        isBusy={isExtending}
+        onClose={requestClose}
+      />
 
       <form
-        className="extend-contract-modal__form"
+        className="contract-modal__form"
         onSubmit={handleSubmit}
         aria-busy={isExtending}
       >
-        <p id={descriptionId} className="extend-contract-modal__description">
-          Add weeks to the current contract using the extension details shown in
-          your game.
-        </p>
-
-        <div className="extend-contract-modal__summary">
-          <h3>Current contract</h3>
-          <p>
-            Current last contracted week:
-            <strong>{formatPeriod(contractEndTick)}</strong>
+        <div className="contract-modal__scroll">
+          <p id={descriptionId} className="contract-modal__intro">
+            Add weeks to the current contract using the extension details shown
+            in your game.
           </p>
 
-          <p>
-            Remaining contract:
-            <strong>
-              {remainingWeeks} {remainingWeeks === 1 ? "week" : "weeks"},
-              including this week
-            </strong>
+          <dl className="contract-modal__facts" aria-label="Current contract">
+            <div>
+              <dt>Contract until</dt>
+              <dd>{formatShortTick(contractEndTick)}</dd>
+            </div>
+            <div>
+              <dt>Remaining</dt>
+              <dd>{plural(remainingWeeks, "week")}</dd>
+            </div>
+          </dl>
+
+          <fieldset className="contract-modal__fields" disabled={isExtending}>
+            <legend className="contract-modal__legend">
+              Extension details
+            </legend>
+
+            <label className="contract-modal__field">
+              <span>Weeks to add</span>
+              <span className="contract-modal__input">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]+"
+                  maxLength={10}
+                  value={weeks}
+                  required
+                  autoFocus
+                  placeholder="0"
+                  aria-invalid={weeks !== "" && !hasValidWeeks}
+                  aria-describedby={
+                    weeks !== "" && !hasValidWeeks ? weeksErrorId : undefined
+                  }
+                  onChange={(event) => {
+                    setWeeks(event.target.value);
+                    clearError();
+                  }}
+                />
+                <i aria-hidden="true">weeks</i>
+              </span>
+            </label>
+
+            {financesEnabled && (
+              <label className="contract-modal__field">
+                <span>Extension cost</span>
+                <span className="contract-modal__input">
+                  <i aria-hidden="true">$</i>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]+"
+                    maxLength={19}
+                    value={cost}
+                    required
+                    placeholder="Cost from your game"
+                    aria-invalid={
+                      cost !== "" && (!hasValidCost || exceedsBudget)
+                    }
+                    aria-describedby={
+                      cost !== "" && !hasValidCost
+                        ? costErrorId
+                        : exceedsBudget
+                          ? budgetErrorId
+                          : undefined
+                    }
+                    onChange={(event) => {
+                      setCost(event.target.value);
+                      clearError();
+                    }}
+                  />
+                </span>
+                <span className="contract-modal__hint">
+                  Available budget:{" "}
+                  {currencyFormatter.format(BigInt(budgetAvailable))}
+                </span>
+              </label>
+            )}
+          </fieldset>
+
+          {!hasActiveContract && (
+            <p className="contract-modal__error" role="alert">
+              This contract has expired and cannot be extended.
+            </p>
+          )}
+
+          {weeks !== "" && !hasValidWeeks && (
+            <p className="contract-modal__error" role="alert" id={weeksErrorId}>
+              Enter a valid extension of at least one week within the supported
+              calendar.
+            </p>
+          )}
+
+          {financesEnabled && cost !== "" && !hasValidCost && (
+            <p className="contract-modal__error" role="alert" id={costErrorId}>
+              Enter a whole extension cost between 0 and
+              9,223,372,036,854,775,807.
+            </p>
+          )}
+
+          {exceedsBudget && (
+            <p
+              className="contract-modal__error"
+              role="alert"
+              id={budgetErrorId}
+            >
+              The extension cost exceeds the available budget.
+            </p>
+          )}
+
+          {newEndTick !== null && (
+            <section className="contract-modal__receipt" aria-live="polite">
+              <h3>After the extension</h3>
+              <dl>
+                <div>
+                  <dt>Contract until</dt>
+                  <dd>{formatShortTick(newEndTick)}</dd>
+                </div>
+                <div>
+                  <dt>Added</dt>
+                  <dd>+{plural(addedWeeks, "week")}</dd>
+                </div>
+                {financesEnabled && hasValidCost && (
+                  <>
+                    <div>
+                      <dt>Extension cost</dt>
+                      <dd>{currencyFormatter.format(BigInt(cost))}</dd>
+                    </div>
+                    <div className={exceedsBudget ? "is-over" : undefined}>
+                      <dt>
+                        {exceedsBudget ? "Over budget by" : "Budget after"}
+                      </dt>
+                      <dd>
+                        {currencyFormatter.format(
+                          exceedsBudget
+                            ? BigInt(cost) - BigInt(budgetAvailable)
+                            : BigInt(budgetAvailable) - BigInt(cost),
+                        )}
+                      </dd>
+                    </div>
+                  </>
+                )}
+              </dl>
+            </section>
+          )}
+
+          {errorMessage && (
+            <p className="contract-modal__error" role="alert">
+              {errorMessage}
+            </p>
+          )}
+
+          <p
+            className={`contract-modal__ready${canSubmit ? " is-ready" : ""}`}
+            id={readinessId}
+          >
+            {canSubmit ? (
+              <Check size={16} aria-hidden="true" />
+            ) : (
+              <CircleAlert size={16} aria-hidden="true" />
+            )}
+            {isExtending
+              ? "Extending this contract…"
+              : !hasActiveContract
+                ? "This contract has expired and cannot be extended."
+                : !hasValidWeeks
+                  ? "Enter the additional weeks to continue."
+                  : financesEnabled && !hasValidCost
+                    ? "Enter the extension cost. Use 0 if it is free."
+                    : exceedsBudget
+                      ? "Reduce the extension cost to fit your available budget."
+                      : "Extension details are ready to confirm."}
           </p>
         </div>
 
-        <fieldset
-          className="extend-contract-modal__fields"
-          disabled={isExtending}
-        >
-          <legend className="extend-contract-modal__legend">
-            Extension details
-          </legend>
-
-          <label className="extend-contract-modal__field">
-            <span>Additional weeks</span>
-
-            <input
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]+"
-              maxLength={10}
-              value={weeks}
-              required
-              autoFocus
-              placeholder="Enter the weeks to add"
-              aria-invalid={weeks !== "" && !hasValidWeeks}
-              aria-describedby={weeks !== "" && !hasValidWeeks ? weeksErrorId : undefined}
-              onChange={(event) => {
-                setWeeks(event.target.value);
-                clearError();
-              }}
-            />
-          </label>
-
-          {financesEnabled && (
-            <label className="extend-contract-modal__field">
-              <span>Extension cost</span>
-
-              <input
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]+"
-                maxLength={19}
-                value={cost}
-                required
-                placeholder="Enter the cost from your game"
-                aria-invalid={cost !== "" && (!hasValidCost || exceedsBudget)}
-                aria-describedby={cost !== "" && !hasValidCost
-                  ? costErrorId : exceedsBudget ? budgetErrorId : undefined}
-                onChange={(event) => {
-                  setCost(event.target.value);
-                  clearError();
-                }}
-              />
-
-              <span className="extend-contract-modal__hint">
-                Available budget:{" "}
-                {currencyFormatter.format(BigInt(budgetAvailable))}
-              </span>
-            </label>
-          )}
-        </fieldset>
-
-        {!hasActiveContract && (
-          <p className="extend-contract-modal__error" role="alert">
-            This contract has expired and cannot be extended.
-          </p>
-        )}
-
-        {weeks !== "" && !hasValidWeeks && (
-          <p className="extend-contract-modal__error" role="alert" id={weeksErrorId}>
-            Enter a valid extension of at least one week within the supported
-            calendar.
-          </p>
-        )}
-
-        {financesEnabled && cost !== "" && !hasValidCost && (
-          <p className="extend-contract-modal__error" role="alert" id={costErrorId}>
-            Enter a whole extension cost between 0 and{" "}
-            9,223,372,036,854,775,807.
-          </p>
-        )}
-
-        {exceedsBudget && (
-          <p className="extend-contract-modal__error" role="alert" id={budgetErrorId}>
-            The extension cost exceeds the available budget.
-          </p>
-        )}
-
-        {newEndTick !== null && (
-          <div className="extend-contract-modal__summary" aria-live="polite">
-            <h3>After extension</h3>
-            <p>
-              New last contracted week:
-              <strong>{formatPeriod(newEndTick)}</strong>
-            </p>
-            <p>
-              Additional time
-              <strong>{addedWeeks} {addedWeeks === 1 ? "week" : "weeks"}</strong>
-            </p>
-            {financesEnabled && hasValidCost && (
-              <>
-                <p>
-                  Extension cost
-                  <strong>{currencyFormatter.format(BigInt(cost))}</strong>
-                </p>
-                <p className={exceedsBudget ? "extend-contract-modal__over-budget" : undefined}>
-                  {exceedsBudget ? "Over budget" : "Budget after extension"}
-                  <strong>{currencyFormatter.format(exceedsBudget
-                    ? BigInt(cost) - BigInt(budgetAvailable)
-                    : BigInt(budgetAvailable) - BigInt(cost))}</strong>
-                </p>
-              </>
-            )}
-          </div>
-        )}
-
-        {errorMessage && (
-          <p className="extend-contract-modal__error" role="alert">
-            {errorMessage}
-          </p>
-        )}
-
-        <p className={`extend-contract-modal__readiness${canSubmit ? " extend-contract-modal__readiness--ready" : ""}`} id={readinessId}>
-          {canSubmit ? <Check size={16} aria-hidden="true" /> : <CircleAlert size={16} aria-hidden="true" />}
-          {isExtending ? "Extending this contract…"
-            : !hasActiveContract ? "This contract has expired and cannot be extended."
-              : !hasValidWeeks ? "Enter the additional weeks to continue."
-                : financesEnabled && !hasValidCost ? "Enter the extension cost. Use 0 if it is free."
-                  : exceedsBudget ? "Reduce the extension cost to fit your available budget."
-                    : "Extension details are ready to confirm."}
-        </p>
-
-        <footer className="extend-contract-modal__actions">
+        <footer className="contract-modal__actions">
           <button
-            className="extend-contract-modal__button"
+            className="contract-modal__button"
             type="button"
             disabled={isExtending}
             onClick={requestClose}
           >
             Cancel
           </button>
-
           <button
-            className="extend-contract-modal__button extend-contract-modal__button--primary"
+            className="contract-modal__button is-primary"
             type="submit"
             disabled={!canSubmit || isExtending}
             aria-describedby={readinessId}
           >
-            {isExtending ? <LoaderCircle className="extend-contract-modal__spinner" size={17} aria-hidden="true" />
-              : <CalendarPlus size={17} aria-hidden="true" />}
+            {isExtending && (
+              <LoaderCircle
+                className="contract-modal__spinner"
+                size={17}
+                aria-hidden="true"
+              />
+            )}
             {isExtending ? "Extending…" : "Extend contract"}
           </button>
         </footer>

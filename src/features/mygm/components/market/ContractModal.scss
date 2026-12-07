@@ -1,0 +1,564 @@
+@use "../../../../styles/tokens" as t;
+@use "../dashboard/dashboard";
+@use "../career-setup/setup";
+
+// Contract dialogs: sign, extend and release (STYLE-GUIDE §9). Bottom sheet on phones, centred
+// dialog from 576px. The header repeats the profile spotlight; the body is fields, data chips and a
+// receipt of what will change.
+$danger: #e5484d;
+
+.contract-modal {
+  position: fixed;
+  box-sizing: border-box;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: 92dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--card);
+  border: 0;
+  border-radius: 14px 14px 0 0;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
+  color: var(--text);
+  font-size: 1rem;
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: contract-modal-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+  }
+
+  &::backdrop {
+    background: rgba(4, 5, 8, 0.72);
+  }
+
+  @media (min-width: t.$screen-sm-min) {
+    inset: 0;
+    width: calc(100% - 32px);
+    max-width: 560px;
+    max-height: min(88dvh, 860px);
+    margin: auto;
+    border-radius: 6px;
+
+    &::backdrop {
+      backdrop-filter: blur(6px);
+    }
+
+    &[open] {
+      @media (prefers-reduced-motion: no-preference) {
+        animation-name: contract-modal-in;
+      }
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 3px;
+  }
+
+  &__sr {
+    @include dashboard.sr-only;
+  }
+
+  // ── Header: wrestler under the show-colour texture ──
+  &__head {
+    @include dashboard.textured("stk-bg-1.webp");
+    flex: none;
+    display: flex;
+    align-items: flex-end;
+    min-height: 150px;
+    padding: 20px 20px 16px;
+    overflow: hidden;
+
+    @media (min-width: t.$screen-sm-min) {
+      min-height: 170px;
+      padding: 24px 24px 18px;
+    }
+
+    &::before {
+      background:
+        linear-gradient(90deg, var(--card) 28%, transparent 70%),
+        linear-gradient(0deg, var(--card), transparent 55%);
+    }
+
+    // Soft glow behind the photo, never over it
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: -3;
+      inset: 0;
+      background: radial-gradient(
+        45% 80% at 78% 30%,
+        var(--accent-soft),
+        transparent 70%
+      );
+    }
+
+    h2 {
+      position: relative;
+      max-width: 70%;
+      margin: 0;
+      @include t.display;
+      font-size: 32px;
+      line-height: 0.92;
+      overflow-wrap: anywhere;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+
+      @media (min-width: t.$screen-sm-min) {
+        font-size: 38px;
+      }
+
+      span {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--accent-text);
+        @include t.display(700, false);
+        font-size: 13px;
+        letter-spacing: 0.04em;
+        text-shadow: none;
+      }
+    }
+
+    .is-danger & h2 span {
+      color: t.$error;
+    }
+  }
+
+  &__handle {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 999px;
+    transform: translateX(-50%);
+
+    @media (min-width: t.$screen-sm-min) {
+      display: none;
+    }
+  }
+
+  &__photo {
+    position: absolute;
+    z-index: -2;
+    top: 0;
+    right: 4%;
+    bottom: 0;
+    display: grid;
+    place-items: center;
+    width: 48%;
+    color: var(--muted);
+
+    img {
+      @include dashboard.photo-fade;
+    }
+  }
+
+  &__close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    background: rgba(0, 0, 0, 0.55);
+    border: 0;
+    border-radius: 50%;
+    color: var(--text);
+    backdrop-filter: blur(6px);
+    cursor: pointer;
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background: var(--accent-fill);
+        color: var(--accent-on);
+      }
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+  }
+
+  // ── Body ──
+  &__form {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  &__scroll {
+    display: grid;
+    gap: 16px;
+    min-height: 0;
+    padding: 6px 20px 20px;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #2a2d38 transparent;
+
+    @media (min-width: t.$screen-sm-min) {
+      padding: 6px 24px 22px;
+    }
+
+    p {
+      margin: 0;
+    }
+  }
+
+  &__intro {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  // Data chips with the contract as it stands
+  &__facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+
+    > div {
+      display: grid;
+      gap: 4px;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: t.$radius-card;
+    }
+
+    dt {
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    dd {
+      margin: 0;
+      @include t.display;
+      font-size: 22px;
+      line-height: 1;
+    }
+  }
+
+  &__fields {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    @media (min-width: t.$screen-sm-min) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+
+      > :only-of-type {
+        grid-column: 1 / -1;
+      }
+    }
+
+    &:disabled {
+      opacity: 0.6;
+    }
+  }
+
+  &__legend {
+    @include dashboard.sr-only;
+  }
+
+  &__field {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+
+    > span:first-child {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+  }
+
+  // Borderless input with the skewed accent slab on focus (§7.4); 16px text for iOS
+  &__input {
+    @include setup.field(52px);
+    min-width: 0;
+
+    // Let the flex row size the input, not its default text width
+    input {
+      width: 0;
+    }
+
+    i {
+      flex: none;
+      color: var(--muted);
+      @include t.display(700, false);
+      font-size: 15px;
+      font-style: normal;
+    }
+
+    &:has(input[aria-invalid="true"])::after {
+      background: t.$error;
+      transform: skewX(-20deg) scaleX(1);
+    }
+  }
+
+  &__hint {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  &__error {
+    color: t.$error;
+    font-size: 13px;
+  }
+
+  // Receipt: what the contract looks like after confirming
+  &__receipt {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 14px 16px;
+    background:
+      radial-gradient(
+        60% 90% at 100% 0%,
+        color-mix(in srgb, var(--accent) 16%, transparent),
+        transparent 70%
+      ),
+      rgba(255, 255, 255, 0.04);
+    border-radius: t.$radius-card;
+
+    h3 {
+      margin: 0 0 6px;
+      color: var(--accent-text);
+      @include t.display(700, false);
+      font-size: 13px;
+      letter-spacing: 0.04em;
+    }
+
+    dl {
+      margin: 0;
+    }
+
+    dl > div {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 0;
+
+      & + div {
+        border-top: 1px dashed rgba(255, 255, 255, 0.1);
+      }
+    }
+
+    dt {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    dd {
+      margin: 0;
+      @include t.display(800, false);
+      font-size: 18px;
+      text-align: right;
+    }
+
+    .is-over dd,
+    .is-over dt {
+      color: t.$error;
+    }
+  }
+
+  &__ready {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.4;
+
+    svg {
+      flex: none;
+      margin-top: 1px;
+    }
+
+    &.is-ready {
+      color: var(--text);
+
+      svg {
+        color: var(--accent-text);
+      }
+    }
+  }
+
+  // Release: what changes, with titles and rivalries called out
+  &__impact {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      position: relative;
+      padding: 9px 0 9px 22px;
+      font-size: 14px;
+
+      & + li {
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+      }
+
+      &::before {
+        content: "";
+        position: absolute;
+        left: 2px;
+        top: 15px;
+        width: 9px;
+        height: 9px;
+        background: rgba(255, 255, 255, 0.35);
+        transform: skewX(-20deg);
+      }
+    }
+  }
+
+  &__warning {
+    display: grid;
+    gap: 8px;
+    padding: 14px 16px 14px 18px;
+    background: color-mix(in srgb, #{$danger} 12%, transparent);
+    border-left: 3px solid $danger;
+    border-radius: t.$radius-card;
+
+    h3 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      color: t.$error;
+      @include t.display(800, false);
+      font-size: 16px;
+    }
+
+    ul {
+      display: grid;
+      gap: 6px;
+      margin: 0;
+      padding-left: 18px;
+      font-size: 14px;
+    }
+  }
+
+  &__notice {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  // ── Footer ──
+  &__actions {
+    flex: none;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 20px calc(14px + env(safe-area-inset-bottom, 0px));
+    background: var(--card);
+    box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.06);
+
+    @media (min-width: t.$screen-sm-min) {
+      padding: 16px 24px;
+    }
+
+    @media (max-width: #{t.$screen-sm-min - 1px}) {
+      > * {
+        flex: 1;
+      }
+    }
+  }
+
+  &__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 10px 20px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 0;
+    border-radius: 0;
+    color: var(--text);
+    @include t.cut-s;
+    @include t.display(800, false);
+    font-size: 15px;
+    cursor: pointer;
+    transition:
+      transform 0.15s ease,
+      filter 0.15s ease,
+      opacity 0.15s ease;
+
+    &.is-primary {
+      background: var(--accent-fill);
+      color: var(--accent-on);
+    }
+
+    &.is-danger {
+      background: $danger;
+      color: #fff;
+    }
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        filter: brightness(1.12);
+        transform: translateY(-2px);
+      }
+    }
+
+    &:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.45;
+    }
+
+    &:focus-visible {
+      clip-path: none;
+    }
+  }
+
+  &__spinner {
+    animation: contract-modal-spin 0.8s linear infinite;
+  }
+}
+
+@keyframes contract-modal-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes contract-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+@keyframes contract-modal-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

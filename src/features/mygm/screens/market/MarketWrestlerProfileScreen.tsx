@@ -81,6 +81,7 @@ export default function MarketWrestlerProfileScreen() {
                     }
               }
               wrestlerName={profile.wrestler.name}
+              wrestlerImage={profile.wrestler.image_url}
               onSigned={handleSigned}
             />
           )

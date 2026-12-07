@@ -14,6 +14,7 @@ interface WrestlerSigningActionProps {
   career: MyGmCareerDetails;
   wrestler: SigningWrestlerReference;
   wrestlerName: string;
+  wrestlerImage?: string | null;
   onSigned: (result: SignWrestlerResult) => void;
 }
 
@@ -21,6 +22,7 @@ export default function WrestlerSigningAction({
   career,
   wrestler,
   wrestlerName,
+  wrestlerImage = null,
   onSigned,
 }: WrestlerSigningActionProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -46,6 +48,7 @@ export default function WrestlerSigningAction({
           careerId={career.id}
           wrestler={wrestler}
           wrestlerName={wrestlerName}
+          wrestlerImage={wrestlerImage}
           currentTick={career.current_tick}
           financesEnabled={career.finances_enabled}
           budgetAvailable={career.budget_total}
