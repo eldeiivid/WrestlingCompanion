@@ -25,23 +25,14 @@ import CareerSettingsScreen from "../features/mygm/screens/settings/CareerSettin
 import SeasonDraftScreen from "../features/mygm/screens/season-draft/SeasonDraftScreen";
 import ResourceScreen from "../features/mygm/screens/resources/ResourceScreen";
 
-import brandLogo from "../assets/brand/logo-flat-gold.svg";
-
+import AppBoot from "./AppBoot";
 import "./App.scss";
 
 export default function App() {
   const { isAuthenticated, isLoading, initializationError } = useAuth();
 
-  // Restoring a stored session is usually instant: the logo only fades in if it takes longer.
   if (isLoading && !initializationError) {
-    return (
-      <main className="app-boot" aria-busy="true">
-        <img className="app-boot__logo" src={brandLogo} alt="" />
-        <p className="app-boot__sr" role="status">
-          Loading session…
-        </p>
-      </main>
-    );
+    return <AppBoot label="Loading session…" />;
   }
 
   if (initializationError) {

@@ -1,7 +1,15 @@
 import { useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
-import { Link, Navigate, Outlet, useLocation, useMatch, useParams } from "react-router-dom";
+import {
+  Link,
+  Navigate,
+  Outlet,
+  useLocation,
+  useMatch,
+  useParams,
+} from "react-router-dom";
 
+import AppBoot from "../../../app/AppBoot";
 import CareerHeader from "../components/CareerHeader";
 import CareerNavigation from "../components/CareerNavigation";
 
@@ -30,7 +38,9 @@ function CareerSeasonGate({ context }: CareerSeasonGateProps) {
   const { pathname } = useLocation();
   const { career } = context;
 
-  const { data, isLoading, isReady, errorMessage, retry } = useSeasonTransition(career.id);
+  const { data, isLoading, isReady, errorMessage, retry } = useSeasonTransition(
+    career.id,
+  );
 
   const seasonDraftPath = `${context.careerPath}/season-draft`;
 
@@ -38,8 +48,15 @@ function CareerSeasonGate({ context }: CareerSeasonGateProps) {
 
   if (isLoading || (!isReady && !errorMessage)) {
     return (
-      <div className="mygm-layout__status">
-        <p role="status">Checking season status…</p>
+      // Every career screen passes this check: keep it a quiet page-shaped placeholder.
+      <div className="mygm-layout__checking" aria-busy="true">
+        <span className="mygm-layout__checking-hero" />
+        <span className="mygm-layout__checking-head" />
+        <span className="mygm-layout__checking-card" />
+        <span className="mygm-layout__checking-card" />
+        <p className="mygm-layout__sr" role="status">
+          Checking season status…
+        </p>
       </div>
     );
   }
@@ -69,40 +86,59 @@ function CareerSeasonGate({ context }: CareerSeasonGateProps) {
 
 export default function MyGmLayout() {
   const { careerRef = "" } = useParams();
-  const titleRef = useMatch("/mygm/:careerRef/titles/:titleRef")?.params.titleRef ?? null;
-  const wrestlerRef = useMatch("/mygm/:careerRef/roster/:wrestlerRef")?.params.wrestlerRef ?? null;
+  const titleRef =
+    useMatch("/mygm/:careerRef/titles/:titleRef")?.params.titleRef ?? null;
+  const wrestlerRef =
+    useMatch("/mygm/:careerRef/roster/:wrestlerRef")?.params.wrestlerRef ??
+    null;
   const { pathname, search, hash, state } = useLocation();
-  const { route, isLoading, hasError, retry } = useMyGmRoute(careerRef, titleRef, wrestlerRef);
-  const resource = wrestlerRef ? "Wrestler" : titleRef ? "Championship" : "Career";
+  const { route, isLoading, hasError, retry } = useMyGmRoute(
+    careerRef,
+    titleRef,
+    wrestlerRef,
+  );
+  const resource = wrestlerRef
+    ? "Wrestler"
+    : titleRef
+      ? "Championship"
+      : "Career";
 
-  if (isLoading || !route) {
+  if (isLoading) {
+    return <AppBoot label="Opening your career…" />;
+  }
+
+  if (!route) {
     return (
       <main className="mygm-layout__status">
-        {isLoading ? (
-          <p role="status">Opening your career…</p>
-        ) : (
-          <section>
-            <h1>{hasError ? "Unable to open this link" : `${resource} not found`}</h1>
-            <p role={hasError ? "alert" : undefined}>
-              {hasError
-                ? "We couldn’t resolve this link. Please try again."
-                : "This resource is unavailable or you do not have access to it."}
-            </p>
-            {hasError && (
-              <button type="button" onClick={retry}>
-                Try again
-              </button>
-            )}
-            <Link to="/mygm">Back to careers</Link>
-          </section>
-        )}
+        <section>
+          <h1>
+            {hasError ? "Unable to open this link" : `${resource} not found`}
+          </h1>
+          <p role={hasError ? "alert" : undefined}>
+            {hasError
+              ? "We couldn’t resolve this link. Please try again."
+              : "This resource is unavailable or you do not have access to it."}
+          </p>
+          {hasError && (
+            <button type="button" onClick={retry}>
+              Try again
+            </button>
+          )}
+          <Link to="/mygm">Back to careers</Link>
+        </section>
       </main>
     );
   }
 
   const canonicalPath = canonicalMyGmPath(pathname, route);
   if (canonicalPath !== pathname) {
-    return <Navigate to={{ pathname: canonicalPath, search, hash }} replace state={state} />;
+    return (
+      <Navigate
+        to={{ pathname: canonicalPath, search, hash }}
+        replace
+        state={state}
+      />
+    );
   }
 
   return <MyGmCareerLayout route={route} />;
@@ -116,14 +152,12 @@ function MyGmCareerLayout({ route }: { route: ResolvedMyGmRoute }) {
     contentRef.current?.scrollTo({ top: 0, behavior: "instant" });
   }, [pathname]);
 
-  const { career, isLoading, errorMessage, refreshCareer } = useMyGmCareer(route.career_id);
+  const { career, isLoading, errorMessage, refreshCareer } = useMyGmCareer(
+    route.career_id,
+  );
 
   if (isLoading && !career) {
-    return (
-      <main className="mygm-layout__status">
-        <p role="status">Loading career…</p>
-      </main>
-    );
+    return <AppBoot label="Loading career…" />;
   }
 
   if (!career) {
@@ -133,7 +167,8 @@ function MyGmCareerLayout({ route }: { route: ResolvedMyGmRoute }) {
           <h1>{errorMessage ? "Unable to load career" : "Career not found"}</h1>
 
           <p role={errorMessage ? "alert" : undefined}>
-            {errorMessage || "This career is unavailable or you do not have access to it."}
+            {errorMessage ||
+              "This career is unavailable or you do not have access to it."}
           </p>
 
           {errorMessage && (
@@ -176,7 +211,12 @@ function MyGmCareerLayout({ route }: { route: ResolvedMyGmRoute }) {
 
       <CareerNavigation career={career} careerPath={context.careerPath} />
 
-      <main ref={contentRef} id="career-content" className="mygm-layout__content" tabIndex={-1}>
+      <main
+        ref={contentRef}
+        id="career-content"
+        className="mygm-layout__content"
+        tabIndex={-1}
+      >
         <div className="mygm-layout__container">
           {errorMessage && (
             <div className="mygm-layout__notice">
@@ -188,7 +228,10 @@ function MyGmCareerLayout({ route }: { route: ResolvedMyGmRoute }) {
             </div>
           )}
 
-          <CareerSeasonGate key={`${career.id}:${career.current_tick}:${pathname}`} context={context} />
+          <CareerSeasonGate
+            key={`${career.id}:${career.current_tick}:${pathname}`}
+            context={context}
+          />
         </div>
       </main>
     </div>

@@ -1,18 +1,24 @@
 @use "../../../styles/tokens" as t;
 
+// The dashboard opts out of the layout container so its stage hero can span the screen
+.mygm-layout__container:has(> .dashboard-screen) {
+  max-width: none;
+}
+
 .dashboard-screen {
   --dashboard-accent: var(--career-accent, #{t.$text-muted});
 
   --dashboard-ink: color-mix(in srgb, var(--dashboard-accent) 60%, #{t.$text});
 
   display: grid;
-  gap: 32px;
+  gap: 40px;
   min-width: 0;
-  max-width: 1280px;
   width: 100%;
   font-size: 1rem;
 
+  // The hero is full-bleed; every section below sits in the shared container
   &__sections {
+    @include t.container;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 36px;
@@ -152,8 +158,8 @@
   min-height: 44px;
   max-width: 100%;
   padding: 10px 14px;
-  background: rgba(t.$text, .035);
-  border: 1px solid rgba(t.$text, .12);
+  background: rgba(t.$text, 0.035);
+  border: 1px solid rgba(t.$text, 0.12);
   border-radius: 12px;
   color: t.$text;
   font-size: 1rem;
@@ -161,7 +167,10 @@
   line-height: 1.5;
   text-decoration: none;
 
-  svg { flex-shrink: 0; color: var(--dashboard-ink); }
+  svg {
+    flex-shrink: 0;
+    color: var(--dashboard-ink);
+  }
   &:focus-visible {
     outline: 2px solid var(--dashboard-ink);
     outline-offset: 3px;
@@ -169,11 +178,17 @@
   @media (hover: hover) {
     &:hover {
       background: color-mix(in srgb, var(--dashboard-accent) 10%, transparent);
-      border-color: color-mix(in srgb, var(--dashboard-accent) 45%, transparent);
+      border-color: color-mix(
+        in srgb,
+        var(--dashboard-accent) 45%,
+        transparent
+      );
       color: t.$text;
     }
   }
   @media (prefers-reduced-motion: no-preference) {
-    transition: background-color 160ms ease, border-color 160ms ease;
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease;
   }
 }

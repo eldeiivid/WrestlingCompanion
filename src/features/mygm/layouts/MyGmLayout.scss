@@ -64,7 +64,11 @@ body:has(.mygm-layout) {
     margin: 0;
     padding: 24px 0 var(--career-bottom-space);
     background:
-      radial-gradient(ellipse 720px 440px at 100% 0%, color-mix(in srgb, var(--career-accent) 8%, transparent), transparent 75%),
+      radial-gradient(
+        ellipse 720px 440px at 100% 0%,
+        color-mix(in srgb, var(--career-accent) 8%, transparent),
+        transparent 75%
+      ),
       t.$background;
 
     overscroll-behavior-y: contain;
@@ -72,7 +76,6 @@ body:has(.mygm-layout) {
     scrollbar-width: thin;
     scroll-padding-top: 24px;
     scroll-padding-bottom: var(--career-bottom-space);
-
   }
 
   // Shared container (tokens mixin): every career screen lines up with the top bar
@@ -129,6 +132,56 @@ body:has(.mygm-layout) {
         color: t.$text;
       }
     }
+  }
+
+  // Season check before every career screen (STYLE-GUIDE §10.1): page-shaped placeholder,
+  // shown only if the check takes a moment so quick navigations do not flash.
+  &__checking {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+
+    > span {
+      @include t.skeleton;
+      display: block;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: wb-enter 0.3s ease 250ms backwards;
+    }
+  }
+
+  &__checking-hero {
+    grid-column: 1 / -1;
+    height: 320px;
+
+    @media (min-width: t.$screen-md-min) {
+      height: 420px;
+    }
+  }
+
+  &__checking-head {
+    grid-column: 1 / -1;
+    width: 220px;
+    height: 30px;
+    margin-top: 18px;
+  }
+
+  &__checking-card {
+    height: 220px;
+
+    @media (max-width: #{t.$screen-md-min - 1px}) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  &__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   &__status {

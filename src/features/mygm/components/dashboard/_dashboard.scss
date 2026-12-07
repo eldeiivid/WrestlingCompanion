@@ -1,0 +1,66 @@
+@use "../../../../styles/tokens" as t;
+
+// Shared pieces of the redesigned dashboard sections (STYLE-GUIDE §7 · c-dashboard.html)
+
+// Section title row: italic display title, muted subtitle, optional "more ›" link at the end
+@mixin shelf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  margin: 0 0 14px;
+
+  h2 {
+    margin: 0;
+    @include t.display;
+    font-size: 26px;
+    white-space: nowrap;
+
+    @media (min-width: t.$screen-md-min) {
+      font-size: 32px;
+    }
+  }
+
+  > span {
+    color: var(--muted);
+    font-size: 13px;
+
+    @media (max-width: #{t.$screen-md-min - 1px}) {
+      flex-basis: 100%;
+    }
+  }
+}
+
+// Card with an owner texture tinted by the show colour (STYLE-GUIDE §5)
+@mixin textured($texture) {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--card);
+  background-image:
+    linear-gradient(var(--accent-tint), var(--accent-tint)),
+    url("#{t.$textures}#{$texture}");
+  background-size: cover;
+  background-position: center;
+  background-blend-mode: color, normal;
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--card) 55%, transparent),
+      var(--card)
+    );
+  }
+}
+
+@mixin sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

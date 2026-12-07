@@ -10,6 +10,7 @@ import RecordBookWidget from "../components/dashboard/record-book/RecordBookWidg
 import ResourcesWidget from "../components/dashboard/resources/ResourcesWidget";
 
 import { useMyGmDashboard } from "../hooks/useMyGmDashboard";
+import { useFeaturedRivalries } from "../hooks/rivalries/useFeaturedRivalries";
 
 import type { MyGmOutletContext } from "../types/mygm.types";
 
@@ -19,10 +20,17 @@ export default function DashboardScreen() {
   const { career } = useOutletContext<MyGmOutletContext>();
 
   const { data, isLoading, errorMessage, retry } = useMyGmDashboard(career.id);
+  // Hero portraits: the hottest active rivalry (the rivalries section still loads its own list)
+  const rivalries = useFeaturedRivalries(career.id);
+  const topRivalry = rivalries.data?.items[0] ?? null;
 
   return (
     <div className="dashboard-screen">
-      <DashboardWelcome career={career} />
+      <DashboardWelcome
+        career={career}
+        hasCompletedShows={data?.has_completed_shows ?? false}
+        rivalry={topRivalry}
+      />
 
       <div className="dashboard-screen__sections">
         <div className="dashboard-screen__block">
@@ -41,7 +49,7 @@ export default function DashboardScreen() {
           </div>
         )}
 
-        <div className="dashboard-screen__block">
+        <div className="dashboard-screen__block" id="latest-show">
           <LatestShowWidget
             key={`latest-show:${career.id}`}
             careerId={career.id}
