@@ -1,103 +1,689 @@
 @use "../../../../styles/tokens" as t;
+@use "../../components/career-setup/setup";
 
-body:has(.new-career) { min-width: 0; }
-html:has(.new-career) { scroll-padding-bottom: 140px; }
-
+// Career setup frame (STYLE-GUIDE §2.3, §7). Gold until a show is picked; then the show colour.
+// --accent and --accent-on come from NewCareerScreen.tsx once a brand is chosen.
 .new-career {
-  --setup-ink: color-mix(in srgb, var(--setup-accent, #{t.$brand}) 50%, #{t.$text});
-  --setup-tint: color-mix(in srgb, var(--setup-accent, #{t.$brand}) 12%, transparent);
-  max-width: 1200px;
+  --bar: 70px;
+  // Steps 2–4 still read these until they are redesigned
+  --setup-accent: var(--accent);
+  --setup-ink: var(--accent-text);
+  --setup-tint: color-mix(in srgb, var(--accent) 12%, transparent);
+  --setup-background: var(--setup-brand-bg, none);
+
+  min-height: 100vh;
   min-height: 100dvh;
-  margin: 0 auto;
-  padding: 16px 20px calc(32px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--bar) + 40px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg);
 
-  &__topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
-  &__back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 12px; border: 1px solid rgba(t.$text, 0.1); border-radius: 12px; color: t.$text-muted; font-size: 0.8125rem; text-decoration: none; }
-  &__edition { color: t.$text-muted; font-size: 0.6875rem; text-align: right; }
-  &__header {
-    display: grid;
-    position: relative;
-    isolation: isolate;
-    grid-template-columns: minmax(0, 1fr);
-    min-width: 0;
+  &.has-brand {
+    --accent-text: color-mix(in srgb, var(--accent) 65%, #fff);
+    --accent-fill: var(--accent);
+    --accent-soft: color-mix(in srgb, var(--accent) 32%, transparent);
+    --accent-tint: color-mix(in srgb, var(--accent) 70%, transparent);
+  }
+
+  @media (min-width: t.$screen-md-min) {
+    --bar: 76px;
+  }
+
+  a {
+    text-decoration: none;
+  }
+
+  // Text fields show the skewed slab instead (CareerConfigurationStep.scss)
+  a:focus-visible,
+  button:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 3px;
+  }
+
+  h2:focus {
+    outline: none;
+  }
+
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  &__wrap {
+    @include t.container;
+  }
+
+  &__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
     overflow: hidden;
-    padding: 24px;
-    background: t.$surface;
-    border: 1px solid color-mix(in srgb, var(--setup-accent) 25%, transparent);
-    border-radius: 24px;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 
-    &::before {
-      position: absolute;
-      z-index: -1;
-      inset: 0;
-      content: "";
-      background: linear-gradient(100deg, rgba(#101216, 0.94), rgba(#101216, 0.6)), var(--setup-background, none) center / cover, url("../../../../assets/backgrounds/news-arena.png") center / cover;
+  &__skip {
+    position: absolute;
+    z-index: 60;
+    top: -60px;
+    left: 12px;
+    padding: 10px 14px;
+    background: var(--accent-fill);
+    color: var(--accent-on);
+    @include t.display(800, false);
+    font-size: 14px;
+
+    &:focus {
+      top: 12px;
     }
   }
 
-  &__hero-copy { position: relative; z-index: 1; min-width: 0; }
-  &__eyebrow { margin: 0 0 14px; color: var(--setup-ink); font-size: 0.625rem; font-weight: 600; line-height: 1.6; letter-spacing: 0.09em; text-transform: uppercase; }
-  &__header h1 { max-width: 24ch; margin: 0 0 12px; font-size: clamp(1.75rem, 4vw, 2.75rem); font-weight: 750; letter-spacing: -0.04em; line-height: 1.12; overflow-wrap: anywhere; }
-  &__hero-copy > p:not(.new-career__eyebrow) { max-width: 46ch; margin: 0; color: t.$brand-muted; font-size: 0.875rem; line-height: 1.7; }
-  &__identity {
+  // ── Header: the career library's bar ──
+  &__header {
+    position: sticky;
+    z-index: 30;
+    top: 0;
+    height: 58px;
+    background: rgba(7, 8, 11, 0.97);
+
+    @media (min-width: t.$screen-md-min) {
+      height: 68px;
+      background:
+        radial-gradient(420px 140% at 0% 50%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+        rgba(7, 8, 11, 0.9);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+    }
+  }
+
+  &__header-inner {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 100%;
+  }
+
+  &__logo img {
+    width: auto;
+    height: 24px;
+
+    @media (min-width: t.$screen-md-min) {
+      height: 32px;
+    }
+  }
+
+  &__crumb {
+    display: none;
+    color: var(--muted);
+    @include t.display(700, false);
+    font-size: 14px;
+    letter-spacing: 0.04em;
+
+    b {
+      color: var(--accent-text);
+      font-weight: 700;
+    }
+
+    @media (min-width: t.$screen-md-min) {
+      display: inline;
+    }
+  }
+
+  &__cancel {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    margin-left: auto;
+    padding: 8px 14px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 999px;
+    color: var(--muted);
+    @include t.display(700, false);
+    font-size: 14px;
+    transition: color 0.15s, background 0.15s;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+    }
+  }
+
+  // ── Stage: the GM's desk, then the chosen show's arena ──
+  &__stage {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: flex-end;
+    min-height: 280px;
+    overflow: hidden;
+
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(7, 8, 11, 0.92) 0%, rgba(7, 8, 11, 0.5) 45%, transparent 70%),
+        linear-gradient(0deg, var(--bg) 0%, transparent 50%);
+    }
+
+    @media (min-width: t.$screen-md-min) {
+      min-height: 300px;
+    }
+  }
+
+  &__stage-bg {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    background: var(--setup-desk-mobile) center top / cover no-repeat;
+
+    @media (min-width: t.$screen-md-min) {
+      background: var(--setup-desk) right 45% / cover no-repeat;
+    }
+
+    .has-brand & {
+      background: var(--setup-brand-bg, url("#{t.$textures}stk-bg-1.webp")) center 30% / cover no-repeat;
+    }
+
+    // Tint the arena with the show colour (STYLE-GUIDE §5)
+    .has-brand &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: color-mix(in srgb, var(--accent) 65%, transparent);
+      mix-blend-mode: color;
+    }
+  }
+
+  &__stage-inner {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 28px 0 18px;
+
+    @media (min-width: t.$screen-md-min) {
+      padding: 40px 0 26px;
+    }
+  }
+
+  &__stage-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+
+    h1 {
+      margin: 0;
+      @include t.display;
+      font-size: clamp(42px, 6vw, 84px);
+      line-height: 0.88;
+      text-shadow: 0 4px 30px rgba(0, 0, 0, 0.6);
+      overflow-wrap: anywhere;
+
+      span {
+        display: block;
+        color: var(--accent-text);
+      }
+    }
+  }
+
+  &__eyebrow {
+    margin: 0;
+    padding: 5px 12px;
+    background: var(--accent-fill);
+    color: var(--accent-on);
+    @include t.display(800, false);
+    font-size: 14px;
+    transition: background 0.4s, color 0.4s;
+  }
+
+  &__ids {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 20px;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
 
-    > span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; background: rgba(t.$background, 0.8); border: 1px solid rgba(t.$text, 0.15); border-radius: 8px; color: t.$text; font-size: 0.6875rem; overflow-wrap: anywhere; }
-    svg { flex-shrink: 0; color: var(--setup-ink); }
+    li {
+      padding: 4px 10px;
+      background: rgba(0, 0, 0, 0.55);
+      border-radius: 999px;
+      @include t.display(700, false);
+      font-size: 13px;
+    }
+
+    .is-set {
+      background: var(--accent-fill);
+      color: var(--accent-on);
+    }
+
+    .is-ghost {
+      color: var(--muted);
+    }
   }
 
-  &__hero-art { display: flex; align-items: end; justify-content: space-between; height: 100px; margin-top: 20px; color: var(--setup-ink); }
-  &__hero-logo { display: grid; align-items: center; width: 45%; height: 80px; }
-  &__hero-logo img { width: 100%; height: 100%; object-fit: contain; object-position: left center; }
-  &__hero-manager { display: grid; place-items: center; align-self: stretch; width: 45%; }
-  &__hero-manager img { width: 100%; height: 100px; object-fit: contain; object-position: center bottom; }
-  &__snapshot {
+  &__stage-art {
+    position: absolute;
+    top: 18px;
+    right: 5%;
+    display: flex;
+    align-items: flex-end;
+
+    @media (min-width: t.$screen-md-min) {
+      position: relative;
+      top: auto;
+      right: auto;
+      flex: none;
+      height: 220px;
+    }
+  }
+
+  &__stage-logo img {
+    width: auto;
+    max-width: 160px;
+    height: 52px;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.7));
+
+    @media (min-width: t.$screen-md-min) {
+      max-width: 260px;
+      height: 96px;
+    }
+  }
+
+  &__stage-gm {
+    display: none;
+
+    @media (min-width: t.$screen-md-min) {
+      display: block;
+      margin: 0 0 -26px -30px;
+
+      img {
+        width: auto;
+        max-width: none;
+        height: 240px;
+        -webkit-mask-image: linear-gradient(0deg, transparent, #000 30%);
+        mask-image: linear-gradient(0deg, transparent, #000 30%);
+      }
+    }
+  }
+
+  // ── Layout: the step + a live preview of the career card ──
+  &__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    margin-top: 28px;
+
+    @media (min-width: t.$screen-xl-min) {
+      grid-template-columns: minmax(0, 1fr) 340px;
+    }
+  }
+
+  &__pane {
+    min-width: 0;
+    scroll-margin-top: 140px;
+    animation: new-career-enter 0.3s ease-out;
+  }
+
+  &__loading {
+    display: grid;
+    gap: 12px;
+  }
+
+  &__skeleton {
+    height: 160px;
+    border-radius: t.$radius-card;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.04));
+    background-size: 200% 100%;
+    animation: new-career-shimmer 1.4s linear infinite;
+  }
+
+  &__problem {
+    padding: 20px;
+    background: rgba(255, 138, 122, 0.08);
+    border-radius: t.$radius-card;
+
+    p {
+      margin: 0 0 14px;
+      color: t.$error;
+    }
+  }
+
+  // ── Live preview (xl and up) ──
+  &__side {
+    display: none;
+
+    @media (min-width: t.$screen-xl-min) {
+      display: block;
+    }
+  }
+
+  &__side-sticky {
+    position: sticky;
+    top: 150px;
+  }
+
+  &__sub {
+    display: block;
+    margin-bottom: 10px;
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  &__card {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 360px;
+    padding: 20px;
+    overflow: hidden;
+    background: var(--card);
+    border-radius: t.$radius-card;
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background: linear-gradient(0deg, var(--card) 18%, color-mix(in srgb, var(--card) 70%, transparent) 46%, transparent 78%);
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      height: 4px;
+      background: var(--accent);
+    }
+
+    h3 {
+      margin: 4px 0 0;
+      @include t.display;
+      font-size: 34px;
+      line-height: 0.92;
+      overflow-wrap: anywhere;
+    }
+
+    p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+  }
+
+  &__card-bg {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    background: var(--setup-brand-bg, url("#{t.$textures}stk-bg-1.webp")) center 30% / cover;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: color-mix(in srgb, var(--accent) 70%, transparent);
+      mix-blend-mode: color;
+    }
+  }
+
+  &__card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  &__card-logo img {
+    width: auto;
+    max-width: 180px;
+    height: 56px;
+    object-fit: contain;
+    object-position: left;
+    filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.6));
+  }
+
+  &__card-placeholder {
+    color: var(--muted);
+    @include t.display;
+    font-size: 26px;
+  }
+
+  &__card-when {
+    flex: none;
+    padding: 4px 10px;
+    background: rgba(0, 0, 0, 0.55);
+    border-radius: 999px;
+    @include t.display(700, false);
+    font-size: 13px;
+  }
+
+  &__card-kick {
+    color: var(--accent-text);
+    @include t.display(700, false);
+    font-size: 13px;
+  }
+
+  &__card-meter {
+    display: block;
+    height: 4px;
+    margin-top: 10px;
+    background: rgba(255, 255, 255, 0.12);
+    transform: skewX(-20deg);
+
+    i {
+      display: block;
+      width: max(2%, calc(var(--season-progress) * 100%));
+      height: 100%;
+      background: var(--accent);
+    }
+  }
+
+  &__snap {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0;
-    margin: 12px 0 20px;
-    padding: 14px 4px;
-    background: t.$surface;
-    border: 1px solid rgba(t.$text, 0.08);
-    border-radius: 16px;
+    gap: 6px;
+    margin: 10px 0 0;
 
-    > div { display: grid; justify-items: center; align-content: start; gap: 6px; min-width: 0; padding: 0 6px; text-align: center; }
-    > div + div { border-left: 1px solid rgba(t.$text, 0.08); }
-    svg { color: var(--setup-ink); }
-    dt { color: t.$text-muted; font-size: 0.625rem; overflow-wrap: anywhere; }
-    dd { margin: 0; color: t.$text; font-size: 0.75rem; font-weight: 600; overflow-wrap: anywhere; }
+    div {
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: t.$radius-card;
+    }
+
+    dt {
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    dd {
+      margin: 3px 0 0;
+      @include t.display;
+      font-size: 22px;
+    }
   }
 
-  &__stage { min-width: 0; scroll-margin-top: 20px; }
-  &__panel { padding: 24px; border: 1px solid rgba(t.$text, 0.1); border-radius: 20px; background: t.$surface; }
-  &__panel p { color: t.$error; font-size: 0.875rem; line-height: 1.7; }
-  &__button { min-height: 44px; padding: 10px 16px; background: t.$surface-raised; border: 1px solid t.$border; border-radius: 12px; color: t.$text; font: inherit; font-size: 0.8125rem; }
-  a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--setup-ink); outline-offset: 3px; }
-  h2:focus { outline: none; }
-  :disabled, [aria-disabled="true"] { cursor: not-allowed; }
-
-  @media (max-width: 575px) {
-    &__hero-art { position: absolute; right: 16px; bottom: 0; width: 100px; height: 104px; margin: 0; }
-    &__hero-logo { width: 100%; height: 80px; align-self: center; }
-    &__hero-manager { width: 100%; }
-    &__header.has-manager .new-career__hero-logo { display: none; }
-    &__identity { min-height: 64px; padding-right: 90px; align-content: center; }
+  &__note {
+    margin: 12px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
   }
 
-  @media (min-width: t.$screen-sm-min) {
-    padding: 20px 32px 48px;
-    &__header { grid-template-columns: minmax(0, 1fr) 32%; align-items: center; gap: 24px; padding: 32px; }
-    &__hero-art { align-self: stretch; height: auto; min-height: 180px; margin-top: 0; position: relative; }
-    &__hero-logo { width: 45%; height: 100px; align-self: center; }
-    &__hero-manager { position: absolute; right: -16px; bottom: -32px; width: 62%; height: calc(100% + 20px); }
-    &__hero-manager img { height: 100%; }
-    &__snapshot { padding: 18px; margin-bottom: 24px; }
-    &__snapshot > div { grid-template-columns: auto auto; justify-content: center; justify-items: start; align-items: center; gap: 4px 10px; }
-    &__snapshot svg { grid-row: span 2; }
-    &__snapshot dt { font-size: 0.6875rem; }
-    &__snapshot dd { font-size: 0.8125rem; }
+  // ── Action bar: always within reach while choosing ──
+  &__actions {
+    position: fixed;
+    z-index: 30;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: rgba(7, 8, 11, 0.96);
+    box-shadow: 0 -12px 30px rgba(0, 0, 0, 0.45);
+  }
+
+  &__actions-inner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: var(--bar);
+  }
+
+  &__error {
+    margin-block: 0;
+    padding-top: 12px;
+    color: t.$error;
+    font-size: 14px;
+  }
+
+  // What the step has gathered so far, next to the buttons
+  &__tray {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    white-space: nowrap;
+
+    b {
+      color: var(--text);
+      @include t.display;
+      font-size: 20px;
+    }
+
+    @media (min-width: t.$screen-md-min) {
+      flex: 1;
+    }
+  }
+
+  &__faces {
+    display: none;
+
+    @media (min-width: t.$screen-md-min) {
+      display: flex;
+    }
+
+    > span {
+      width: 34px;
+      height: 34px;
+      overflow: hidden;
+      border-radius: 50%;
+      background: var(--card);
+      box-shadow: 0 0 0 2px #07080b;
+    }
+
+    > span + span {
+      margin-left: -10px;
+    }
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+    }
+  }
+
+  &__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 12px 22px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 0;
+    color: var(--text);
+    @include t.display(800, false);
+    font-size: 17px;
+    transition: transform 0.15s ease, filter 0.15s ease, background 0.2s, color 0.2s;
+
+    &:hover {
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+    }
+
+    &:active {
+      transform: translateY(0) scale(0.98);
+    }
+  }
+
+  &__back {
+    padding-inline: 14px;
+
+    span {
+      display: none;
+    }
+
+    @media (min-width: t.$screen-md-min) {
+      padding-inline: 22px;
+
+      span {
+        display: inline;
+      }
+    }
+  }
+
+  &__next-long {
+    @media (max-width: #{t.$screen-md-min - 1px}) {
+      @include setup.sr-only;
+    }
+  }
+
+  &__next-short {
+    white-space: nowrap;
+
+    @media (min-width: t.$screen-md-min) {
+      display: none;
+    }
+  }
+
+  &__next {
+    flex: 1;
+    margin-left: auto;
+    background: var(--accent-fill);
+    color: var(--accent-on);
+
+    @media (min-width: t.$screen-md-min) {
+      flex: none;
+      min-width: 230px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+@keyframes new-career-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes new-career-shimmer {
+  to {
+    background-position: -200% 0;
   }
 }

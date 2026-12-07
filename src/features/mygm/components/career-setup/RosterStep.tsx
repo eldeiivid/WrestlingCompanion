@@ -1,7 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
-  ArrowLeft,
-  ArrowRight,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -13,15 +11,63 @@ import {
 } from "lucide-react";
 
 import { useRosterCatalog } from "../../hooks/career-setup/useRosterCatalog";
-import type { RosterSort, RosterWrestler } from "../../types/career-setup/roster.types";
+import { ROSTER_PAGE_SIZE } from "../../services/career-setup/rosterService";
+import type {
+  RosterFilters,
+  RosterSort,
+  RosterWrestler,
+} from "../../types/career-setup/roster.types";
+import CareerSetupArtwork from "./CareerSetupArtwork";
 
 import "./RosterStep.scss";
 
 interface RosterStepProps {
   selectedWrestlers: RosterWrestler[];
   onSelectionChange: (wrestlers: RosterWrestler[]) => void;
-  onBack: () => void;
-  onNext: () => void;
+}
+
+const sortOptions: { value: RosterSort; label: string }[] = [
+  { value: "name", label: "Name" },
+  { value: "mic_skill", label: "Mic" },
+  { value: "in_ring_skill", label: "Ring" },
+];
+
+type FilterKey = "gender" | "role" | "category" | "primaryClass";
+
+interface FilterGroupProps<K extends FilterKey> {
+  label: string;
+  field: K;
+  value: RosterFilters[K];
+  options: { value: RosterFilters[K]; label: string }[];
+  onChange: (field: K, value: RosterFilters[K]) => void;
+}
+
+function FilterGroup<K extends FilterKey>({
+  label,
+  field,
+  value,
+  options,
+  onChange,
+}: FilterGroupProps<K>) {
+  return (
+    <div className="roster-step__filter" role="group" aria-label={label}>
+      <span className="roster-step__sub" aria-hidden="true">
+        {label}
+      </span>
+      <div className="roster-step__pills">
+        {options.map((option) => (
+          <button
+            key={option.value || "all"}
+            type="button"
+            aria-pressed={value === option.value}
+            onClick={() => onChange(field, option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 interface WrestlerCardProps {
@@ -31,75 +77,47 @@ interface WrestlerCardProps {
 }
 
 function WrestlerCard({ wrestler, selected, onToggle }: WrestlerCardProps) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
-
-  const showImage =
-    wrestler.image_url !== null && wrestler.image_url !== failedUrl;
-
-  const nameId = `roster-pick-${wrestler.id}`;
+  const role = wrestler.default_role === "face" ? "Face" : "Heel";
+  const primaryClass = wrestler.primary_class?.trim() || "Unclassified";
 
   return (
-    <button
-      className={["roster-pick-card", selected ? "is-selected" : ""]
-        .filter(Boolean)
-        .join(" ")}
-      type="button"
-      aria-labelledby={nameId}
-      aria-pressed={selected}
-      onClick={onToggle}
-    >
-      <span className="roster-pick-card__portrait" aria-hidden="true">
-        {showImage && wrestler.image_url ? (
-          <img
+    <li>
+      <button
+        className="roster-card"
+        type="button"
+        aria-pressed={selected}
+        aria-label={`${wrestler.name}, ${primaryClass}, ${role}`}
+        onClick={onToggle}
+      >
+        <span className="roster-card__photo" aria-hidden="true">
+          <CareerSetupArtwork
             src={wrestler.image_url}
-            alt=""
-            loading="lazy"
-            onError={() => setFailedUrl(wrestler.image_url)}
+            fallback={<UserRound size={64} strokeWidth={1.1} />}
           />
-        ) : (
-          <UserRound size={52} strokeWidth={1.3} />
-        )}
-
-        <span className="roster-pick-card__indicator">
-          {selected ? <Check size={15} /> : <Plus size={15} />}
         </span>
-      </span>
-
-      <span className="roster-pick-card__body">
-        <strong className="roster-pick-card__name" id={nameId}>
-          {wrestler.name}
-        </strong>
-
-        <span className="roster-pick-card__class">
-          {wrestler.primary_class?.trim() || "Unclassified"}
+        <span className="roster-card__toggle" aria-hidden="true">
+          {selected ? <Check size={16} strokeWidth={3} /> : <Plus size={16} strokeWidth={2.5} />}
         </span>
-
-        <span className="roster-pick-card__role">
-          {wrestler.default_role === "face" ? "Face" : "Heel"}
+        <span className="roster-card__name">{wrestler.name}</span>
+        <span className="roster-card__meta" aria-hidden="true">
+          <span>{primaryClass}</span>
+          <span className={`roster-card__role is-${wrestler.default_role}`}>{role}</span>
         </span>
-
-        <span className="roster-pick-card__stats">
+        <span className="roster-card__stats">
           <span>
-            <span>Mic</span>
-            <strong>{wrestler.mic_skill ?? "—"}</strong>
+            Mic<b>{wrestler.mic_skill ?? "—"}</b>
           </span>
-
           <span>
-            <span>Ring</span>
-            <strong>{wrestler.in_ring_skill ?? "—"}</strong>
+            Ring<b>{wrestler.in_ring_skill ?? "—"}</b>
           </span>
         </span>
-      </span>
-    </button>
+      </button>
+    </li>
   );
 }
 
-export default function RosterStep({
-  selectedWrestlers,
-  onSelectionChange,
-  onBack,
-  onNext,
-}: RosterStepProps) {
+// Step 02 · Roster (STYLE-GUIDE §7). Back, Next and the selection count live in the setup action bar.
+export default function RosterStep({ selectedWrestlers, onSelectionChange }: RosterStepProps) {
   const {
     filters,
     page,
@@ -114,6 +132,9 @@ export default function RosterStep({
     retry,
   } = useRosterCatalog();
 
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const resultsRef = useRef<HTMLParagraphElement>(null);
+
   const selectedIds = new Set(selectedWrestlers.map((wrestler) => wrestler.id));
 
   const activeFilterCount = [
@@ -123,11 +144,6 @@ export default function RosterStep({
     filters.category,
   ].filter(Boolean).length;
 
-  const selectionLabel =
-    selectedWrestlers.length === 1
-      ? "1 wrestler selected"
-      : `${selectedWrestlers.length} wrestlers selected`;
-
   function toggleWrestler(wrestler: RosterWrestler) {
     onSelectionChange(
       selectedIds.has(wrestler.id)
@@ -136,160 +152,151 @@ export default function RosterStep({
     );
   }
 
+  function goToPage(nextPage: number) {
+    changePage(nextPage);
+    const results = resultsRef.current;
+    if (results && results.getBoundingClientRect().top < 0) {
+      results.scrollIntoView({ block: "start" });
+    }
+  }
+
+  function clearFilters() {
+    updateFilter("gender", "");
+    updateFilter("role", "");
+    updateFilter("category", "");
+    updateFilter("primaryClass", "");
+  }
+
   return (
     <section className="roster-step" aria-labelledby="roster-step-title">
       <header className="roster-step__heading">
         <h2 id="roster-step-title">Build your starting roster.</h2>
-
-        <p>
-          Select the wrestlers drafted to your brand. Your selections stay with
-          you as you browse.
-        </p>
+        <p>Pick the wrestlers on your brand in your save. You need at least one.</p>
       </header>
 
-      <div className="roster-step__toolbar">
-        <div className="roster-step__field">
-          <label htmlFor="roster-search">Find a wrestler</label>
+      <div className="roster-step__tools">
+        <label className="roster-step__search">
+          <Search size={18} aria-hidden="true" />
+          <span className="roster-step__sr">Find a wrestler</span>
+          <input
+            type="search"
+            placeholder="Find a wrestler"
+            autoComplete="off"
+            maxLength={100}
+            value={filters.search}
+            onChange={(event) => updateFilter("search", event.target.value)}
+          />
+          {filters.search && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => updateFilter("search", "")}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          )}
+        </label>
 
-          <div className="roster-step__search">
-            <Search size={18} aria-hidden="true" />
-
-            <input
-              id="roster-search"
-              type="search"
-              placeholder="Search by name"
-              autoComplete="off"
-              value={filters.search}
-              onChange={(event) => updateFilter("search", event.target.value)}
-            />
-          </div>
+        <div className="roster-step__pills" role="group" aria-label="Sort wrestlers">
+          {sortOptions.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={filters.sort === option.value}
+              onClick={() => updateFilter("sort", option.value)}
+            >
+              {option.label}
+            </button>
+          ))}
         </div>
 
-        <div className="roster-step__field">
-          <label htmlFor="roster-sort">Sort by</label>
-
-          <select
-            id="roster-sort"
-            value={filters.sort}
-            onChange={(event) =>
-              updateFilter("sort", event.target.value as RosterSort)
-            }
+        <div className="roster-step__pills">
+          <button
+            type="button"
+            aria-expanded={filtersOpen}
+            aria-controls="roster-filters"
+            aria-pressed={filtersOpen || activeFilterCount > 0}
+            onClick={() => setFiltersOpen((open) => !open)}
           >
-            <option value="name">Name A–Z</option>
-            <option value="mic_skill">Highest mic skill</option>
-            <option value="in_ring_skill">Highest ring level</option>
-          </select>
+            <SlidersHorizontal size={15} aria-hidden="true" />
+            Filters{activeFilterCount > 0 && ` · ${activeFilterCount}`}
+          </button>
         </div>
       </div>
 
-      <details className="roster-step__filters">
-        <summary>
-          <SlidersHorizontal size={17} aria-hidden="true" />
-          Filters
-          {activeFilterCount > 0 && (
-            <span className="roster-step__filter-count">
-              {activeFilterCount}
-            </span>
-          )}
-        </summary>
-
-        <div className="roster-step__filter-grid">
-          <div className="roster-step__field">
-            <label htmlFor="roster-gender">Gender</label>
-
-            <select
-              id="roster-gender"
-              value={filters.gender}
-              onChange={(event) =>
-                updateFilter(
-                  "gender",
-                  event.target.value as "" | "male" | "female",
-                )
-              }
-            >
-              <option value="">All genders</option>
-              <option value="male">Male</option>
-              <option value="female">Female</option>
-            </select>
-          </div>
-
-          <div className="roster-step__field">
-            <label htmlFor="roster-class">Primary class</label>
-
-            <select
-              id="roster-class"
-              value={filters.primaryClass}
-              onChange={(event) =>
-                updateFilter("primaryClass", event.target.value)
-              }
-            >
-              <option value="">All classes</option>
-
-              {primaryClasses.map((primaryClass) => (
-                <option key={primaryClass} value={primaryClass}>
-                  {primaryClass}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="roster-step__field">
-            <label htmlFor="roster-role">Role</label>
-
-            <select
-              id="roster-role"
-              value={filters.role}
-              onChange={(event) =>
-                updateFilter("role", event.target.value as "" | "face" | "heel")
-              }
-            >
-              <option value="">All roles</option>
-              <option value="face">Face</option>
-              <option value="heel">Heel</option>
-            </select>
-          </div>
-
-          <div className="roster-step__field">
-            <label htmlFor="roster-category">Category</label>
-
-            <select
-              id="roster-category"
-              value={filters.category}
-              onChange={(event) =>
-                updateFilter(
-                  "category",
-                  event.target.value as "" | "active" | "legend" | "local",
-                )
-              }
-            >
-              <option value="">All categories</option>
-              <option value="active">Active</option>
-              <option value="legend">Legend</option>
-              <option value="local">Local</option>
-            </select>
-          </div>
-        </div>
-      </details>
+      <div className="roster-step__filters" id="roster-filters" hidden={!filtersOpen}>
+        <FilterGroup
+          label="Gender"
+          field="gender"
+          value={filters.gender}
+          options={[
+            { value: "", label: "All" },
+            { value: "male", label: "Men" },
+            { value: "female", label: "Women" },
+          ]}
+          onChange={updateFilter}
+        />
+        <FilterGroup
+          label="Role"
+          field="role"
+          value={filters.role}
+          options={[
+            { value: "", label: "All" },
+            { value: "face", label: "Face" },
+            { value: "heel", label: "Heel" },
+          ]}
+          onChange={updateFilter}
+        />
+        <FilterGroup
+          label="Category"
+          field="category"
+          value={filters.category}
+          options={[
+            { value: "", label: "All" },
+            { value: "active", label: "Active" },
+            { value: "legend", label: "Legend" },
+            { value: "local", label: "Local" },
+          ]}
+          onChange={updateFilter}
+        />
+        {primaryClasses.length > 0 && (
+          <FilterGroup
+            label="Class"
+            field="primaryClass"
+            value={filters.primaryClass}
+            options={[
+              { value: "", label: "All" },
+              ...primaryClasses.map((item) => ({ value: item, label: item })),
+            ]}
+            onChange={updateFilter}
+          />
+        )}
+        {activeFilterCount > 0 && (
+          <button className="roster-step__link" type="button" onClick={clearFilters}>
+            Clear filters
+          </button>
+        )}
+      </div>
 
       {selectedWrestlers.length > 0 && (
-        <details className="roster-step__selection">
+        <details className="roster-step__picks">
           <summary>
-            <UserRound size={17} aria-hidden="true" />
-            Review selected roster
-            <span>{selectedWrestlers.length}</span>
+            Your roster <b>{selectedWrestlers.length}</b>
+            <span className="roster-step__picks-hint">Review ›</span>
           </summary>
-
           <ul aria-label="Selected wrestlers">
             {selectedWrestlers.map((wrestler) => (
               <li key={wrestler.id}>
+                <span className="roster-step__pick-photo" aria-hidden="true">
+                  <CareerSetupArtwork src={wrestler.image_url} fallback={<UserRound size={18} />} />
+                </span>
                 <span>{wrestler.name}</span>
-
                 <button
                   type="button"
-                  aria-label={`Remove ${wrestler.name} from selection`}
+                  aria-label={`Remove ${wrestler.name}`}
                   onClick={() => toggleWrestler(wrestler)}
                 >
-                  <X size={16} aria-hidden="true" />
+                  <X size={15} aria-hidden="true" />
                 </button>
               </li>
             ))}
@@ -298,24 +305,19 @@ export default function RosterStep({
       )}
 
       <div className="roster-step__catalog" aria-busy={isLoading}>
-        {isLoading ? (
-          <p className="roster-step__message" role="status">
-            Loading wrestlers…
-          </p>
-        ) : errorMessage ? (
+        {errorMessage ? (
           <div className="roster-step__state">
-            <p className="roster-step__error" role="alert">
-              {errorMessage}
-            </p>
-
-            <button
-              className="roster-step__button"
-              type="button"
-              onClick={retry}
-            >
+            <p role="alert">{errorMessage}</p>
+            <button className="roster-step__retry cut-s" type="button" onClick={retry}>
               Try again
             </button>
           </div>
+        ) : isLoading && wrestlers.length === 0 ? (
+          <ul className="roster-step__grid" aria-label="Loading wrestlers">
+            {Array.from({ length: ROSTER_PAGE_SIZE }, (_, index) => (
+              <li key={index} className="roster-step__skeleton" />
+            ))}
+          </ul>
         ) : wrestlers.length === 0 ? (
           <div className="roster-step__state">
             <Search size={28} aria-hidden="true" />
@@ -324,11 +326,11 @@ export default function RosterStep({
           </div>
         ) : (
           <>
-            <p className="roster-step__results">
-              {total} {total === 1 ? "wrestler" : "wrestlers"} found
+            <p className="roster-step__results" ref={resultsRef} role="status">
+              <b>{total}</b> {total === 1 ? "wrestler" : "wrestlers"}
+              {totalPages > 1 && ` · page ${page} of ${totalPages}`}
             </p>
-
-            <div className="roster-step__grid">
+            <ul className={`roster-step__grid${isLoading ? " is-loading" : ""}`}>
               {wrestlers.map((wrestler) => (
                 <WrestlerCard
                   key={wrestler.id}
@@ -337,66 +339,34 @@ export default function RosterStep({
                   onToggle={() => toggleWrestler(wrestler)}
                 />
               ))}
-            </div>
+            </ul>
           </>
         )}
       </div>
 
-      {!errorMessage && totalPages > 0 && (
-        <nav className="roster-step__pagination" aria-label="Roster pages">
+      {!errorMessage && totalPages > 1 && (
+        <nav className="roster-step__pager" aria-label="Roster pages">
           <button
-            className="roster-step__page-button"
             type="button"
             disabled={isLoading || page <= 1}
-            onClick={() => changePage(page - 1)}
-            aria-label="Previous roster page"
+            onClick={() => goToPage(page - 1)}
+            aria-label="Previous page"
           >
             <ChevronLeft size={20} aria-hidden="true" />
           </button>
-
           <span>
-            Page <strong>{page}</strong> of {totalPages}
+            {page} / {totalPages}
           </span>
-
           <button
-            className="roster-step__page-button"
             type="button"
             disabled={isLoading || page >= totalPages}
-            onClick={() => changePage(page + 1)}
-            aria-label="Next roster page"
+            onClick={() => goToPage(page + 1)}
+            aria-label="Next page"
           >
             <ChevronRight size={20} aria-hidden="true" />
           </button>
         </nav>
       )}
-
-      <footer className="roster-step__actions">
-        <p role="status" aria-live="polite">
-          <UserRound size={17} aria-hidden="true" />
-          {selectionLabel}
-        </p>
-
-        <div>
-          <button
-            className="roster-step__button"
-            type="button"
-            onClick={onBack}
-          >
-            <ArrowLeft size={17} aria-hidden="true" />
-            Back
-          </button>
-
-          <button
-            className="roster-step__button roster-step__button--primary"
-            type="button"
-            disabled={selectedWrestlers.length === 0}
-            onClick={onNext}
-          >
-            Championships
-            <ArrowRight size={17} aria-hidden="true" />
-          </button>
-        </div>
-      </footer>
     </section>
   );
 }
