@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, LoaderCircle, X } from "lucide-react";
 
 import { useCareerSetupCatalogs } from "../../hooks/career-setup/useCareerSetupCatalogs";
 import { useCreateMyGmCareer } from "../../hooks/career-setup/useCreateMyGmCareer";
@@ -13,7 +13,9 @@ import CareerConfigurationStep, {
   careerConfigurationFormId,
 } from "../../components/career-setup/CareerConfigurationStep";
 import RosterStep from "../../components/career-setup/RosterStep";
-import ChampionshipsStep from "../../components/career-setup/ChampionshipsStep";
+import ChampionshipsStep, {
+  championshipsFormId,
+} from "../../components/career-setup/ChampionshipsStep";
 import SummaryStep from "../../components/career-setup/SummaryStep";
 import CareerSetupStepper from "../../components/career-setup/CareerSetupStepper";
 import CareerSetupArtwork from "../../components/career-setup/CareerSetupArtwork";
@@ -25,7 +27,6 @@ import deskDesktop from "../../../../assets/backgrounds/lobby-mygm-dekstop.webp"
 import deskMobile from "../../../../assets/backgrounds/lobby-mygm-mobile.webp";
 
 import "./NewCareerScreen.scss";
-import "../../components/career-setup/CareerSetupTheme.scss";
 
 const steps = ["Configuration", "Roster", "Championships", "Summary"];
 const stepTaglines = [
@@ -332,10 +333,11 @@ export default function NewCareerScreen() {
             ) : currentStep === 3 ? (
               <ChampionshipsStep
                 draft={championships}
+                brandName={brand?.name}
                 selectedWrestlers={selectedWrestlers}
                 onChange={setChampionships}
-                onBack={() => setCurrentStep(2)}
                 onNext={() => setCurrentStep(4)}
+                onValidationError={setValidationError}
               />
             ) : (
               <SummaryStep
@@ -344,14 +346,7 @@ export default function NewCareerScreen() {
                 selectedWrestlers={selectedWrestlers}
                 championships={championships}
                 isCreating={isCreating}
-                creationError={creationError}
-                onCreate={() => void handleCreateCareer()}
-                onEdit={(step) => {
-                  if (!isCreating) setCurrentStep(step);
-                }}
-                onBack={() => {
-                  if (!isCreating) setCurrentStep(3);
-                }}
+                onEdit={goToStep}
               />
             )
           ) : null}
@@ -404,16 +399,15 @@ export default function NewCareerScreen() {
         </aside>
       </div>
 
-      {/* Steps 3–4 still carry their own buttons until they are redesigned */}
-      {catalogs && currentStep <= 2 && (
+      {catalogs && (
         <footer className="new-career__actions">
-          {validationError && (
+          {(validationError || (currentStep === 4 && creationError)) && (
             <p
               className="new-career__error new-career__wrap"
               id="career-configuration-error"
               role="alert"
             >
-              {validationError}
+              {validationError || creationError}
             </p>
           )}
           <div className="new-career__wrap new-career__actions-inner">
@@ -421,6 +415,7 @@ export default function NewCareerScreen() {
               <button
                 className="new-career__button new-career__back cut-s"
                 type="button"
+                disabled={isCreating}
                 onClick={() => goToStep(currentStep - 1)}
               >
                 <ChevronLeft size={18} aria-hidden="true" />
@@ -443,17 +438,53 @@ export default function NewCareerScreen() {
                 </span>
               </p>
             )}
+            {currentStep === 3 && (
+              <p className="new-career__tray">
+                <span>
+                  <b>{selectedTitleCount}</b>/6 titles
+                  {championships.mitbEnabled && " · MITB"}
+                </span>
+              </p>
+            )}
+            {currentStep === 4 && (
+              <p className="new-career__tray new-career__tray--hint">
+                Nothing is saved until you create it.
+              </p>
+            )}
             <button
               className="new-career__button new-career__next cut-s"
-              type={currentStep === 1 ? "submit" : "button"}
-              form={currentStep === 1 ? careerConfigurationFormId : undefined}
-              onClick={currentStep === 2 ? handleRosterNext : undefined}
+              type={currentStep === 2 || currentStep === 4 ? "button" : "submit"}
+              disabled={isCreating}
+              aria-busy={isCreating}
+              form={
+                currentStep === 1
+                  ? careerConfigurationFormId
+                  : currentStep === 3
+                    ? championshipsFormId
+                    : undefined
+              }
+              onClick={
+                currentStep === 2
+                  ? handleRosterNext
+                  : currentStep === 4
+                    ? () => void handleCreateCareer()
+                    : undefined
+              }
             >
-              <span className="new-career__next-long">{nextLabels[currentStep - 1]}</span>
-              <span className="new-career__next-short" aria-hidden="true">
-                {shortNextLabels[currentStep - 1]}
-              </span>
-              <ChevronRight size={18} aria-hidden="true" />
+              {isCreating ? (
+                <>
+                  <LoaderCircle className="new-career__spinner" size={18} aria-hidden="true" />
+                  Creating career…
+                </>
+              ) : (
+                <>
+                  <span className="new-career__next-long">{nextLabels[currentStep - 1]}</span>
+                  <span className="new-career__next-short" aria-hidden="true">
+                    {shortNextLabels[currentStep - 1]}
+                  </span>
+                  <ChevronRight size={18} aria-hidden="true" />
+                </>
+              )}
             </button>
           </div>
         </footer>

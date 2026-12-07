@@ -5,11 +5,6 @@
 // --accent and --accent-on come from NewCareerScreen.tsx once a brand is chosen.
 .new-career {
   --bar: 70px;
-  // Steps 2–4 still read these until they are redesigned
-  --setup-accent: var(--accent);
-  --setup-ink: var(--accent-text);
-  --setup-tint: color-mix(in srgb, var(--accent) 12%, transparent);
-  --setup-background: var(--setup-brand-bg, none);
 
   min-height: 100vh;
   min-height: 100dvh;
@@ -599,6 +594,19 @@
     }
   }
 
+  &__tray--hint {
+    display: none;
+    white-space: normal;
+
+    @media (min-width: t.$screen-md-min) {
+      display: flex;
+    }
+  }
+
+  &__spinner {
+    animation: new-career-spin 0.9s linear infinite;
+  }
+
   &__button {
     display: inline-flex;
     align-items: center;
@@ -620,6 +628,13 @@
 
     &:active {
       transform: translateY(0) scale(0.98);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      filter: none;
+      opacity: 0.6;
+      transform: none;
     }
   }
 
@@ -685,5 +700,11 @@
 @keyframes new-career-shimmer {
   to {
     background-position: -200% 0;
+  }
+}
+
+@keyframes new-career-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
