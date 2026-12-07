@@ -1,585 +1,327 @@
 @use "../../../styles/tokens" as t;
 
-.career-navigation__desktop,
-.career-navigation__mobile,
-.career-sidebar-control,
-.career-more {
-  --nav-accent: var(--career-accent, #{t.$text-muted});
-  --nav-ink: color-mix(in srgb, var(--nav-accent) 45%, #{t.$text});
-  --nav-selected: color-mix(in srgb, var(--nav-accent) 14%, #{t.$surface});
-  font-size: 1rem;
-
-  :focus-visible { outline: 2px solid var(--nav-ink); outline-offset: 2px; }
+// Phone navigation: app-style bottom tab bar + "More" bottom sheet (STYLE-GUIDE §8.2, §8.3)
+.career-tabbar {
+  display: none;
 }
 
-.career-navigation {
-  &__desktop {
-    display: none;
-  }
+.career-more {
+  display: none;
+}
 
-  &__mobile {
+@media (max-width: #{t.$screen-lg-min - 1px}) {
+  .career-tabbar {
     position: fixed;
     z-index: 30;
-    right: 8px;
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-    left: 8px;
+    right: 0;
+    bottom: 0;
+    left: 0;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 4px;
-    max-width: 480px;
-    margin-inline: auto;
-    padding: 8px 6px;
-    border: 1px solid rgba(t.$text, 0.18);
-    border-radius: 24px;
-    background: t.$surface;
-    box-shadow: 0 8px 24px rgba(#000, 0.35), inset 0 1px rgba(t.$text, 0.09);
+    grid-template-columns: repeat(5, 1fr);
+    align-items: end;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: rgba(10, 11, 16, 0.98);
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.4);
 
-    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-      background: linear-gradient(180deg, rgba(t.$surface-raised, 0.88), rgba(t.$surface, 0.94));
-      -webkit-backdrop-filter: blur(18px) saturate(125%);
-      backdrop-filter: blur(18px) saturate(125%);
-    }
-  }
-
-  &__mobile-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    min-width: 0;
-    min-height: 64px;
-    padding: 2px;
-    background: transparent;
-    border: 0;
-    border-radius: 16px;
-    color: t.$text-muted;
-    text-decoration: none;
-
-    &:focus-visible {
-      outline-offset: -2px;
-    }
-
-    &.is-active {
-      background: transparent;
-      color: var(--nav-ink);
-
-      .career-navigation__mobile-label {
-        font-weight: 600;
-      }
-      .career-navigation__mobile-icon { background: var(--nav-selected); }
-    }
-  }
-
-  &__mobile-icon {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 30px;
-    border-radius: 50px;
-  }
-
-  &__mobile-label {
-    font-size: 1rem;
-    font-weight: 600;
-    line-height: 1.25;
-    white-space: nowrap;
-  }
-}
-
-.career-sidebar-control {
-  position: fixed;
-  inset: auto;
-  display: none;
-  max-width: calc(100vw - 24px);
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  background: #202329;
-  border: 1px solid rgba(t.$text, 0.12);
-  border-radius: 14px;
-  color: t.$text;
-  box-shadow: 0 16px 40px rgba(#000, 0.3);
-
-  &:popover-open {
-    display: block;
-  }
-
-  > p {
-    margin: 0;
-    padding: 14px 16px;
-    border-bottom: 1px solid rgba(t.$text, 0.08);
-    color: t.$text-muted;
-    font-size: 1rem;
-  }
-
-  > div {
-    display: grid;
-    gap: 3px;
-    padding: 7px;
-  }
-
-  button {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 44px;
-    padding: 10px;
-    background: transparent;
-    border: 0;
-    border-radius: 8px;
-    color: t.$text-muted;
-    font-size: 1rem;
-    text-align: left;
-
-    &:hover {
-      background: rgba(t.$text, 0.05);
-      color: t.$text;
-    }
-
-    &[aria-pressed="true"] {
-      color: t.$text;
-
-      .career-sidebar-control__dot {
-        background: var(--nav-ink);
-      }
-    }
-  }
-
-  &__dot {
-    flex-shrink: 0;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-  }
-}
-
-.career-more {
-  position: fixed;
-  inset: auto 0 0;
-  width: 100%;
-  max-width: 600px;
-  height: min(88dvh, 800px);
-  max-height: 88dvh;
-  overflow: hidden;
-  overscroll-behavior: contain;
-  margin: 0 auto;
-  padding: 0;
-  background: t.$surface;
-  border: 1px solid rgba(t.$text, 0.09);
-  border-bottom: 0;
-  border-radius: 28px 28px 0 0;
-  color: t.$text;
-  box-shadow: 0 -16px 60px rgba(#000, 0.25);
-  opacity: 1;
-  transform: none;
-  &[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
-
-  &::backdrop {
-    background: rgba(#080a10, 0.65);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-  }
-
-  &__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin: 0;
-    padding: 24px 20px 20px;
-    border-bottom: 1px solid rgba(t.$text, .08);
-    > div { min-width: 0; }
-    p { margin: 0 0 8px; color: var(--nav-ink); font-size: 1rem; }
-
-    h2 {
-      margin: 0;
-      font-size: 1.375rem;
-      letter-spacing: -0.04em;
-      line-height: 1.2;
-    }
-  }
-
-  &__close {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    background: transparent;
-    border: 0;
-    border-radius: 14px;
-    color: t.$text-muted;
-
-    &:hover {
-      color: t.$text;
-    }
-  }
-
-  &__links {
-    display: grid;
-    gap: 5px;
-    min-height: 0;
-    padding: 12px 16px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-gutter: stable;
-  }
-
-  &__link {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-    min-height: 76px;
-    padding: 12px;
-    border-radius: 12px;
-    color: t.$text;
-    text-decoration: none;
-
-    &:hover {
-      background: t.$surface-raised;
-    }
-
-    &.is-active {
-      background: var(--nav-selected);
-      color: var(--nav-ink);
-
-      .career-more__icon {
-        color: var(--nav-ink);
-      }
-    }
-  }
-
-  &__icon {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 28px;
-    color: t.$text-muted;
-  }
-
-  &__copy {
-    display: grid;
-    flex: 1;
-    gap: 3px;
-    min-width: 0;
-
-    strong {
-      font-size: 1rem;
-      font-weight: 600;
-      overflow-wrap: anywhere;
-    }
-
-    > span {
-      color: t.$text-muted;
-      font-size: 1rem;
-      line-height: 1.6;
-      overflow-wrap: anywhere;
-    }
-  }
-
-  &__arrow {
-    flex-shrink: 0;
-    color: t.$text-muted;
-  }
-
-  &__exit {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    min-height: 48px;
-    margin: 0;
-    padding: 16px 20px calc(16px + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid rgba(t.$text, 0.08);
-    color: t.$text-muted;
-    font-size: 1rem;
-    text-decoration: none;
-
-    &:hover {
-      color: t.$text;
-    }
-  }
-}
-
-@media (min-width: t.$screen-sm-min) {
-  .career-more__header, .career-more__links { padding-inline: 24px; }
-}
-
-@media (min-width: t.$screen-lg-min) {
-  .career-navigation {
-    &__mobile {
-      display: none;
-    }
-
-    &__desktop {
-      position: relative;
-      z-index: 35;
+    &__item {
       display: flex;
-      grid-column: 1;
-      grid-row: 2;
       flex-direction: column;
-      justify-self: start;
-      width: 100%;
-      height: 100%;
-      min-height: 0;
-      overflow: hidden;
-      padding: 20px 12px 12px;
-      background:
-        linear-gradient(
-          165deg,
-          color-mix(in srgb, var(--nav-accent) 4%, #{t.$background}),
-          t.$background 32%
-        );
-      scrollbar-width: thin;
-    }
-
-    &__groups {
-      display: grid;
-      flex: 0 1 auto;
-      min-height: 0;
-      gap: 24px;
-      padding-bottom: 16px;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      scrollbar-width: thin;
-    }
-
-    &__group {
-      display: grid;
-      gap: 2px;
-
-      > h2 {
-        max-height: 24px;
-        overflow: hidden;
-        margin: 0 12px 10px;
-        color: t.$text-muted;
-        font-size: 1rem;
-        font-weight: 500;
-        letter-spacing: 0;
-        line-height: 24px;
-        white-space: nowrap;
-      }
-    }
-
-    &__desktop-item,
-    &__control-button {
-      display: flex;
       align-items: center;
-      position: relative;
-      gap: 12px;
-      min-width: 0;
+      gap: 3px;
       min-height: 48px;
-      padding: 10px 12px;
-      background: transparent;
+      padding: 6px 0;
+      background: none;
       border: 0;
-      border-radius: 10px;
-      color: t.$text-muted;
-      font-size: 1rem;
-      font-weight: 500;
-      text-align: left;
+      color: var(--muted);
+      @include t.display(700, false);
+      font-size: 11px;
       text-decoration: none;
 
-      &:hover {
-        background: t.$surface;
-        color: t.$text;
+      &.active,
+      &[aria-expanded="true"] {
+        color: var(--accent-text);
       }
 
       &:focus-visible {
+        outline: 2px solid var(--accent-text);
         outline-offset: -2px;
+        border-radius: 4px;
       }
     }
 
-    &__desktop-item.is-active {
-      background: var(--nav-selected);
-      color: t.$text;
-      font-weight: 600;
-      &::before { content: ""; position: absolute; inset: 12px auto 12px 0; width: 3px; border-radius: 4px; background: var(--nav-ink); }
-      .career-navigation__desktop-icon { color: var(--nav-ink); }
+    // Booking is the main action: elevated round button in the show colour
+    &__book {
+      margin-top: -24px;
+      color: var(--text);
+
+      &.active {
+        color: var(--text);
+      }
     }
 
-    &__desktop-icon {
+    &__fab {
       display: grid;
       place-items: center;
-      flex-shrink: 0;
-      width: 26px;
-    }
-
-    &__text {
-      display: block;
-      max-width: 170px;
-      overflow: hidden;
-      opacity: 1;
-      white-space: nowrap;
-    }
-
-    &__footer {
-      display: grid;
-      gap: 2px;
-      margin-top: auto;
-      padding-top: 8px;
-      border-top: 1px solid rgba(t.$text, 0.06);
-    }
-
-    &__control-button {
-      width: 100%;
-
-      &[aria-expanded="true"] {
-        background: t.$surface-raised;
-        color: t.$text;
-      }
-    }
-
-    &__desktop[data-sidebar-mode="hover"] {
-      width: var(--career-sidebar-rail);
-    }
-
-    &__desktop[data-sidebar-mode="hover"]:hover,
-    &__desktop[data-sidebar-mode="hover"]:has(:focus-visible, [aria-expanded="true"]) {
-      width: var(--career-sidebar-expanded);
-      box-shadow: 16px 0 36px rgba(#000, 0.18);
-    }
-
-    &__desktop[data-sidebar-mode="collapsed"],
-    &__desktop[data-sidebar-mode="hover"]:not(:hover):not(
-        :has(:focus-visible, [aria-expanded="true"])
-      ) {
-      .career-navigation__group > h2 {
-        max-height: 0;
-        margin-bottom: 0;
-        opacity: 0;
-      }
-
-      .career-navigation__desktop-item,
-      .career-navigation__control-button {
-        justify-content: center;
-        gap: 0;
-        padding-right: 5px;
-        padding-left: 5px;
-      }
-
-      .career-navigation__text {
-        max-width: 0;
-        opacity: 0;
-      }
-    }
-  }
-}
-
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-  .career-navigation__mobile {
-    background: t.$surface;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  .career-more::backdrop {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-
-@media (forced-colors: active) {
-  .career-navigation__mobile-item.is-active,
-  .career-navigation__desktop-item.is-active,
-  .career-more__link.is-active {
-    border: 1px solid Highlight;
-  }
-
-  .career-navigation__desktop :focus-visible,
-  .career-navigation__mobile :focus-visible,
-  .career-sidebar-control :focus-visible,
-  .career-more :focus-visible {
-    outline-color: Highlight;
-  }
-}
-
-@keyframes career-menu-backdrop-enter {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes career-menu-backdrop-exit {
-  from {
-    opacity: 1;
-  }
-
-  to {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .career-navigation {
-    &__mobile-item,
-    &__desktop-item,
-    &__control-button {
-      transition:
-        background-color 160ms ease,
-        color 160ms ease;
-    }
-
-    &__mobile-icon {
-      transition: transform 120ms ease;
-    }
-
-    &__mobile-item:active &__mobile-icon {
-      transform: scale(0.9);
-    }
-
-    &__desktop {
-      transition:
-        width 220ms ease-out,
-        box-shadow 220ms ease;
-    }
-
-    &__text {
-      transition:
-        max-width 220ms ease,
-        opacity 140ms ease;
-    }
-
-    &__group > h2 {
-      transition:
-        max-height 220ms ease,
-        margin-bottom 220ms ease,
-        opacity 140ms ease;
+      width: 54px;
+      height: 54px;
+      background: var(--accent);
+      border-radius: 50%;
+      color: var(--accent-on);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
     }
   }
 
   .career-more {
+    position: fixed;
+    width: 100%;
+    max-width: none;
+    max-height: 92dvh;
+    margin: auto 0 0;
+    padding: 0 0 env(safe-area-inset-bottom, 0px);
+    overflow: hidden;
+    background: var(--card);
+    border: 0;
+    border-radius: 14px 14px 0 0;
+    color: var(--text);
+    box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.6);
+
+    &[open] {
+      display: flex;
+      flex-direction: column;
+    }
+
     &::backdrop {
-      animation: career-menu-backdrop-enter 220ms ease-out both;
+      background: rgba(4, 5, 8, 0.78);
     }
 
-    &.is-closing::backdrop {
-      animation: career-menu-backdrop-exit 180ms ease-in both;
+    a {
+      text-decoration: none;
     }
 
-    &__link,
-    &__close,
-    &__exit {
-      transition:
-        background-color 160ms ease,
-        color 160ms ease,
-        transform 120ms ease;
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--accent-text);
+      outline-offset: 2px;
     }
 
-    &__link:active {
-      transform: scale(0.985);
+    &__grab {
+      position: absolute;
+      z-index: 3;
+      top: 7px;
+      left: 50%;
+      width: 40px;
+      height: 4px;
+      margin-left: -20px;
+      background: rgba(255, 255, 255, 0.35);
+      border-radius: 4px;
+    }
+
+    &__close {
+      position: absolute;
+      z-index: 3;
+      top: 12px;
+      right: 12px;
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      background: rgba(0, 0, 0, 0.55);
+      border: 0;
+      border-radius: 50%;
+      color: var(--text);
+    }
+
+    &__scroll {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    &__head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 22px 20px 6px;
+
+      img {
+        width: auto;
+        height: 30px;
+        max-width: 80px;
+        object-fit: contain;
+      }
+
+      > div {
+        min-width: 0;
+      }
+
+      b {
+        display: block;
+        overflow: hidden;
+        @include t.display;
+        font-size: 22px;
+        line-height: 1;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      span {
+        color: var(--muted);
+        font-size: 12px;
+      }
+    }
+
+    &__switch {
+      margin-right: 44px;
+      margin-left: auto;
+      color: var(--accent-text);
+      @include t.display(700, false);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    &__group {
+      padding: 12px 16px 4px;
+
+      > span {
+        display: block;
+        margin: 0 4px 8px;
+        color: var(--muted);
+        @include t.display(700, false);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+      }
+    }
+
+    &__tiles {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    &__tile {
+      position: relative;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: 2px 10px;
+      min-height: 64px;
+      padding: 12px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: t.$radius-card;
+      transition: background 0.15s;
+
+      &:active {
+        background: rgba(255, 255, 255, 0.09);
+      }
+
+      svg {
+        grid-row: span 2;
+        color: var(--accent-text);
+      }
+
+      b {
+        @include t.display(800, false);
+        font-size: 17px;
+        line-height: 1;
+      }
+
+      small {
+        overflow: hidden;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.3;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      &.active b {
+        color: var(--accent-text);
+      }
+
+      &--wide {
+        grid-column: span 2;
+      }
+
+      &--tex,
+      &--mask {
+        background-color: var(--card);
+        background-image:
+          linear-gradient(90deg, var(--card) 30%, color-mix(in srgb, var(--card) 40%, transparent)),
+          linear-gradient(var(--accent-tint), var(--accent-tint)),
+          var(--tile-tex);
+        background-position: center;
+        background-size: cover;
+        background-blend-mode: normal, color, normal;
+      }
+
+      &--tex {
+        --tile-tex: url("#{t.$textures}stk-bg-1.webp");
+      }
+
+      &--mask {
+        --tile-tex: url("#{t.$textures}wwe_mask-3.jpg");
+      }
+    }
+
+    &__value {
+      color: var(--text) !important;
+      @include t.display(700, false);
+      font-size: 14px !important;
+    }
+
+    &__foot {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px 18px;
+
+      a {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 12px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: t.$radius-card;
+        color: var(--muted);
+        @include t.display(700, false);
+        font-size: 14px;
+
+        &.active {
+          color: var(--accent-text);
+        }
+      }
     }
   }
+}
 
-  .career-sidebar-control button {
-    transition:
-      background-color 140ms ease,
-      color 140ms ease;
+@media (max-width: #{t.$screen-lg-min - 1px}) and (prefers-reduced-motion: no-preference) {
+  .career-more::backdrop {
+    animation: career-more-fade 0.28s ease both;
+  }
+
+  .career-more.is-closing::backdrop {
+    animation: career-more-fade 0.2s ease-in reverse both;
+  }
+
+  .career-tabbar__fab {
+    transition: transform 0.12s ease;
+  }
+
+  .career-tabbar__book:active .career-tabbar__fab {
+    transform: scale(0.94);
+  }
+}
+
+@keyframes career-more-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .career-tabbar__item.active,
+  .career-more__tile.active {
+    outline: 1px solid Highlight;
   }
 }
