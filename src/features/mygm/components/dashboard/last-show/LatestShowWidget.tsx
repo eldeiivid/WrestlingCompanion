@@ -111,14 +111,14 @@ function MatchHighlight({ title, match, featured = false }: MatchHighlightProps)
         <h3 id={headingId}>{title}</h3>
 
         <span className="latest-show__match-rating">
-          <Star size={14} aria-hidden="true" />
+          <Star size={18} aria-hidden="true" />
 
           {match.rating === null ? "Not rated" : `${match.rating} / 5`}
         </span>
       </header>
 
       {teams.length > 0 && (
-        <div className="latest-show__teams" aria-hidden="true">
+        <div className={`latest-show__teams${teams.length > 2 ? " latest-show__teams--multi" : ""}`} aria-hidden="true">
           {teams.map(([side, members], index) => (
             <Fragment key={side}>
               {index > 0 && <span className="latest-show__versus">vs</span>}
@@ -167,14 +167,14 @@ function MatchHighlight({ title, match, featured = false }: MatchHighlightProps)
         {match.stipulation_name ? ` · ${match.stipulation_name}` : ""}
       </p>
 
-      <dl className="latest-show__result">
-        <dt>{resultHeading}</dt>
+      <dl className={`latest-show__result${winners.length > 0 && match.outcome !== "draw" && match.outcome !== "no_contest" ? " latest-show__result--decided" : ""}`}>
+        <dt>{winners.length > 0 && match.outcome !== "draw" && match.outcome !== "no_contest" && <Check size={18} aria-hidden="true" />}{resultHeading}</dt>
         <dd>{resultLabel}</dd>
       </dl>
 
       {match.titles.length > 0 && (
         <p className="latest-show__title-match">
-          <Trophy size={15} aria-hidden="true" />
+          <Trophy size={18} aria-hidden="true" />
 
           <span>
             Title match ·{" "}
@@ -208,7 +208,7 @@ export default function LatestShowWidget({ careerId }: LatestShowWidgetProps) {
   return (
     <section className="latest-show" aria-labelledby={headingId}>
       <header className="latest-show__header">
-        <h2 id={headingId}>Latest show</h2>
+        <div className="latest-show__heading"><h2 id={headingId}>Latest show</h2><p>The results. The moments. The fallout.</p></div>
 
         <Link className="dashboard-section-link" to={`${careerPath}/history`}>
           View history

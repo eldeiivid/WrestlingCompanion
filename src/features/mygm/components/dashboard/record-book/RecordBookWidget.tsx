@@ -18,7 +18,6 @@ import { useRecordBookSummary } from "../../../hooks/record-book/useRecordBookSu
 
 import type { RecordBookReign } from "../../../types/record-book/recordBook.types";
 
-import "../../record-book/rankings/RecordRanking.scss";
 import "./RecordBookWidget.scss";
 
 interface RecordBookWidgetProps {
@@ -177,7 +176,7 @@ export default function RecordBookWidget({ careerId }: RecordBookWidgetProps) {
     },
     {
       id: "wrestlemania_main_events",
-      tabLabel: "WM events",
+      tabLabel: "WrestleMania",
       title: "WrestleMania main events",
       description: "Appearances in the final match of week 50 PLEs.",
       emptyMessage: "No WrestleMania main event appearances recorded yet.",
@@ -227,7 +226,10 @@ export default function RecordBookWidget({ careerId }: RecordBookWidgetProps) {
   return (
     <section className="record-book-widget" aria-labelledby={headingId}>
       <header className="record-book-widget__header">
-        <h2 id={headingId}>Record Book</h2>
+        <div>
+          <h2 id={headingId}>Record Book</h2>
+          <p>Milestones that define your career.</p>
+        </div>
 
         <Link className="dashboard-section-link" to={recordBookPath}>
           View record book
@@ -285,6 +287,7 @@ export default function RecordBookWidget({ careerId }: RecordBookWidgetProps) {
                   aria-controls={`${tabsId}-panel-${category.id}`}
                   tabIndex={activeCategory === category.id ? 0 : -1}
                   title={category.title}
+                  aria-label={category.title}
                   onClick={() => setActiveCategory(category.id)}
                   onKeyDown={(event) => handleTabKeyDown(event, index)}
                 >

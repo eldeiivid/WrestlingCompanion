@@ -10,6 +10,8 @@ export interface CareerSettingsCareer {
 
 export interface CareerSettingsRules {
   difficulty: string;
+  /** Display name from wc_mygm_difficulties; null when the catalog has no entry. */
+  difficulty_name: string | null;
   finances_enabled: boolean;
   fans_enabled: boolean;
   mitb_enabled: boolean;

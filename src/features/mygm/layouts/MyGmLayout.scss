@@ -10,10 +10,10 @@ body:has(.mygm-layout) {
     var(--career-accent, #{t.$brand}) 50%,
     #{t.$text}
   );
-  --career-sidebar-expanded: 224px;
-  --career-sidebar-rail: 68px;
+  --career-sidebar-expanded: 248px;
+  --career-sidebar-rail: 76px;
   --career-sidebar-width: var(--career-sidebar-expanded);
-  --career-bottom-space: calc(104px + env(safe-area-inset-bottom, 0px));
+  --career-bottom-space: calc(112px + env(safe-area-inset-bottom, 0px));
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -25,7 +25,8 @@ body:has(.mygm-layout) {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: #15181f;
+  background: t.$background;
+  font-size: 1rem;
 
   &__skip {
     position: fixed;
@@ -37,7 +38,7 @@ body:has(.mygm-layout) {
     background: t.$text;
     border-radius: 10px;
     color: t.$background;
-    font-size: 0.875rem;
+    font-size: 1rem;
     font-weight: 600;
 
     &:focus {
@@ -66,9 +67,9 @@ body:has(.mygm-layout) {
     margin: 0 auto;
     padding: 24px 16px var(--career-bottom-space);
     background:
-      linear-gradient(180deg, rgba(t.$background, 0.83), rgba(t.$background, 0.92)),
-      url("../../../assets/backgrounds/news-arena.png")
-        center / cover no-repeat scroll t.$background;
+      radial-gradient(ellipse 720px 440px at 100% 0%, color-mix(in srgb, var(--career-accent) 8%, transparent), transparent 75%),
+      radial-gradient(ellipse 600px 500px at 0% 75%, rgba(t.$brand, .035), transparent 75%),
+      t.$background;
 
     overscroll-behavior-y: contain;
     scrollbar-gutter: stable;
@@ -97,7 +98,7 @@ body:has(.mygm-layout) {
     p {
       margin: 0 0 16px;
       color: t.$text-muted;
-      font-size: 0.875rem;
+      font-size: 1rem;
       line-height: 1.7;
       overflow-wrap: anywhere;
     }
@@ -109,7 +110,7 @@ body:has(.mygm-layout) {
       border: 1px solid t.$border;
       border-radius: 12px;
       color: t.$text;
-      font-size: 0.8125rem;
+      font-size: 1rem;
       font-weight: 600;
 
       &:hover {
@@ -123,7 +124,7 @@ body:has(.mygm-layout) {
       min-height: 44px;
       margin-left: 12px;
       color: t.$text-muted;
-      font-size: 0.8125rem;
+      font-size: 1rem;
       text-underline-offset: 4px;
 
       &:hover {
@@ -155,7 +156,7 @@ body:has(.mygm-layout) {
 
     p {
       color: t.$text-muted;
-      font-size: 0.875rem;
+      font-size: 1rem;
       line-height: 1.7;
     }
 
@@ -166,7 +167,7 @@ body:has(.mygm-layout) {
       min-height: 44px;
       margin-top: 20px;
       color: t.$text-muted;
-      font-size: 0.875rem;
+      font-size: 1rem;
       text-underline-offset: 4px;
     }
 
@@ -177,7 +178,7 @@ body:has(.mygm-layout) {
       border: 1px solid t.$border;
       border-radius: 12px;
       color: t.$text;
-      font-size: 0.875rem;
+      font-size: 1rem;
       font-weight: 600;
 
       &:hover {
@@ -227,7 +228,7 @@ body:has(.mygm-layout) {
       border: 1px solid rgba(t.$text, 0.07);
       border-right: 0;
       border-bottom: 0;
-      border-top-left-radius: 24px;
+      border-top-left-radius: 28px;
       scroll-padding-top: 32px;
     }
   }

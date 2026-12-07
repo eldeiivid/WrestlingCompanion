@@ -1,3 +1,4 @@
+import { restoreShowIncome } from "../../rules/booking/showResultsRules";
 import { useEffect, useMemo, useState } from "react";
 import type { BookingSegmentSummary } from "../../types/booking/booking.types";
 import type {
@@ -92,8 +93,8 @@ function isShowResult(value: unknown): value is BookingShowResultDraft {
   }
 
   return (
-    typeof value.moneyChange === "string" &&
-    /^-?\d*$/.test(value.moneyChange) &&
+    typeof value.moneyIncome === "string" &&
+    /^\d*$/.test(value.moneyIncome) &&
     typeof value.fansChange === "string" &&
     /^-?\d*$/.test(value.fansChange)
   );
@@ -184,7 +185,7 @@ function createEmptyDraft(eventId: string): BookingResultsDraft {
     matches: {},
     promos: {},
     show: {
-      moneyChange: "",
+      moneyIncome: "",
       fansChange: "",
     },
     feuds: {},
@@ -253,7 +254,7 @@ function getConfigurations(
     .sort((first, second) => first.id.localeCompare(second.id));
 }
 
-function restoreDraft(
+export function restoreDraft(
   storageKey: string,
   eventId: string,
   configurations: SegmentConfiguration[],
@@ -271,7 +272,7 @@ function restoreDraft(
 
     if (
       !isRecord(stored) ||
-      (stored.version !== 1 && stored.version !== 2) ||
+      (stored.version !== 1 && stored.version !== 2 && stored.version !== 3) ||
       stored.eventId !== eventId ||
       !isRecord(stored.matches)
     ) {
@@ -284,12 +285,7 @@ function restoreDraft(
 
     const legacyFeudReferences = new Map<string, string>();
 
-    if (isShowResult(stored.show)) {
-      draft.show = {
-        moneyChange: stored.show.moneyChange,
-        fansChange: stored.show.fansChange,
-      };
-    }
+    draft.show = restoreShowIncome(stored.version, stored.show);
 
     for (const configuration of configurations) {
       // Restore rivalry actions and migrate legacy single actions.
@@ -313,7 +309,7 @@ function restoreDraft(
               `draft:${configuration.id}:${action.id}`,
             );
           }
-        } else if (stored.version === 2 && isFeudActions(feudEntry.result)) {
+        } else if ((stored.version === 2 || stored.version === 3) && isFeudActions(feudEntry.result)) {
           draft.feuds[configuration.id] = feudEntry.result;
         }
       }
@@ -459,7 +455,7 @@ export function useBookingResultsDraft(
 
     try {
       const hasShowResult =
-        state.draft.show.moneyChange !== "" ||
+        state.draft.show.moneyIncome !== "" ||
         state.draft.show.fansChange !== "";
 
       if (
@@ -473,7 +469,7 @@ export function useBookingResultsDraft(
         localStorage.setItem(
           storageKey,
           JSON.stringify({
-            version: 2,
+            version: 3,
             eventId,
             matches,
             promos,
@@ -593,6 +589,7 @@ export function useBookingResultsDraft(
       const result: BookingShowResultDraft = {
         ...current.draft.show,
         ...changes,
+        ...(changes.moneyIncome !== undefined ? { incomeNeedsReentry: false } : {}),
       };
 
       if (!isShowResult(result)) {

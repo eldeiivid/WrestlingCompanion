@@ -34,7 +34,16 @@ function isCareerSettingsCareer(value: unknown): value is CareerSettingsCareer {
   );
 }
 
-function isCareerSettingsRules(value: unknown): value is CareerSettingsRules {
+type CareerSettingsRulesResponse = Omit<CareerSettingsRules, "difficulty_name">;
+
+interface CareerSettingsResponse {
+  career: CareerSettingsCareer;
+  rules: CareerSettingsRulesResponse;
+}
+
+function isCareerSettingsRules(
+  value: unknown,
+): value is CareerSettingsRulesResponse {
   return (
     isRecord(value) &&
     typeof value.difficulty === "string" &&
@@ -46,7 +55,7 @@ function isCareerSettingsRules(value: unknown): value is CareerSettingsRules {
   );
 }
 
-function isCareerSettingsData(value: unknown): value is CareerSettingsData {
+function isCareerSettingsData(value: unknown): value is CareerSettingsResponse {
   return (
     isRecord(value) &&
     isCareerSettingsCareer(value.career) &&
@@ -85,7 +94,30 @@ export async function getCareerSettings(
     throw new Error("The career settings response is invalid.");
   }
 
-  return data;
+  // The RPC returns the difficulty ID; its display name lives in the catalog.
+  const difficultyResult = await supabase
+    .from("wc_mygm_difficulties")
+    .select("name")
+    .eq("id", data.rules.difficulty)
+    .abortSignal(signal)
+    .maybeSingle();
+
+  if (difficultyResult.error) {
+    throw new Error(difficultyResult.error.message);
+  }
+
+  const difficultyName = difficultyResult.data?.name;
+
+  return {
+    ...data,
+    rules: {
+      ...data.rules,
+      difficulty_name:
+        typeof difficultyName === "string" && difficultyName.trim() !== ""
+          ? difficultyName
+          : null,
+    },
+  };
 }
 
 export async function renameCareer(

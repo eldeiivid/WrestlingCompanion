@@ -39,12 +39,15 @@ import type {
 } from "../../types/booking/bookingResults.types";
 import type { MyGmOutletContext } from "../../types/mygm.types";
 import "./BookingResultsScreen.scss";
-import { getShowFinalBalance } from "../../rules/booking/showResultsRules";
+import { getShowFinalBalance, getShowFinances } from "../../rules/booking/showResultsRules";
 
 interface BookingResultsFlowProps {
   careerId: string;
   booking: MyGmBookingData;
   onShowClosed: () => void;
+  onReloadBooking: () => void;
+  isRefreshing: boolean;
+  refreshError: string;
 }
 
 function getSegmentNavigationLabel(segment: BookingSegmentSummary): string {
@@ -61,6 +64,9 @@ function BookingResultsFlow({
   careerId,
   booking,
   onShowClosed,
+  onReloadBooking,
+  isRefreshing,
+  refreshError,
 }: BookingResultsFlowProps) {
   const orderedSegments = [...booking.segments].sort(
     (first, second) => first.position - second.position,
@@ -128,6 +134,7 @@ function BookingResultsFlow({
   const hasPromos = orderedSegments.some((segment) => segment.kind === "promo");
 
   const isLoading =
+    isRefreshing ||
     isLoadingMatchRatings ||
     (hasPromos && isLoadingPromoRatings) ||
     isLoadingDraft ||
@@ -217,17 +224,15 @@ function BookingResultsFlow({
       ) / matches.length
     : null;
 
-  const finalMoney = getShowFinalBalance(
-    booking.budget_available,
-    draft.show.moneyChange,
-  );
+  const finances = getShowFinances(booking.budget_available, booking.total_cost, draft.show.moneyIncome);
+  const finalMoney = finances?.finalMoney ?? null;
 
   const finalFans = getShowFinalBalance(
     booking.fans_available,
     draft.show.fansChange,
   );
 
-  const isMoneyComplete = !booking.finances_enabled || finalMoney !== null;
+  const isMoneyComplete = !booking.finances_enabled || (finalMoney !== null && !draft.show.incomeNeedsReentry);
 
   const isFansComplete = !booking.fans_enabled || finalFans !== null;
 
@@ -236,7 +241,7 @@ function BookingResultsFlow({
 
   const hasInvalidMoney =
     booking.finances_enabled &&
-    draft.show.moneyChange !== "" &&
+    draft.show.moneyIncome !== "" &&
     finalMoney === null;
 
   const hasInvalidFans =
@@ -345,6 +350,9 @@ function BookingResultsFlow({
       careerId,
       eventId: booking.event.id,
       currentMoney: booking.budget_available,
+      cardCost: booking.total_cost,
+      financesEnabled: booking.finances_enabled,
+      fansEnabled: booking.fans_enabled,
       currentFans: booking.fans_available,
       draft,
     });
@@ -360,7 +368,7 @@ function BookingResultsFlow({
   return (
     <fieldset
       className="booking-results-screen__flow"
-      disabled={isClosing}
+      disabled={isClosing || isRefreshing}
       aria-label="Show results"
       aria-busy={isClosing}
     >
@@ -386,6 +394,10 @@ function BookingResultsFlow({
         className="booking-results-screen__panel"
         aria-busy={isLoading || isClosing}
       >
+        {booking.finances_enabled && draft.show.incomeNeedsReentry && (
+          <p className="booking-results-screen__warning" role="alert">This draft used a net money change. Re-enter Show income before closing. Segment results, rivalries and fan changes have been preserved.</p>
+        )}
+        {refreshError && <div role="alert"><p className="booking-results-screen__error">{refreshError}</p><button className="booking-results-screen__button" type="button" onClick={onReloadBooking}>Reload booking</button></div>}
         {storageError && (
           <p className="booking-results-screen__warning" role="alert">
             {storageError}
@@ -562,6 +574,7 @@ function BookingResultsFlow({
               showRating={showRating}
               result={draft.show}
               currentMoney={booking.budget_available}
+              cardCost={booking.total_cost}
               currentFans={booking.fans_available}
               financesEnabled={booking.finances_enabled}
               fansEnabled={booking.fans_enabled}
@@ -571,8 +584,7 @@ function BookingResultsFlow({
 
             {hasInvalidMoney && (
               <p className="booking-results-screen__error" role="alert">
-                Enter a valid whole-number change. The resulting balance must
-                remain within the supported range and cannot be negative.
+                Enter valid non-negative Show income. The opening budget must cover the card cost and the final budget must fit the supported range.
               </p>
             )}
 
@@ -633,6 +645,11 @@ function BookingResultsFlow({
               </p>
             )}
 
+            {closeError && (
+              <button className="booking-results-screen__button" type="button" disabled={isClosing || isRefreshing} onClick={() => { setCurrentStep("show"); onReloadBooking(); }}>
+                Reload booking & review totals
+              </button>
+            )}
             {isClosing && (
               <p className="booking-results-screen__message" role="status">
                 Closing show and updating your career…
@@ -689,6 +706,8 @@ export default function BookingResultsScreen() {
     isLoading,
     errorMessage,
     refreshBooking,
+    isRefreshing,
+    refreshError,
   } = useMyGmBooking(career.id);
 
   const bookingPath = `${careerPath}/booking`;
@@ -762,6 +781,9 @@ export default function BookingResultsScreen() {
           careerId={career.id}
           booking={booking}
           onShowClosed={handleShowClosed}
+          onReloadBooking={refreshBooking}
+          isRefreshing={isRefreshing}
+          refreshError={refreshError}
         />
       )}
 

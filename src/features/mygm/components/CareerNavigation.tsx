@@ -16,6 +16,7 @@ import {
   Trophy,
   UsersRound,
   X,
+  Wallet,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -31,6 +32,8 @@ interface NavigationItem {
 
 interface CareerNavigationProps {
   careerPath: string;
+  financesEnabled: boolean;
+  fansEnabled: boolean;
 }
 
 type SidebarMode = "expanded" | "collapsed" | "hover";
@@ -133,6 +136,13 @@ const settings: NavigationItem = {
   icon: Settings2,
 };
 
+const budget: NavigationItem = {
+  label: "Budget", description: "Balance, costs and adjustments", path: "budget", icon: Wallet,
+};
+const fans: NavigationItem = {
+  label: "Fans", description: "Audience growth and weekly changes", path: "fans", icon: UsersRound,
+};
+
 const navigationGroups = [
   {
     label: "Workspace",
@@ -140,14 +150,22 @@ const navigationGroups = [
   },
   {
     label: "Career",
-    items: [rivalries, titles, history, news, records],
+    items: [rivalries, titles, budget, fans, history, news, records],
   },
 ];
 
-const moreItems = [market, rivalries, titles, history, news, settings];
+const moreItems = [market, rivalries, titles, budget, fans, history, news, records, settings];
 
-export default function CareerNavigation({ careerPath }: CareerNavigationProps) {
+export default function CareerNavigation({ careerPath, financesEnabled, fansEnabled }: CareerNavigationProps) {
   const { pathname } = useLocation();
+
+  function isItemVisible(item: NavigationItem) {
+    if (item.path === "budget") return financesEnabled;
+    if (item.path === "fans") return fansEnabled;
+    return true;
+  }
+
+  const visibleMoreItems = moreItems.filter(isItemVisible);
 
   const [sidebarMode, setSidebarMode] =
     useState<SidebarMode>(getSavedSidebarMode);
@@ -167,7 +185,7 @@ export default function CareerNavigation({ careerPath }: CareerNavigationProps) 
     return item.path ? `${careerPath}/${item.path}` : careerPath;
   }
 
-  const activeMoreItem = moreItems.find(
+  const activeMoreItem = visibleMoreItems.find(
     (item) =>
       pathname === getPath(item) || pathname.startsWith(`${getPath(item)}/`),
   );
@@ -205,7 +223,7 @@ export default function CareerNavigation({ careerPath }: CareerNavigationProps) 
     }
 
     const rect = button.getBoundingClientRect();
-    const width = Math.min(224, window.innerWidth - 24);
+    const width = Math.min(272, window.innerWidth - 24);
 
     const left = Math.max(
       12,
@@ -503,7 +521,8 @@ export default function CareerNavigation({ careerPath }: CareerNavigationProps) 
               aria-label={group.label}
               key={group.label}
             >
-              {group.items.map(renderDesktopItem)}
+              <h2>{group.label}</h2>
+              {group.items.filter(isItemVisible).map(renderDesktopItem)}
             </section>
           ))}
         </div>
@@ -582,6 +601,7 @@ export default function CareerNavigation({ careerPath }: CareerNavigationProps) 
       >
         {renderMobileItem(dashboard)}
         {renderMobileItem(roster)}
+        {renderMobileItem(booking)}
 
         <button
           className={`career-navigation__mobile-item ${
@@ -605,8 +625,6 @@ export default function CareerNavigation({ careerPath }: CareerNavigationProps) 
           <span className="career-navigation__mobile-label">More</span>
         </button>
 
-        {renderMobileItem(records)}
-        {renderMobileItem(booking)}
       </nav>
 
       <dialog
@@ -614,6 +632,14 @@ export default function CareerNavigation({ careerPath }: CareerNavigationProps) 
         id="career-more-menu"
         className="career-more"
         aria-labelledby="career-more-title"
+        onKeyDown={event => {
+          if (event.key !== "Tab") return;
+          const controls = [...event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]')].filter(element => element.getClientRects().length > 0);
+          const first = controls[0];
+          const last = controls[controls.length - 1];
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+        }}
         onClose={() => setIsMoreOpen(dialogRef.current?.open ?? false)}
         onCancel={(event) => {
           event.preventDefault();
@@ -640,7 +666,8 @@ export default function CareerNavigation({ careerPath }: CareerNavigationProps) 
       >
         <header className="career-more__header">
           <div>
-            <h2 id="career-more-title">More sections</h2>
+            <p>Your workspace</p>
+            <h2 id="career-more-title">Explore your career</h2>
           </div>
 
           <button
@@ -655,7 +682,7 @@ export default function CareerNavigation({ careerPath }: CareerNavigationProps) 
         </header>
 
         <nav className="career-more__links" aria-label="More career options">
-          {moreItems.map((item) => {
+          {visibleMoreItems.map((item) => {
             const Icon = item.icon;
 
             return (

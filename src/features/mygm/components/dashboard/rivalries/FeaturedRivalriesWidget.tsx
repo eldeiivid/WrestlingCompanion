@@ -59,7 +59,10 @@ export default function FeaturedRivalriesWidget({
     <section className="featured-rivalries" aria-labelledby={headingId}>
       <header className="featured-rivalries__header">
         <div className="featured-rivalries__heading">
-          <h2 id={headingId}>Rivalries</h2>
+          <div className="featured-rivalries__heading-copy">
+            <h2 id={headingId}>Rivalries</h2>
+            <p>The stories driving your next show.</p>
+          </div>
 
           {!isLoading && !errorMessage && data && (
             <span className="featured-rivalries__count">
@@ -132,14 +135,19 @@ export default function FeaturedRivalriesWidget({
               .filter(Boolean)
               .join(" ")}
             aria-label="Featured active rivalries"
-            tabIndex={data.items.length > 1 ? 0 : undefined}
           >
             {data.items.map((rivalry) => {
               const name = getRivalryName(rivalry);
 
               return (
                 <li key={rivalry.id}>
-                  <article className="featured-rivalries__card" data-level={rivalry.level}>
+                  <article
+                    className="featured-rivalries__card"
+                    data-level={rivalry.level}
+                  >
+                    <p className="featured-rivalries__kind">
+                      {kindLabels[rivalry.kind]}
+                    </p>
                     <div className="featured-rivalries__visual">
                       <RivalryParticipants
                         members={rivalry.members}
@@ -149,8 +157,12 @@ export default function FeaturedRivalriesWidget({
 
                     <div className="featured-rivalries__body">
                       <header className="featured-rivalries__card-header">
-                        <p>{kindLabels[rivalry.kind]}</p>
                         <h3>{name}</h3>
+                        {rivalry.name?.trim() && (
+                          <p className="featured-rivalries__members">
+                            {getRivalryName({ ...rivalry, name: null })}
+                          </p>
+                        )}
                       </header>
 
                       <RivalryLevel level={rivalry.level} />

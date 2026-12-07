@@ -23,6 +23,7 @@ import RecordBookScreen from "../features/mygm/screens/record-book/RecordBookScr
 import NewsScreen from "../features/mygm/screens/news/NewsScreen";
 import CareerSettingsScreen from "../features/mygm/screens/settings/CareerSettingsScreen";
 import SeasonDraftScreen from "../features/mygm/screens/season-draft/SeasonDraftScreen";
+import ResourceScreen from "../features/mygm/screens/resources/ResourceScreen";
 
 import "./App.scss";
 
@@ -125,6 +126,8 @@ export default function App() {
         <Route path="news" element={<NewsScreen />} />
 
         <Route path="record-book" element={<RecordBookScreen />} />
+        <Route path="budget" element={<ResourceScreen resource="money" />} />
+        <Route path="fans" element={<ResourceScreen resource="fans" />} />
 
         <Route path="booking" element={<BookingScreen />} />
 

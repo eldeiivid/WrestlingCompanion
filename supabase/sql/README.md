@@ -1,3 +1,10 @@
+# Budget and Fans backend
+
+See [MYGM_RESOURCES.md](MYGM_RESOURCES.md) for the RPC contracts, installation order,
+booking safeguards, TypeScript/JSON artifacts and the exact local/live verification status.
+Inspect the live schema and policies with `inspect_mygm_resources.sql` before running
+`mygm_resources.sql`; then run the rollback-only `verify_mygm_resources.sql`.
+
 # MyGM URL slugs
 
 Run [mygm_slugs.sql](mygm_slugs.sql) once in the Supabase SQL Editor. It backfills existing MyGM careers and game titles in the same transaction that installs slug generation. Career slugs are unique across MyGM. Title slugs are unique within their career. Collisions append `-2`, `-3`, and so on. Renaming keeps the stored slug. `/mygm/new` remains reserved.

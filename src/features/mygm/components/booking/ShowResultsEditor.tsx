@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { Check, CircleAlert, Star, Users, Wallet } from "lucide-react";
 
-import { getShowFinalBalance } from "../../rules/booking/showResultsRules";
+import { getShowFinalBalance, getShowFinances } from "../../rules/booking/showResultsRules";
 import type { BookingShowResultDraft } from "../../types/booking/bookingResults.types";
 
 import "./ShowResultsEditor.scss";
@@ -10,6 +10,7 @@ interface ShowResultsEditorProps {
   showRating: number | null;
   result: BookingShowResultDraft;
   currentMoney: string;
+  cardCost: string;
   currentFans: string;
   financesEnabled: boolean;
   fansEnabled: boolean;
@@ -39,6 +40,7 @@ export default function ShowResultsEditor({
   showRating,
   result,
   currentMoney,
+  cardCost,
   currentFans,
   financesEnabled,
   fansEnabled,
@@ -48,22 +50,23 @@ export default function ShowResultsEditor({
   const fieldId = useId();
   const headingId = useId();
 
-  const finalMoney = getShowFinalBalance(currentMoney, result.moneyChange);
+  const finances = getShowFinances(currentMoney, cardCost, result.moneyIncome);
+  const finalMoney = finances?.finalMoney ?? null;
 
   const finalFans = getShowFinalBalance(currentFans, result.fansChange);
 
-  const invalidMoney = result.moneyChange !== "" && finalMoney === null;
+  const invalidMoney = result.moneyIncome !== "" && finalMoney === null;
 
   const invalidFans = result.fansChange !== "" && finalFans === null;
 
   const hasBalanceFields = financesEnabled || fansEnabled;
   const isComplete =
     showRating !== null &&
-    (!financesEnabled || finalMoney !== null) &&
+    (!financesEnabled || (finalMoney !== null && !result.incomeNeedsReentry)) &&
     (!fansEnabled || finalFans !== null);
 
-  function handleChange(field: "moneyChange" | "fansChange", value: string) {
-    if (disabled || !/^-?\d*$/.test(value)) {
+  function handleChange(field: "moneyIncome" | "fansChange", value: string) {
+    if (disabled || !(field === "moneyIncome" ? /^\d*$/ : /^-?\d*$/).test(value)) {
       return;
     }
 
@@ -77,7 +80,7 @@ export default function ShowResultsEditor({
 
         <p>
           {hasBalanceFields
-            ? "Enter the overall changes shown by your game after the show."
+            ? "Enter the enabled show totals reported by your game."
             : "Review the calculated show rating before continuing."}
         </p>
       </header>
@@ -118,8 +121,8 @@ export default function ShowResultsEditor({
         {hasBalanceFields && (
           <>
             <p className="show-results__instructions">
-              Enter a positive number for a gain, a negative number for a loss,
-              or <strong>0</strong> for no change.
+              {financesEnabled && <>Show income must be a non-negative whole number, including <strong>0</strong>. </>}
+              {fansEnabled && <>Fan changes may be positive or negative; use <strong>0</strong> for no change.</>}
             </p>
 
             <div className="show-results__balances">
@@ -134,49 +137,49 @@ export default function ShowResultsEditor({
                   </header>
 
                   <p className="show-results__current">
-                    <span>Current balance</span>
+                    <span>Opening budget</span>
                     <strong>{formatBalance(currentMoney, true)}</strong>
                   </p>
 
+                  <p className="show-results__current"><span>Card cost</span><strong>{formatBalance(cardCost, true)}</strong></p>
                   <div className="show-results__field">
                     <div className="show-results__field-heading">
                     <label htmlFor={`${fieldId}-money`}>
-                      Net money gained or lost
+                      Show income
                     </label>
                     <button
                       className="show-results__zero"
                       type="button"
-                      aria-label="Set money change to zero"
-                      onClick={() => handleChange("moneyChange", "0")}
+                      aria-label="Set show income to zero"
+                      onClick={() => handleChange("moneyIncome", "0")}
                     >
-                      No change (0)
+                      No income (0)
                     </button>
                     </div>
 
                     <input
                       id={`${fieldId}-money`}
                       type="text"
-                      inputMode="text"
+                      inputMode="numeric"
                       autoComplete="off"
                       spellCheck={false}
-                      placeholder="e.g. 50000 or -20000"
-                      value={result.moneyChange}
+                      placeholder="e.g. 50000"
+                      value={result.moneyIncome}
                       aria-describedby={invalidMoney
                         ? `${fieldId}-money-help ${fieldId}-money-error`
                         : `${fieldId}-money-help`}
                       aria-invalid={invalidMoney}
                       onChange={(event) =>
-                        handleChange("moneyChange", event.target.value)
+                        handleChange("moneyIncome", event.target.value)
                       }
                     />
 
                     <p id={`${fieldId}-money-help`}>
-                      Include all show income and expenses, including promos.
-                      Costs will not be deducted again.
+                      Include all reported promo income in this total. Promo income is not added again. Card cost is deducted exactly once.
                     </p>
                     {invalidMoney && (
                       <p className="show-results__field-error" id={`${fieldId}-money-error`}>
-                        Enter a whole number that keeps the final balance at zero or above and within the supported range.
+                        Enter non-negative whole-number income within the supported range. The opening budget must cover the card cost before income.
                       </p>
                     )}
                   </div>
@@ -189,16 +192,16 @@ export default function ShowResultsEditor({
                     aria-live="polite"
                     aria-atomic="true"
                   >
-                    <span>New balance</span>
+                    <span>Final budget</span>
                     <strong>
                       {invalidMoney
                         ? "Check the amount"
                         : formatBalance(finalMoney, true)}
                     </strong>
-                    {finalMoney !== null && (
+                    {finances !== null && (
                       <small className="show-results__delta">
-                        Net change: {BigInt(result.moneyChange) > 0n ? "+" : ""}
-                        {formatBalance(result.moneyChange, true)}
+                        Net change: {BigInt(finances.netChange) > 0n ? "+" : ""}
+                        {formatBalance(finances.netChange, true)}
                       </small>
                     )}
                   </output>
@@ -303,7 +306,7 @@ export default function ShowResultsEditor({
           ? "Show results are ready to review. Changes apply when you close the show."
           : showRating === null
             ? "Complete the match ratings to calculate the show rating."
-            : "Enter a valid change for each enabled total. Use 0 for no change."}
+            : "Enter valid values for each enabled total. Zero is allowed."}
       </p>
     </section>
   );

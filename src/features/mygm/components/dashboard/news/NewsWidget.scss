@@ -8,12 +8,12 @@
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 8px 16px;
-    margin-bottom: 16px;
+    gap: 16px;
+    margin-bottom: 20px;
 
     h2 {
       margin: 0;
-      font-size: 1.125rem;
+      font-size: 1.5rem;
       font-weight: 600;
       letter-spacing: -0.025em;
     }
@@ -25,7 +25,7 @@
       min-height: 44px;
       border-radius: 8px;
       color: t.$text-muted;
-      font-size: 0.75rem;
+      font-size: 1rem;
       text-decoration: none;
 
       &:hover {
@@ -33,6 +33,7 @@
       }
     }
   }
+  &__heading p { margin: 8px 0 0; color: t.$text-muted; font-size: 1rem; line-height: 1.6; }
 
   &__loading,
   &__error {
@@ -45,7 +46,7 @@
     p {
       margin: 0;
       color: t.$text-muted;
-      font-size: 0.875rem;
+      font-size: 1rem;
       line-height: 1.7;
       overflow-wrap: anywhere;
     }
@@ -84,7 +85,7 @@
     border: 1px solid t.$border;
     border-radius: 12px;
     color: t.$text;
-    font-size: 0.8125rem;
+    font-size: 1rem;
     font-weight: 600;
 
     &:hover {

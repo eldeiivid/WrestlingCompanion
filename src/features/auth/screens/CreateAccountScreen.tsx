@@ -102,7 +102,7 @@ export default function CreateAccountScreen() {
 
   return (
     <AuthLayout mode="register">
-      <div className="auth-form">
+      <div className="auth-form register-form">
         {confirmationSent ? (
           <>
             <header className="auth-form__heading">
@@ -148,7 +148,7 @@ export default function CreateAccountScreen() {
             <header className="auth-form__heading">
               <p className="auth-form__eyebrow">Start your story</p>
 
-              <h1 id="register-title">Make it your own.</h1>
+              <h1 id="register-title">Create your account.</h1>
 
               <p>Create your account and give your wrestling careers a home.</p>
             </header>
@@ -159,7 +159,9 @@ export default function CreateAccountScreen() {
               aria-describedby={errorMessage ? "register-error" : undefined}
               aria-busy={isSubmitting}
             >
-              <div className="auth-form__fields">
+              <fieldset className="register-form__group" disabled={isSubmitting}>
+                <legend>Account details</legend>
+                <div className="auth-form__fields">
                 <div className="auth-form__field">
                   <label htmlFor="register-username">Username</label>
 
@@ -208,6 +210,12 @@ export default function CreateAccountScreen() {
                   </div>
                 </div>
 
+                </div>
+              </fieldset>
+
+              <fieldset className="register-form__group register-form__group--security" disabled={isSubmitting}>
+                <legend>Secure your account</legend>
+                <div className="auth-form__fields">
                 <div className="auth-form__field">
                   <label htmlFor="register-password">Password</label>
 
@@ -219,7 +227,7 @@ export default function CreateAccountScreen() {
                       name="password"
                       type={showPassword ? "text" : "password"}
                       autoComplete="new-password"
-                      placeholder="At least 8 characters"
+                      placeholder="8+ characters"
                       value={password}
                       onChange={(event) => setPassword(event.target.value)}
                       minLength={8}
@@ -246,7 +254,9 @@ export default function CreateAccountScreen() {
                       )}
                     </button>
                   </div>
-                  <p className="auth-form__hint" id="register-password-hint">Use at least 8 characters.</p>
+                  <p className={`auth-form__hint${password.length >= 8 ? " auth-form__hint--success" : ""}`} id="register-password-hint">
+                    {password.length >= 8 ? <><Check size={14} aria-hidden="true" /> At least 8 characters.</> : "Use at least 8 characters."}
+                  </p>
                 </div>
 
                 <div className="auth-form__field">
@@ -277,7 +287,8 @@ export default function CreateAccountScreen() {
                     {confirmPassword && password === confirmPassword ? <><Check size={14} aria-hidden="true" /> Passwords match.</> : "Enter the same password again."}
                   </p>
                 </div>
-              </div>
+                </div>
+              </fieldset>
 
               {errorMessage && (
                 <p

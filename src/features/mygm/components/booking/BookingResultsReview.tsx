@@ -10,7 +10,7 @@ import {
 } from "../../rules/booking/bookingFeudResultsRules";
 import { getPromoAutomaticEffect } from "../../rules/booking/promoAutomaticEffectsRules";
 import { getPromoEffectField } from "../../rules/booking/promoResultsRules";
-import { getShowFinalBalance } from "../../rules/booking/showResultsRules";
+import { getShowFinalBalance, getShowFinances } from "../../rules/booking/showResultsRules";
 
 import type {
   BookingSegmentSummary,
@@ -258,10 +258,8 @@ export default function BookingResultsReview({
     booking.current_tick,
   );
 
-  const finalMoney = getShowFinalBalance(
-    booking.budget_available,
-    draft.show.moneyChange,
-  );
+  const finances = getShowFinances(booking.budget_available, booking.total_cost, draft.show.moneyIncome);
+  const finalMoney = finances?.finalMoney ?? null;
 
   const finalFans = getShowFinalBalance(
     booking.fans_available,
@@ -309,16 +307,20 @@ export default function BookingResultsReview({
           <dl className="results-review__metrics">
             {booking.finances_enabled && (
               <div>
-                <dt>Final balance</dt>
+                <dt>Final budget</dt>
                 <dd>
                   <strong>{formatAmount(finalMoney, true)}</strong>
 
                   <span className="results-review__metric-context">
                     <span>
-                      Current: {formatAmount(booking.budget_available, true)}
+                      Opening budget: {formatAmount(booking.budget_available, true)}
                     </span>
                     <span>
-                      Change: {formatAmount(draft.show.moneyChange, true, true)}
+                      Card cost: {formatAmount(booking.total_cost, true)}
+                    </span>
+                    <span>Show income: {formatAmount(draft.show.moneyIncome, true)}</span>
+                    <span>
+                      Net change: {formatAmount(finances?.netChange ?? null, true, true)}
                     </span>
                   </span>
                 </dd>
@@ -349,7 +351,7 @@ export default function BookingResultsReview({
               ? `Card cost: ${formatAmount(
                   booking.total_cost,
                   true,
-                )}. Included in the overall money change.`
+                )}. Deducted once from the opening budget. Show income includes reported promo income.`
               : "Results will be applied when you close the show."}
           </p>
 

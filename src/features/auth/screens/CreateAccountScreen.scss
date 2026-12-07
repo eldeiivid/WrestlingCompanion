@@ -1,12 +1,35 @@
 @use "../../../styles/tokens" as t;
 
+.register-form {
+  &__group {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend {
+      width: 100%;
+      margin-bottom: 16px;
+      padding: 0;
+      color: t.$brand-hover;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: .02em;
+    }
+  }
+
+  &__group--security {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(t.$text, .08);
+
+    legend { float: left; }
+    .auth-form__fields { clear: both; }
+  }
+}
+
 .register-confirmation {
-  padding: 24px;
-  background:
-    radial-gradient(ellipse at 100% 0%, rgba(t.$brand, 0.08), transparent 70%),
-    t.$surface;
-  border: 1px solid rgba(t.$brand, 0.14);
-  border-radius: t.$radius-lg;
+  padding-top: 4px;
 
   &__icon {
     display: grid;
@@ -23,7 +46,7 @@
   > p {
     margin: 0;
     color: t.$text-muted;
-    font-size: 0.9375rem;
+    font-size: 1rem;
     line-height: 1.75;
     overflow-wrap: anywhere;
   }
@@ -35,12 +58,21 @@
 
   > .register-confirmation__hint {
     margin-top: 16px;
-    font-size: 0.8125rem;
+    font-size: 1rem;
+  }
+}
+
+@media (min-width: 1200px) {
+  .auth-layout--register {
+    .auth-layout__main { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+    .auth-layout__panel { max-width: 560px; }
+    .auth-layout__form-container { max-width: none; }
+    .register-form__group .auth-form__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .register-confirmation {
-    animation: auth-form-enter 250ms ease-out both;
+    animation: auth-enter 250ms ease-out both;
   }
 }

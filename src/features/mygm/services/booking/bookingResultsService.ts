@@ -7,7 +7,7 @@ import type {
   BookingPromoWrestlerState,
   CloseBookingShowInput,
 } from "../../types/booking/bookingResults.types";
-import { getShowFinalBalance } from "../../rules/booking/showResultsRules";
+import { buildShowResultsPayload } from "../../rules/booking/showResultsRules";
 
 function isPromoRatingId(value: unknown): value is BookingPromoRatingId {
   return (
@@ -205,33 +205,7 @@ export async function getBookingPromoWrestlerStates(
 }
 
 export async function closeShow(input: CloseBookingShowInput): Promise<string> {
-  if (input.draft.eventId !== input.eventId) {
-    throw new Error("The results belong to a different show.");
-  }
-
-  const finalMoney = getShowFinalBalance(
-    input.currentMoney,
-    input.draft.show.moneyChange,
-  );
-
-  const finalFans = getShowFinalBalance(
-    input.currentFans,
-    input.draft.show.fansChange,
-  );
-
-  const payload = {
-    version: 2,
-    eventId: input.eventId,
-    matches: input.draft.matches,
-    promos: input.draft.promos,
-    feuds: input.draft.feuds,
-    show: {
-      moneyChange: input.draft.show.moneyChange,
-      fansChange: input.draft.show.fansChange,
-      finalMoney: finalMoney ?? "",
-      finalFans: finalFans ?? "",
-    },
-  };
+  const payload = buildShowResultsPayload(input);
 
   const { data, error } = await supabase.rpc("wc_close_mygm_show", {
     p_game_id: input.careerId,

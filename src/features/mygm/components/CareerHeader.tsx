@@ -289,12 +289,14 @@ export default function CareerHeader({ career, careerPath }: CareerHeaderProps) 
                 </dt>
 
                 <dd title={fullBudget}>
+                  <Link to={`${careerPath}/budget`} aria-label={`Open budget. Current balance: ${fullBudget}`}>
                   <span className="career-header__sr-only">{fullBudget}</span>
                   <span aria-hidden="true">
                     {isCompact
                       ? compactMoneyFormatter.format(BigInt(career.budget_total))
                       : fullBudget}
                   </span>
+                  </Link>
                 </dd>
               </div>
             )}
@@ -307,12 +309,14 @@ export default function CareerHeader({ career, careerPath }: CareerHeaderProps) 
                 </dt>
 
                 <dd title={fullFans}>
+                  <Link to={`${careerPath}/fans`} aria-label={`Open fans. Current audience: ${fullFans}`}>
                   <span className="career-header__sr-only">{fullFans}</span>
                   <span aria-hidden="true">
                     {isCompact
                       ? compactFansFormatter.format(BigInt(career.fans_total))
                       : fullFans}
                   </span>
+                  </Link>
                 </dd>
               </div>
             )}

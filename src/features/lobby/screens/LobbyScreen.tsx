@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -7,6 +8,8 @@ import {
   Globe2,
   LoaderCircle,
   LogOut,
+  Pause,
+  Play,
   Plus,
   Swords,
   Trophy,
@@ -17,6 +20,7 @@ import { useAuth } from "../../auth/hooks/useAuth";
 
 import brandLogo from "../../../assets/brand/logo-flat-gold.svg";
 import brandSymbol from "../../../assets/brand/symbol-satin-gold.svg";
+import arenaBackground from "../../../assets/backgrounds/news-arena.png";
 
 import "./LobbyScreen.scss";
 
@@ -25,6 +29,15 @@ export default function LobbyScreen() {
 
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [effectsPaused, setEffectsPaused] = useState(false);
+  const [pageActive, setPageActive] = useState(true);
+
+  useEffect(() => {
+    const update = () => setPageActive(!document.hidden);
+    update();
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, []);
 
   const username = user?.user_metadata?.username;
   const fullName = user?.user_metadata?.full_name;
@@ -52,7 +65,18 @@ export default function LobbyScreen() {
   }
 
   return (
-    <div className="lobby">
+    <div className="lobby" style={{ "--lobby-arena": `url("${arenaBackground}")` } as CSSProperties} data-effects-paused={effectsPaused || !pageActive}>
+      <div className="lobby__atmosphere" aria-hidden="true">
+        {Array.from({ length: 18 }, (_, index) => (
+          <span key={index} style={{
+            "--x": `${4 + (index * 17) % 92}%`,
+            "--y": `${8 + (index * 23) % 85}%`,
+            "--delay": `${index * -1.7}s`,
+            "--duration": `${18 + (index % 5) * 3}s`,
+          } as CSSProperties} />
+        ))}
+      </div>
+      <a className="lobby__skip" href="#lobby-modes-title">Skip to game modes</a>
       <header className="lobby__header">
         <div className="lobby__header-inner">
           <Link className="lobby__brand" to="/" aria-label="Wrestling Book home">
@@ -60,6 +84,9 @@ export default function LobbyScreen() {
           </Link>
 
           <div className="lobby__account">
+            <button className="lobby__icon-button lobby__effects" type="button" aria-label={effectsPaused ? "Resume background effects" : "Pause background effects"} aria-pressed={effectsPaused} onClick={() => setEffectsPaused(value => !value)}>
+              {effectsPaused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
+            </button>
             <span className="lobby__avatar" aria-hidden="true">
               {displayName.charAt(0).toUpperCase()}
             </span>
@@ -83,16 +110,16 @@ export default function LobbyScreen() {
 
       <main className="lobby__content">
         <section className="lobby__welcome" aria-labelledby="lobby-title">
-          <p className="lobby__eyebrow"><span aria-hidden="true" />Welcome back, {displayName}</p>
+          <p className="lobby__eyebrow">Welcome back, {displayName}</p>
 
           <h1 id="lobby-title">
-            Your next chapter.<br />
-            <span>Your rules.</span>
+            Big moments.<br />
+            <span>Start with you.</span>
           </h1>
 
           <p className="lobby__description">
-            A home for your roster, rivalries and biggest moments.
-            Choose your mode and get back to ringside.
+            Your roster. Your rivalries. Your legacy.
+            Choose your mode and take your place at ringside.
           </p>
         </section>
 
@@ -107,7 +134,7 @@ export default function LobbyScreen() {
           aria-labelledby="lobby-modes-title"
         >
           <header className="lobby__section-header">
-            <h2 id="lobby-modes-title">Choose your mode</h2>
+            <h2 id="lobby-modes-title" tabIndex={-1}>Choose your mode</h2>
             <span>WWE 2K26</span>
           </header>
 
@@ -126,10 +153,14 @@ export default function LobbyScreen() {
               </div>
 
               <div className="mode-card__art" aria-hidden="true">
+                <div className="mode-card__orbit" />
+                <div className="mode-card__ring"><i /><i /><i /></div>
                 <img src={brandSymbol} alt="" />
+                <span>Build your legacy</span>
               </div>
 
               <div className="mode-card__content">
+                <span className="mode-card__category">Career management</span>
                 <h3 id="mygm-mode-title">MyGM</h3>
 
                 <p>
@@ -157,7 +188,7 @@ export default function LobbyScreen() {
 
               <div className="mode-card__actions">
                 <Link className="mode-card__action" to="/mygm">
-                  Open MyGM
+                  Enter MyGM
                   <ArrowRight size={19} aria-hidden="true" />
                 </Link>
                 <Link className="mode-card__secondary" to="/mygm/new">
@@ -207,7 +238,7 @@ export default function LobbyScreen() {
               </ul>
 
               <p className="mode-card__upcoming-note">
-                A new way to tell your story. In the works.
+                The next chapter is in the works.
               </p>
             </article>
           </div>

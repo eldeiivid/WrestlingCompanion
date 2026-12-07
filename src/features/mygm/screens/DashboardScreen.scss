@@ -6,15 +6,16 @@
   --dashboard-ink: color-mix(in srgb, var(--dashboard-accent) 60%, #{t.$text});
 
   display: grid;
-  gap: 28px;
+  gap: 32px;
   min-width: 0;
-  max-width: 1200px;
+  max-width: 1280px;
   width: 100%;
+  font-size: 1rem;
 
   &__sections {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
+    gap: 36px;
     min-width: 0;
   }
 
@@ -44,7 +45,7 @@
     p {
       margin: 0;
       color: t.$text-muted;
-      font-size: 0.8125rem;
+      font-size: 1rem;
       line-height: 1.7;
     }
   }
@@ -78,7 +79,7 @@
       border: 1px solid t.$border;
       border-radius: 12px;
       color: t.$text;
-      font-size: 0.8125rem;
+      font-size: 1rem;
       font-weight: 600;
 
       &:hover {
@@ -101,7 +102,7 @@
     gap: 32px;
 
     &__sections {
-      gap: 40px;
+      gap: 48px;
     }
   }
 }
@@ -155,7 +156,7 @@
   border: 1px solid rgba(t.$text, .12);
   border-radius: 12px;
   color: t.$text;
-  font-size: .75rem;
+  font-size: 1rem;
   font-weight: 600;
   line-height: 1.5;
   text-decoration: none;

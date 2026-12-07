@@ -82,7 +82,7 @@ export default function CareerRulesOverview({
           <dl className="career-rules-overview__details">
             <div>
               <dt>Difficulty</dt>
-              <dd>{formatDifficulty(rules.difficulty)}</dd>
+              <dd>{rules.difficulty_name ?? formatDifficulty(rules.difficulty)}</dd>
             </div>
             <div>
               <dt>Season length</dt>

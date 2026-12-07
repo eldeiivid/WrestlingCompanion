@@ -3,311 +3,36 @@
 .mygm-career-card {
   --card-ink: color-mix(in srgb, var(--card-brand) 55%, #{t.$text});
   min-width: 0;
-
-  &__link {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    overflow: hidden;
-    background: t.$surface;
-    border: 1px solid rgba(t.$text, 0.08);
-    border-radius: t.$radius-lg;
-    color: t.$text;
-    text-decoration: none;
+  font-size: 1rem;
+  &__surface { display: flex; flex-direction: column; height: 100%; overflow: hidden; background: t.$surface; border: 1px solid rgba(t.$text,.1); border-radius: 24px; }
+  &__visual { position: relative; isolation: isolate; display: flex; align-items: center; height: 240px; flex-shrink: 0; overflow: hidden; padding: 24px;
+    background: radial-gradient(ellipse at 80% 30%,var(--card-tint),transparent 75%),linear-gradient(180deg,rgba(t.$background,.3),rgba(t.$background,.8)),var(--card-arena) center / cover,t.$background;
+    &::after { position: absolute; z-index: -1; inset: 0; content: ""; background: linear-gradient(90deg,rgba(t.$background,.55),rgba(t.$background,.1) 70%); pointer-events: none; }
+    &::before { position: absolute; z-index: 3; bottom: 0; left: 24px; right: 24px; height: 2px; content: ""; background: linear-gradient(90deg,var(--card-brand),transparent); }
   }
-
-  &__visual {
-    position: relative;
-    isolation: isolate;
-    display: flex;
-    align-items: flex-end;
-    height: 184px;
-    overflow: hidden;
-    padding: 24px;
-    background:
-      radial-gradient(ellipse at 80% 30%, var(--card-tint), transparent 75%),
-      linear-gradient(180deg, rgba(#101216, 0.3), rgba(#101216, 0.8)),
-      url("../../../../assets/backgrounds/news-arena.png") center / cover,
-      #171a22;
-
-    &::after {
-      position: absolute;
-      z-index: -1;
-      inset: 0;
-      background: linear-gradient(
-        90deg,
-        rgba(#101216, 0.5),
-        rgba(#101216, 0.12) 70%
-      );
-      content: "";
-      pointer-events: none;
-    }
+  &__background { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  &__brand { position: relative; z-index: 1; display: grid; align-content: center; justify-items: start; gap: 12px; width: 49%; min-width: 0; color: t.$text; > span { font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; } }
+  &__logo { width: 100%; max-width: 190px; height: 140px; object-fit: contain; object-position: left center; filter: drop-shadow(0 4px 10px rgba(0,0,0,.4)); }
+  &__portrait { position: absolute; z-index: 0; right: -8px; bottom: 0; width: 58%; height: calc(100% - 12px); pointer-events: none;
+    img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(-8px 4px 14px rgba(0,0,0,.3)); }
   }
-
-  &__background {
-    position: absolute;
-    z-index: -2;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  &__mode {
-    position: absolute;
-    z-index: 2;
-    top: 20px;
-    left: 24px;
-    padding: 5px 10px;
-    background: rgba(#101216, 0.8);
-    border: 1px solid rgba(t.$text, 0.12);
-    max-width: calc(100% - 48px);
-    overflow-wrap: anywhere;
-    border-radius: 8px;
-    color: t.$text;
-    font-size: 0.6875rem;
-    font-weight: 600;
-  }
-
-  &__brand {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    justify-items: start;
-    align-content: end;
-    gap: 10px;
-    width: 46%;
-    min-width: 0;
-    min-height: 70px;
-    margin-bottom: 8px;
-    color: t.$text;
-
-    > span {
-      font-size: 0.875rem;
-      font-weight: 600;
-      overflow-wrap: anywhere;
-    }
-  }
-
-  &__logo {
-    width: 100%;
-    max-width: 150px;
-    height: 76px;
-    object-fit: contain;
-    object-position: left center;
-    filter: drop-shadow(0 4px 10px rgba(#000, 0.3));
-  }
-
-  &__portrait {
-    position: absolute;
-    z-index: 0;
-    right: 4px;
-    bottom: 0;
-    width: 51%;
-    height: calc(100% - 12px);
-    pointer-events: none;
-
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      object-position: center bottom;
-      filter: drop-shadow(-8px 4px 14px rgba(#000, 0.25));
-    }
-  }
-
-  &__body {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    padding: 20px;
-
-    h3 {
-      margin: 0 0 10px;
-      font-size: 1.125rem;
-      font-weight: 650;
-      letter-spacing: -0.025em;
-      line-height: 1.35;
-      overflow-wrap: anywhere;
-    }
-  }
-
-  &__manager {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 4px 8px;
-    margin: 0 0 16px;
-    font-size: 0.75rem;
-    line-height: 1.6;
-
-    > span {
-      color: t.$text-muted;
-    }
-
-    > strong {
-      color: t.$text;
-      font-weight: 500;
-      overflow-wrap: anywhere;
-    }
-  }
-
-  &__period {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: auto;
-    padding-top: 12px;
-    color: t.$text-muted;
-    font-size: 0.8125rem;
-    font-variant-numeric: tabular-nums;
-
-    strong {
-      color: t.$text;
-      font-weight: 600;
-    }
-  }
-
-  &__week-limit {
-    color: t.$text-muted;
-  }
-
-  &__progress {
-    display: block;
-    width: 100%;
-    height: 5px;
-    overflow: hidden;
-    margin: 12px 0 0;
-    appearance: none;
-    background: t.$surface-raised;
-    border: 0;
-    border-radius: 999px;
-
-    &::-webkit-progress-bar {
-      background: t.$surface-raised;
-      border-radius: 999px;
-    }
-
-    &::-webkit-progress-value {
-      background: var(--card-brand);
-      border-radius: 999px;
-    }
-
-    &::-moz-progress-bar {
-      background: var(--card-brand);
-      border-radius: 999px;
-    }
-  }
-
-  &__footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin-top: 20px;
-    padding-top: 16px;
-    border-top: 1px solid rgba(t.$text, 0.07);
-    font-size: 0.875rem;
-    font-weight: 600;
-  }
-
-  &__arrow {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 40px;
-    height: 40px;
-    background: t.$surface-raised;
-    border-radius: 12px;
-    color: var(--card-ink);
-  }
+  &__body { display: flex; flex: 1; flex-direction: column; padding: 24px; h3 { margin: 0 0 16px; font-size: 1.5rem; font-weight: 650; letter-spacing: -.025em; line-height: 1.35; overflow-wrap: anywhere; } }
+  &__period { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: auto; color: t.$text-muted; font-size: 1rem; font-variant-numeric: tabular-nums; strong { color: t.$text; font-weight: 600; } }
+  &__footer { display: grid; gap: 10px; margin-top: 24px; }
+  &__overview, &__continue { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 48px; padding: 10px 12px; border: 1px solid rgba(t.$text,.14); border-radius: 12px; background: transparent; color: t.$brand-muted; font-size: 1rem; font-weight: 600; text-decoration: none; text-align: center; line-height: 1.5; svg { flex-shrink: 0; } }
+  &__continue { justify-content: space-between; background: var(--card-tint); border-color: color-mix(in srgb,var(--card-brand) 35%,transparent); color: t.$text; }
+  &__overview:focus-visible, &__continue:focus-visible { outline: 2px solid t.$brand-hover; outline-offset: 3px; }
 }
-
 @media (hover: hover) {
-  .mygm-career-card__link:hover {
-    border-color: color-mix(in srgb, var(--card-brand) 45%, transparent);
-
-    .mygm-career-card__arrow {
-      background: var(--card-tint);
-      color: var(--card-ink);
-    }
-  }
+  .mygm-career-card__surface:hover { border-color: color-mix(in srgb,var(--card-brand) 50%,transparent); }
+  .mygm-career-card__overview:hover { background: t.$surface-raised; color: t.$text; }
+  .mygm-career-card__continue:hover { background: color-mix(in srgb,var(--card-brand) 26%,#{t.$surface}); }
 }
-
 @media (prefers-reduced-motion: no-preference) {
-  .mygm-career-card {
-    &__link {
-      transition:
-        border-color 180ms ease,
-        transform 180ms ease;
-    }
-
-    &__arrow {
-      transition:
-        background-color 180ms ease,
-        color 180ms ease;
-    }
-  }
-
-  @media (hover: hover) {
-    .mygm-career-card__link:hover {
-      transform: translateY(-3px);
-    }
-  }
+  .mygm-career-card { animation: mygm-card-enter 300ms ease-out var(--card-enter-delay,0ms) both; }
+  .mygm-career-card__surface, .mygm-career-card__overview, .mygm-career-card__continue { transition: border-color 180ms ease,background-color 180ms ease,transform 120ms ease; }
+  .mygm-career-card__continue svg { transition: transform 180ms ease; }
+  .mygm-career-card__overview:active, .mygm-career-card__continue:active { transform: scale(.985); }
+  @media (hover: hover) { .mygm-career-card__continue:hover svg { transform: translateX(3px); } }
 }
-
-@keyframes mygm-card-enter {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-// Keyboard navigation receives the same visual emphasis.
-.mygm-career-card__link:focus-visible {
-  outline: 2px solid var(--card-ink);
-  outline-offset: 4px;
-  .mygm-career-card__arrow {
-    background: var(--card-tint);
-    color: var(--card-ink);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .mygm-career-card {
-    animation: mygm-card-enter 300ms ease-out both;
-    animation-delay: var(--card-enter-delay, 0ms);
-
-    &__portrait img {
-      transform-origin: center bottom;
-      transition: transform 260ms ease-out;
-    }
-
-    &__arrow svg {
-      transition: transform 180ms ease;
-    }
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .mygm-career-card__link:hover {
-      .mygm-career-card__portrait img {
-        transform: scale(1.035);
-      }
-
-      .mygm-career-card__arrow svg {
-        transform: translate(2px, -2px);
-      }
-    }
-  }
-
-  .mygm-career-card__link:active {
-    transform: scale(0.985);
-  }
-}
+@keyframes mygm-card-enter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }

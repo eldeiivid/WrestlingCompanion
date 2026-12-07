@@ -1,9 +1,11 @@
-import type { ReactNode } from "react";
-import { CalendarDays, Trophy, UsersRound } from "lucide-react";
+import { useEffect, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { CalendarDays, Pause, Play, Trophy, UsersRound } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import brandLogo from "../../../assets/brand/logo-satin-gold.svg";
 import brandSymbol from "../../../assets/brand/symbol-satin-gold.svg";
+import arenaBackground from "../../../assets/backgrounds/news-arena.png";
 
 import "./AuthLayout.scss";
 
@@ -13,8 +15,27 @@ interface AuthLayoutProps {
 }
 
 export default function AuthLayout({ children, mode }: AuthLayoutProps) {
+  const [effectsPaused, setEffectsPaused] = useState(false);
+  const [pageActive, setPageActive] = useState(true);
+  useEffect(() => {
+    const update = () => setPageActive(!document.hidden);
+    update();
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, []);
   return (
-    <div className="auth-layout">
+    <div className={`auth-layout auth-layout--${mode}`} data-effects-paused={effectsPaused || !pageActive} style={{ "--auth-arena": `url("${arenaBackground}")` } as CSSProperties}>
+      <div className="auth-layout__atmosphere" aria-hidden="true">
+        <span className="auth-layout__glow" />
+        <div className="auth-layout__particles">
+          {Array.from({ length: 18 }, (_, index) => <span key={index} style={{
+            "--x": `${8 + (index * 19) % 84}%`,
+            "--y": `${12 + (index * 23) % 76}%`,
+            "--delay": `${index * -1.7}s`,
+            "--duration": `${16 + (index % 5) * 3}s`,
+          } as CSSProperties} />)}
+        </div>
+      </div>
       <header className="auth-layout__header">
         <Link
           className="auth-layout__brand"
@@ -27,24 +48,29 @@ export default function AuthLayout({ children, mode }: AuthLayoutProps) {
         <span className="auth-layout__header-caption">
           Your wrestling story, organized.
         </span>
+        <button className="auth-layout__motion" type="button" aria-label={effectsPaused ? "Resume background effects" : "Pause background effects"} aria-pressed={effectsPaused} onClick={() => setEffectsPaused(value => !value)}>
+          {effectsPaused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
+          <span>Effects</span>
+        </button>
       </header>
 
       <main className="auth-layout__main">
         <aside className="auth-layout__story" aria-label="About Wrestling Book">
           <div className="auth-layout__story-copy">
-            <p className="auth-layout__eyebrow"><span aria-hidden="true" /> Your career. Center stage.</p>
+            <p className="auth-layout__eyebrow">{mode === "register" ? "Your story starts here." : "Your career. Center stage."}</p>
 
             <h2>
-              Every rivalry.
+              Build the card.
               <br />{" "}
-              Every reign.
+              Create the rivalry.
               <br />{" "}
-              <span>Your story.</span>
+              Own the story.
             </h2>
 
             <p className="auth-layout__description">
-              From your first draft to your biggest main event. Keep your
-              wrestling world together in Wrestling Book.
+              {mode === "register"
+                ? "Bring your roster, rivalries and championship stories together. Create your account and start building your wrestling world."
+                : "From your first draft to your biggest main event. Keep your wrestling world together in Wrestling Book."}
             </p>
           </div>
 

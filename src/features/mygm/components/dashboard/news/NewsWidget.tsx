@@ -21,7 +21,7 @@ export default function NewsWidget({ careerId }: NewsWidgetProps) {
   return (
     <section className="news-widget" aria-labelledby={headingId}>
       <header className="news-widget__header">
-        <h2 id={headingId}>Career news</h2>
+        <div className="news-widget__heading"><h2 id={headingId}>Career news</h2><p>The stories shaping your career.</p></div>
 
         <Link className="dashboard-section-link" to={`${careerPath}/news`}>
           View all news

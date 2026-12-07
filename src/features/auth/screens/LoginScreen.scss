@@ -46,7 +46,7 @@
   &__eyebrow {
     margin: 0 0 20px;
     color: t.$text-muted;
-    font-size: 0.75rem;
+    font-size: 1rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
   }
@@ -125,7 +125,7 @@
     gap: 16px;
     margin: 24px 0;
     color: t.$text-muted;
-    font-size: 0.8rem;
+    font-size: 1rem;
 
     &::before,
     &::after {
@@ -142,7 +142,7 @@
     label {
       display: block;
       margin-bottom: 8px;
-      font-size: 0.875rem;
+      font-size: 1rem;
       font-weight: 500;
     }
   }
@@ -201,7 +201,7 @@
   &__error {
     margin: 16px 0 0;
     color: #ffb4ab;
-    font-size: 0.875rem;
+    font-size: 1rem;
   }
 
   @media (max-width: 767px) {
@@ -231,7 +231,7 @@
     margin: 24px 0 0;
     text-align: center;
     color: t.$text-muted;
-    font-size: 0.875rem;
+    font-size: 1rem;
 
     a {
       color: t.$text;

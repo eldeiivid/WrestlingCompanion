@@ -5,6 +5,8 @@ body:has(.mygm-careers) {
 }
 
 .mygm-careers {
+  font-size: 1rem;
+  overflow: clip;
   min-height: 100vh;
   min-height: 100dvh;
   background:
@@ -20,7 +22,7 @@ body:has(.mygm-careers) {
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    max-width: 1200px;
+    max-width: 1280px;
     margin: 0 auto;
   }
   &__brand {
@@ -31,7 +33,7 @@ body:has(.mygm-careers) {
     border-radius: 8px;
 
     img {
-      width: 180px;
+      width: 150px;
       height: auto;
     }
   }
@@ -46,33 +48,39 @@ body:has(.mygm-careers) {
     border: 1px solid rgba(t.$text, 0.1);
     border-radius: 12px;
     color: t.$text-muted;
-    font-size: 0.8125rem;
+    font-size: 1rem;
     text-decoration: none;
   }
   &__content {
-    max-width: 1200px;
+    max-width: 1280px;
     margin: 0 auto;
     padding: 32px 20px 40px;
   }
   &__header {
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 24px;
-    margin-bottom: 32px;
+    margin-bottom: 36px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid rgba(t.$text, .08);
+
+    &::before { content: ""; position: absolute; z-index: -1; inset: -32px -20px 0; background: radial-gradient(ellipse at 85% 20%, rgba(t.$brand, .07), transparent 60%); pointer-events: none; }
 
     > div {
       min-width: 0;
     }
     h1 {
       margin: 14px 0;
-      font-size: clamp(2rem, 4vw, 3.25rem);
-      font-weight: 750;
+      font-size: clamp(2.4rem, 6vw, 4.5rem);
+      font-weight: 800;
       letter-spacing: -0.05em;
       line-height: 1.08;
     }
     h1 span {
-      color: t.$brand;
+      color: t.$brand-hover;
     }
     > a {
       width: 100%;
@@ -80,9 +88,12 @@ body:has(.mygm-careers) {
   }
 
   &__eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     margin: 0;
-    color: t.$text-muted;
-    font-size: 0.75rem;
+    color: t.$brand-muted;
+    font-size: 1rem;
     font-weight: 500;
     letter-spacing: 0.04em;
   }
@@ -90,7 +101,7 @@ body:has(.mygm-careers) {
     max-width: 48ch;
     margin: 0;
     color: t.$text-muted;
-    font-size: 0.9375rem;
+    font-size: 1rem;
     line-height: 1.7;
   }
   &__section-header {
@@ -115,20 +126,19 @@ body:has(.mygm-careers) {
     border-radius: 8px;
     background: t.$surface;
     color: t.$text-muted;
-    font-size: 0.6875rem;
+    font-size: 1rem;
     font-variant-numeric: tabular-nums;
   }
   &__tools {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-items: center;
     gap: 12px;
-    margin-bottom: 20px;
+    margin-bottom: 28px;
   }
   &__search {
     display: flex;
     position: relative;
-    flex: 1 1 260px;
     align-items: center;
     min-width: 0;
 
@@ -142,7 +152,7 @@ body:has(.mygm-careers) {
       box-sizing: border-box;
       width: 100%;
       min-width: 0;
-      min-height: 48px;
+      min-height: 54px;
       padding: 12px 48px 12px 42px;
       background: t.$surface;
       border: 1px solid rgba(t.$text, 0.12);
@@ -153,7 +163,7 @@ body:has(.mygm-careers) {
     }
     input::placeholder {
       color: t.$text-muted;
-      font-size: 0.8125rem;
+      font-size: 1rem;
     }
     input::-webkit-search-cancel-button {
       display: none;
@@ -179,10 +189,11 @@ body:has(.mygm-careers) {
     gap: 10px;
     min-width: 0;
     color: t.$text-muted;
-    font-size: 0.75rem;
+    font-size: 1rem;
 
     select {
-      min-height: 48px;
+      flex: 1;
+      min-height: 54px;
       min-width: 0;
       padding: 10px 32px 10px 12px;
       background: t.$surface;
@@ -190,7 +201,7 @@ body:has(.mygm-careers) {
       border-radius: 12px;
       color: t.$text;
       font: inherit;
-      font-size: 0.8125rem;
+      font-size: 1rem;
       color-scheme: dark;
     }
   }
@@ -198,14 +209,14 @@ body:has(.mygm-careers) {
   &__results {
     margin: 0 0 16px;
     color: t.$text-muted;
-    font-size: 0.8125rem;
+    font-size: 1rem;
     line-height: 1.6;
   }
   &__list {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-items: stretch;
-    gap: 20px;
+    gap: 24px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -223,7 +234,7 @@ body:has(.mygm-careers) {
     border: 1px solid transparent;
     border-radius: 12px;
     font: inherit;
-    font-size: 0.8125rem;
+    font-size: 1rem;
     font-weight: 650;
     line-height: 1.5;
     text-align: center;
@@ -246,7 +257,7 @@ body:has(.mygm-careers) {
   &__status {
     margin: 0 0 16px;
     color: t.$text-muted;
-    font-size: 0.8125rem;
+    font-size: 1rem;
   }
   &__empty {
     display: flex;
@@ -272,7 +283,7 @@ body:has(.mygm-careers) {
       max-width: 44ch;
       margin: 0 0 24px;
       color: t.$text-muted;
-      font-size: 0.875rem;
+      font-size: 1rem;
       line-height: 1.75;
       overflow-wrap: anywhere;
     }
@@ -299,7 +310,7 @@ body:has(.mygm-careers) {
     border-radius: 24px;
 
     > div {
-      height: 184px;
+      height: 240px;
       margin-bottom: 24px;
       background: t.$surface-raised;
     }
@@ -326,6 +337,22 @@ body:has(.mygm-careers) {
   }
 }
 
+.mygm-careers {
+  &__skip { position: absolute; z-index: 5; top: 12px; left: 20px; padding: 14px; border-radius: 8px; background: t.$brand; color: t.$brand-ink; transform: translateY(-180%); &:focus { transform: none; } }
+  &__hero-art { display: none; }
+  &__search-hint { margin: 0; color: t.$text-muted; font-size: 1rem; line-height: 1.6; }
+  &__new-tile {
+    min-width: 0;
+    > a { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; min-height: 280px; padding: 32px 24px; border: 1px dashed rgba(t.$brand, .3); border-radius: 24px; background: radial-gradient(ellipse at 50% 30%, rgba(t.$brand, .05), transparent 70%); text-align: center; text-decoration: none; }
+    h3 { margin: 24px 0 12px; font-size: 1.5rem; letter-spacing: -.03em; }
+    p { max-width: 28ch; margin: 0; color: t.$text-muted; font-size: 1rem; line-height: 1.7; }
+  }
+  &__new-icon { display: grid; place-items: center; width: 60px; height: 60px; border: 1px solid rgba(t.$brand, .22); border-radius: 50%; background: rgba(t.$brand, .08); color: t.$brand-hover; }
+  &__new-action { display: inline-flex; align-items: center; gap: 12px; margin-top: 28px; min-height: 44px; color: t.$brand-hover; font-size: 1rem; font-weight: 600; }
+  #career-library-title { scroll-margin-top: 24px; }
+  [tabindex="-1"]:focus-visible { outline: 2px solid t.$brand-hover; outline-offset: 4px; }
+}
+
 @media (min-width: t.$screen-sm-min) {
   .mygm-careers {
     &__topbar {
@@ -343,28 +370,30 @@ body:has(.mygm-careers) {
     &__empty {
       padding: 48px 32px;
     }
-    &__list {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
   }
+}
+
+@media (min-width: 768px) {
+  .mygm-careers__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mygm-careers__tools { grid-template-columns: minmax(0, 1fr) auto; gap: 12px 24px; }
+  .mygm-careers__search-hint { grid-column: 1 / -1; }
 }
 
 @media (min-width: t.$screen-lg-min) {
   .mygm-careers__header {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
+    padding-block: 16px 40px;
     gap: 32px;
   }
-  .mygm-careers__header h1 br {
-    display: none;
-  }
+  .mygm-careers__header h1 { font-size: clamp(2.5rem, 4vw, 3.5rem); }
+  .mygm-careers__header h1 br { display: none; }
 }
 
 @media (min-width: t.$screen-xl-min) {
   .mygm-careers__list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  .mygm-careers__header > div:first-child { max-width: 70%; }
+  .mygm-careers__hero-art { display: grid; justify-items: center; gap: 20px; position: absolute; right: 24px; top: 16px; width: 200px; padding: 20px 0; border-block: 1px solid rgba(t.$brand, .15); color: t.$brand-muted; img { width: 140px; height: 120px; object-fit: contain; opacity: .65; } span { font-size: 1rem; text-align: center; line-height: 1.6; } }
 }
 
 @media (hover: hover) {
@@ -376,12 +405,14 @@ body:has(.mygm-careers) {
     }
     &__button--primary:hover {
       background: t.$brand-hover;
+      box-shadow: 0 8px 24px rgba(t.$brand, .14);
     }
     &__button--secondary:hover,
     &__search input:hover,
     &__sort select:hover {
       border-color: t.$border-hover;
     }
+    &__new-tile > a:hover { border-color: t.$brand; background-color: rgba(t.$brand, .04); }
   }
 }
 
@@ -397,6 +428,7 @@ body:has(.mygm-careers) {
         border-color 160ms ease,
         transform 120ms ease;
     }
+    &__new-tile > a { transition: border-color 180ms ease, background-color 180ms ease; }
     &__search input,
     &__sort select {
       transition: border-color 160ms ease;

@@ -27,3 +27,7 @@ dist/
 *.njsproj
 *.sln
 *.sw?
+
+# Supabase read-only exports (local only)
+supabase/exports/*
+!supabase/exports/.gitkeep

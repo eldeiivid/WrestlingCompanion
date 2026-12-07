@@ -1,75 +1,47 @@
-# React + TypeScript + Vite
+# Wrestling Book
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+PWA companion para organizar y enriquecer partidas de **WWE 2K26** en **MyGM** y **My Universe**. El jugador registra manualmente los datos; la aplicación conecta shows, roster, contratos, campeonatos, rivalidades, récords y recursos. No tiene integración ni sincronización con el videojuego.
 
-Currently, two official plugins are available:
+La carpeta y el repositorio conservan el nombre Wrestling Companion. El nombre visible del producto es Wrestling Book.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Web publicada: <https://wrestlingbook.vercel.app/>. El checkout local puede incluir cambios aún no publicados.
 
-## React Compiler
+## Documentación
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- [CLAUDE.md](CLAUDE.md): contexto de producto y punto de entrada para colaboradores/IA.
+- [Índice de documentación](docs/README.md): arquitectura, flujos, reglas, BD, UX/UI y operación.
+- [Estado y verificaciones](docs/10-estado-pendientes.md): implementación local, comprobaciones y límites de conocimiento remoto.
+- [Referencia de integraciones](docs/09-referencia-integraciones.md): RPC y tablas consultadas por el cliente.
 
-## Expanding the ESLint configuration
+MyGM es el modo más desarrollado; Universe aparece como próximo. Presupuesto y Fans ya tienen implementación local. La presencia de código o SQL no certifica su despliegue ni validación en producción.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Stack
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+React, TypeScript, Vite, React Router, SCSS, Lucide, Supabase y `vite-plugin-pwa`. Consultar `package.json`/lockfile para versiones.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## Desarrollo local
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```powershell
+npm ci
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Configurar `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en el entorno local. No incluir credenciales privadas ni service role en variables del frontend. Ver [guía de desarrollo](docs/08-desarrollo-verificacion.md) antes de preparar una BD o ejecutar integración SQL.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```powershell
+npm run build
+npm run lint
+node --test tests/wrestlerReignsValidation.test.mjs tests/resources.test.mjs tests/showIncome.test.mjs
 ```
+
+No hay un script genérico `npm test`. Las suites PostgreSQL aisladas tienen dependencias y condiciones propias en [MYGM_RESOURCES.md](supabase/sql/MYGM_RESOURCES.md).
+
+## Mantener el contexto
+
+Actualizar la documentación del área cuando cambien contratos, reglas o decisiones. El inventario del cliente se regenera sin llamadas de red:
+
+```powershell
+node docs/generate-reference.mjs
+```
+
+Antes de modificar código o instalar SQL, revisar el trabajo pendiente en Git y distinguir el estado local del remoto. Los scripts de `supabase/sql/` amplían una BD existente; no constituyen por sí solos una instalación completa de todo el backend.

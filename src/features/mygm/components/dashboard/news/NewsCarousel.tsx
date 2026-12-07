@@ -1,6 +1,6 @@
 import { useMyGmCareerPath } from "../../../hooks/useMyGmCareerPath";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -19,6 +19,7 @@ import type {
 } from "../../../types/news/news.types";
 
 import { getNewsPresentation } from "./newsPresentation";
+import arenaBackground from "../../../../../assets/backgrounds/news-arena.png";
 
 import "./NewsCarousel.scss";
 
@@ -368,6 +369,7 @@ function NewsCarouselFeed({ items, autoplayRequested, onAutoplayChange }: NewsCa
     <section
       ref={carouselRef}
       className="news-carousel"
+      style={{ "--news-arena": `url("${arenaBackground}")` } as CSSProperties}
       data-rotating={rotating}
       aria-label="Career news carousel"
       aria-roledescription="carousel"
@@ -411,6 +413,7 @@ function NewsCarouselFeed({ items, autoplayRequested, onAutoplayChange }: NewsCa
               <article
                 className={[
                   "news-carousel__card",
+                  isRivalry ? "news-carousel__card--rivalry" : "news-carousel__card--championship",
                   isTeamNews ? "news-carousel__card--team" : "",
                 ]
                   .filter(Boolean)
@@ -421,7 +424,7 @@ function NewsCarouselFeed({ items, autoplayRequested, onAutoplayChange }: NewsCa
                 <div className="news-carousel__content">
                   <div className="news-carousel__meta">
                     <span className="news-carousel__category">
-                      <CategoryIcon size={14} aria-hidden="true" />
+                      <CategoryIcon size={18} aria-hidden="true" />
                       {news.category}
                     </span>
 
@@ -477,7 +480,7 @@ function NewsCarouselFeed({ items, autoplayRequested, onAutoplayChange }: NewsCa
           >
             <button type="button" className="news-carousel__playback" data-news-playback aria-label={autoplayEnabled ? "Pause automatic news" : "Play automatic news"} aria-controls={trackId} onClick={() => onAutoplayChange(!autoplayEnabled)}>
               {autoplayEnabled ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
-              <span>{autoplayEnabled ? "Auto" : "Paused"}</span>
+              <span>{autoplayEnabled ? "Auto play" : "Paused"}</span>
             </button>
             <button
               type="button"

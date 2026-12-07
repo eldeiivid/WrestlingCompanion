@@ -1,26 +1,31 @@
 import { useState } from "react";
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Gamepad2 } from "lucide-react";
+import { ArrowRight, Gamepad2 } from "lucide-react";
 
 import type { MyGmCareerSummary } from "../../types/mygm.types";
+import { myGmCareerPath } from "../../routes/mygmPaths";
+import arenaBackground from "../../../../assets/backgrounds/news-arena.png";
 
 import "./MyGmCareerCard.scss";
 
 interface MyGmCareerCardProps {
   career: MyGmCareerSummary;
   index?: number;
+  onOverview: (career: MyGmCareerSummary) => void;
 }
 
 type CareerCardTheme = CSSProperties & {
   "--card-brand": string;
   "--card-tint": string;
   "--card-enter-delay": string;
+  "--card-arena": string;
 };
 
 export default function MyGmCareerCard({
   career,
   index = 0,
+  onOverview,
 }: MyGmCareerCardProps) {
   const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
 
@@ -43,6 +48,7 @@ export default function MyGmCareerCard({
     "--card-brand": brandColor,
     "--card-tint": `${brandColor}24`,
     "--card-enter-delay": `${Math.min(index, 5) * 45}ms`,
+    "--card-arena": `url("${arenaBackground}")`,
   };
 
   const showLogo =
@@ -58,11 +64,7 @@ export default function MyGmCareerCard({
 
   return (
     <li className="mygm-career-card" style={theme}>
-      <Link
-        className="mygm-career-card__link"
-        to={myGmCareerPath(career.slug)}
-        aria-label={`Continue ${career.name}, season ${season}, week ${week}`}
-      >
+      <article className="mygm-career-card__surface">
         <div className="mygm-career-card__visual">
           {showBackground && career.brand_background_url && (
             <img
@@ -76,8 +78,6 @@ export default function MyGmCareerCard({
               }
             />
           )}
-
-          <span className="mygm-career-card__mode">{career.brand_name || "MyGM"}</span>
 
           <div className="mygm-career-card__brand">
             {showLogo && career.brand_logo_url ? (
@@ -111,40 +111,20 @@ export default function MyGmCareerCard({
         <div className="mygm-career-card__body">
           <h3>{career.name}</h3>
 
-          {career.manager_name && (
-            <p className="mygm-career-card__manager">
-              <span>General Manager</span>
-              <strong>{career.manager_name}</strong>
-            </p>
-          )}
-
           <div className="mygm-career-card__period">
             <span>Season {season}</span>
 
             <span>
               <strong>Week {week}</strong>
-              <span className="mygm-career-card__week-limit"> / 50</span>
             </span>
           </div>
-
-          <progress
-            className="mygm-career-card__progress"
-            value={week - 1}
-            max={50}
-            aria-label={`Completed weeks in season ${season}`}
-            aria-valuetext={`${week - 1} of 50 weeks completed`}
-          />
 
           <div className="mygm-career-card__footer">
-            <span>Continue career</span>
-
-            <span className="mygm-career-card__arrow" aria-hidden="true">
-              <ArrowUpRight size={20} />
-            </span>
+            <button type="button" className="mygm-career-card__overview" aria-label={`Career overview for ${career.name}`} aria-haspopup="dialog" onClick={() => onOverview(career)}>Career overview</button>
+            <Link className="mygm-career-card__continue" to={myGmCareerPath(career.slug)} aria-label={`Continue ${career.name}, season ${season}, week ${week}`}>Continue career <ArrowRight size={20} aria-hidden="true" /></Link>
           </div>
         </div>
-      </Link>
+      </article>
     </li>
   );
 }
-import { myGmCareerPath } from "../../routes/mygmPaths";

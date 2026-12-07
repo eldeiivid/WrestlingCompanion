@@ -327,7 +327,6 @@ export default function RivalryDetailModal({
           </span>
 
           <div>
-            <p>Career stories</p>
             <h2 id={headingId}>Rivalry details</h2>
           </div>
         </div>
@@ -394,13 +393,14 @@ export default function RivalryDetailModal({
                 </span>
               </div>
 
-              <h3>{getRivalryName(data.rivalry)}</h3>
-
               <RivalryParticipants members={data.rivalry.members} />
 
-            <div className="rivalry-modal__level">
-              <RivalryLevel level={data.rivalry.level} />
-            </div>
+              <div className="rivalry-modal__hero-copy">
+                <h3>{getRivalryName(data.rivalry)}</h3>
+                <div className="rivalry-modal__level">
+                  <RivalryLevel level={data.rivalry.level} />
+                </div>
+              </div>
             </section>
 
             <section

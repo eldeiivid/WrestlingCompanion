@@ -57,7 +57,8 @@ export type BookingPromoResultsDraft = Partial<
 >;
 
 export interface BookingShowResultDraft {
-  moneyChange: string;
+  moneyIncome: string;
+  incomeNeedsReentry?: boolean;
   fansChange: string;
 }
 
@@ -132,6 +133,9 @@ export interface CloseBookingShowInput {
   careerId: string;
   eventId: string;
   currentMoney: string;
+  cardCost: string;
+  financesEnabled: boolean;
+  fansEnabled: boolean;
   currentFans: string;
   draft: BookingResultsDraft;
 }

@@ -1,84 +1,56 @@
 @use "../../../../../styles/tokens" as t;
 
 .rivalry-modal {
-  --modal-accent: var(--career-accent, #{t.$text-muted});
-  --modal-ink: color-mix(in srgb, var(--modal-accent) 60%, #{t.$text});
-
+  --modal-accent: var(--career-accent, #{t.$brand});
+  --modal-ink: color-mix(in srgb, var(--modal-accent) 40%, #{t.$text});
   position: fixed;
   box-sizing: border-box;
   inset: auto 0 0;
   width: 100%;
   max-width: none;
-  height: auto;
-  max-height: 92dvh;
+  max-height: 94dvh;
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background: t.$background;
-  border: 1px solid rgba(t.$text, 0.1);
+  border: 1px solid rgba(t.$text, .12);
   border-bottom: 0;
-  border-radius: 28px 28px 0 0;
+  border-radius: 24px 24px 0 0;
+  background: t.$background;
   color: t.$text;
-  box-shadow: 0 24px 80px rgba(#000, 0.4);
+  font-size: 1rem;
+  box-shadow: 0 24px 80px rgba(#000, .5);
 
   &[open] {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
   }
-
   &::backdrop {
-    background: rgba(#080a10, 0.72);
-    backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
+    background: rgba(#080a10, .78);
+    backdrop-filter: blur(8px);
   }
-
   &__header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    min-width: 0;
     padding: 16px 20px;
+    border-bottom: 1px solid rgba(t.$text, .1);
     background: t.$surface;
-    border-bottom: 1px solid rgba(t.$text, 0.06);
   }
-
   &__header-copy {
     display: flex;
     align-items: center;
     gap: 12px;
     min-width: 0;
-
-    > div {
-      min-width: 0;
-    }
-
-    p {
-      margin: 0 0 4px;
-      color: t.$text-muted;
-      font-size: 0.625rem;
-    }
-
     h2 {
       margin: 0;
-      font-size: 1rem;
-      font-weight: 600;
-      letter-spacing: -0.02em;
+      font-size: 1.25rem;
+      font-weight: 650;
+      letter-spacing: -.025em;
       line-height: 1.4;
     }
   }
-
-  &__header-icon {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 40px;
-    height: 40px;
-    background: color-mix(in srgb, var(--modal-accent) 12%, transparent);
-    border-radius: 13px;
-    color: var(--modal-ink);
-  }
-
+  &__header-icon { display: flex; flex-shrink: 0; color: var(--modal-ink); }
   &__close {
     display: grid;
     place-items: center;
@@ -86,417 +58,244 @@
     width: 44px;
     height: 44px;
     padding: 0;
-    background: t.$surface-raised;
-    border: 0;
-    border-radius: 14px;
-    color: t.$text-muted;
-
-    &:hover {
-      color: t.$text;
-    }
+    border: 1px solid rgba(t.$text, .12);
+    border-radius: 50%;
+    background: rgba(t.$text, .035);
+    color: t.$text;
   }
-
   &__content {
-    display: grid;
-    align-content: start;
-    gap: 20px;
     min-width: 0;
     min-height: 0;
     overflow-y: auto;
-    padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px));
     overscroll-behavior-y: contain;
     scrollbar-width: thin;
-    scrollbar-gutter: stable;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
   }
-
   &__hero {
+    position: relative;
+    isolation: isolate;
     min-width: 0;
-    padding: 20px 16px;
-    background-color: #101319;
-    background-image:
-      linear-gradient(
-        180deg,
-        rgba(#101319, 0.1),
-        rgba(#101319, 0.4) 45%,
-        #101319
-      ),
-      url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/rivalry-bg-3.webp");
-    background-size: cover;
-    background-position: center top;
-    border: 1px solid rgba(t.$text, 0.08);
-    border-radius: 22px;
-
-    > h3 {
-      margin: 16px 0 24px;
-      color: t.$text;
-      font-size: clamp(1.125rem, 3vw, 1.5rem);
-      font-weight: 650;
-      letter-spacing: -0.025em;
-      line-height: 1.4;
+    overflow: hidden;
+    padding: 24px 20px 28px;
+    background:
+      linear-gradient(180deg, rgba(t.$background,.25), rgba(t.$background,.2) 40%, t.$background 90%),
+      url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/rivalry-bg-3.webp") center top / cover,
+      t.$background;
+  }
+  &__badges {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+    color: t.$text-muted;
+    font-size: 1rem;
+    line-height: 1.5;
+    .is-active { color: var(--modal-ink); }
+  }
+  &__hero-copy {
+    position: relative;
+    z-index: 2;
+    margin-top: 24px;
+    h3 {
+      margin: 0;
+      font-size: clamp(1.75rem, 4vw, 2.25rem);
+      font-weight: 750;
+      line-height: 1.2;
+      letter-spacing: -.035em;
+      text-wrap: balance;
       overflow-wrap: anywhere;
     }
   }
-
-  &__badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-
-    > span {
-      padding: 5px 9px;
-      background: rgba(t.$background, 0.78);
-      border: 1px solid rgba(t.$text, 0.1);
-      border-radius: 8px;
-      color: t.$text-muted;
-      font-size: 0.625rem;
-      font-weight: 500;
-
-      &.is-active {
-        background: color-mix(
-          in srgb,
-          var(--modal-accent) 15%,
-          #{t.$background}
-        );
-        border-color: color-mix(in srgb, var(--modal-accent) 30%, transparent);
-        color: var(--modal-ink);
-      }
-    }
-  }
-
-  &__level {
-    min-width: 0;
-    margin-top: 20px;
-    padding-top: 16px;
-    border-top: 1px solid rgba(t.$text, 0.08);
-  }
-
+  &__level { margin-top: 24px; }
+  &__overview, &__history { min-width: 0; margin: 0 20px; }
   &__overview {
-    min-width: 0;
-    padding: 20px;
-    background: t.$surface;
-    border: 1px solid rgba(t.$text, 0.06);
-    border-radius: 20px;
-
-    > h3 {
-      margin: 0 0 20px;
-      font-size: 0.9375rem;
-      font-weight: 600;
-      letter-spacing: -0.015em;
-    }
+    padding: 28px 0;
+    border-top: 1px solid rgba(t.$text,.1);
+    border-bottom: 1px solid rgba(t.$text,.1);
+    > h3 { margin: 0 0 24px; font-size: 1.375rem; letter-spacing: -.025em; }
   }
-
   &__facts {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 22px 16px;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 24px;
     margin: 0;
-
-    > div {
-      min-width: 0;
-      padding: 12px;
-      background: rgba(t.$background, 0.5);
-      border: 1px solid rgba(t.$text, 0.06);
-      border-radius: 12px;
-    }
-
-    dt {
-      margin-bottom: 6px;
-      color: t.$text-muted;
-      font-size: 0.6875rem;
-    }
-
-    dd {
-      margin: 0;
-      color: t.$text;
-      font-size: 0.8125rem;
-      font-weight: 600;
-      line-height: 1.6;
-      overflow-wrap: anywhere;
-    }
+    > div { min-width: 0; }
+    dt { margin-bottom: 8px; color: t.$text-muted; font-size: 1rem; line-height: 1.5; }
+    dd { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
   }
-
   &__facts > &__winner {
-    background: color-mix(in srgb, var(--modal-accent) 7%, #{t.$background});
-    border-color: color-mix(in srgb, var(--modal-accent) 22%, transparent);
+    grid-column: 1 / -1;
+    padding-left: 16px;
+    border-left: 3px solid var(--modal-ink);
     dd { color: var(--modal-ink); }
   }
-
-  &__history {
-    min-width: 0;
-    padding: 20px;
-    background: t.$surface;
-    border: 1px solid rgba(t.$text, 0.06);
-    border-radius: 20px;
-  }
-
+  &__history { padding-top: 28px; }
   &__state {
     display: grid;
+    place-content: center;
     justify-items: center;
-    align-content: center;
-    gap: 18px;
-    min-height: 240px;
+    gap: 20px;
+    min-height: 260px;
     padding: 24px;
     color: t.$text-muted;
     text-align: center;
-
-    p {
-      margin: 0;
-      font-size: 0.875rem;
-      line-height: 1.7;
-      overflow-wrap: anywhere;
-    }
+    p { margin: 0; font-size: 1rem; line-height: 1.7; overflow-wrap: anywhere; }
   }
-
-  &__error {
-    color: t.$error;
-  }
-
+  &__error { color: t.$error; }
   &__button {
-    min-height: 44px;
-    padding: 10px 16px;
-    background: t.$surface;
+    min-height: 48px;
+    padding: 10px 18px;
     border: 1px solid t.$border;
     border-radius: 12px;
+    background: t.$surface;
     color: t.$text;
-    font-size: 0.8125rem;
+    font-size: 1rem;
     font-weight: 600;
-
-    &:hover {
-      border-color: var(--modal-accent);
-    }
   }
+  :focus-visible { outline: 2px solid var(--modal-ink); outline-offset: 3px; }
 
-  :focus-visible {
-    outline-color: var(--modal-accent);
-  }
-}
-
-// Full participant view: no member limit inside the modal.
-.rivalry-modal .rivalry-modal__hero {
+  // Keep every participant in the detail view, including large stables.
   .rivalry-participants {
-    grid-template-columns:
-      minmax(0, 1fr)
-      30px
-      minmax(0, 1fr);
-    align-items: start;
-    gap: 8px;
-  }
-
-  .rivalry-participants__side {
     position: relative;
-    min-width: 0;
+    z-index: 1;
+    grid-template-columns: minmax(0,1fr) 28px minmax(0,1fr);
+    gap: 6px;
   }
-
   .rivalry-participants__side-label {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
-    margin: 0;
     clip-path: inset(50%);
     white-space: nowrap;
+    font-size: 1rem;
   }
-
   .rivalry-participants__members {
     align-items: start;
-    flex-wrap: wrap;
-    gap: 14px 8px;
-
-    > li {
-      flex: 1 1 56px;
-      max-width: 130px;
-      min-width: 0;
-    }
+    gap: 20px 0;
+    > li { flex: 1 1 45%; max-width: none; }
   }
-
   .rivalry-participants__portrait {
-    height: 140px;
+    height: 260px;
     aspect-ratio: auto;
-    background: transparent;
+    overflow: visible;
     border: 0;
     border-radius: 0;
-    -webkit-mask-image: linear-gradient(#000 78%, transparent);
-    mask-image: linear-gradient(#000 78%, transparent);
-
+    background: transparent;
     img {
+      inset: 0 auto auto 50%;
+      width: auto;
+      max-width: none;
+      height: 100%;
+      transform: translateX(-50%);
       background: transparent;
-      object-fit: contain;
-      object-position: center bottom;
+      object-fit: cover;
+      object-position: center top;
+      mask-image: linear-gradient(#000 75%,transparent);
+    }
+    > span {
+      display: grid;
+      place-items: center;
+      width: 56px;
+      height: 56px;
+      border: 1px solid rgba(t.$text,.12);
+      border-radius: 50%;
+      background: t.$surface;
+      font-size: 1rem;
     }
   }
-
+  .rivalry-participants__side:has(li:nth-child(2)) .rivalry-participants__portrait { height: 210px; }
   .rivalry-participants__member figcaption {
-    margin-top: 8px;
+    position: relative;
+    z-index: 2;
+    margin: 0;
+    padding: 0 4px;
     color: t.$text;
-    font-size: 0.6875rem;
+    font-size: 1rem;
     font-weight: 500;
     line-height: 1.5;
-    text-shadow: 0 2px 8px rgba(#000, 0.6);
+    text-shadow: 0 2px 8px #000;
   }
-
   .rivalry-participants__versus {
-    display: grid;
-    place-items: center;
-    align-self: center;
-    width: 30px;
-    height: 32px;
-    background: rgba(t.$background, 0.8);
-    border-radius: 10px;
+    z-index: 3;
     color: var(--modal-ink);
-    font-size: 0.6875rem;
+    font-size: 1.25rem;
     font-style: italic;
+    font-weight: 800;
   }
+  .rivalry-participants__empty { font-size: 1rem; padding-top: 40px; }
+  .rivalry-level { gap: 12px; }
+  .rivalry-level__heading { margin: 0 0 12px; font-size: 1rem; color: t.$text-muted; }
+  .rivalry-level__maximum { padding: 0; background: none; color: t.$brand-hover; font-size: 1rem; }
+  .rivalry-level__step { height: 5px; border: 0; }
+  .rivalry-level__step--active { background: var(--modal-ink); }
+  .rivalry-level:has(.rivalry-level__maximum) .rivalry-level__step--active { background: t.$brand-hover; }
 
-  .rivalry-participants__empty {
-    padding-top: 32px;
-    font-size: 0.6875rem;
-  }
+  // Shared activity rows retain their data and links, with modal typography.
+  .rivalry-history { --history-ink: var(--modal-ink); }
+  .rivalry-history__header { margin-bottom: 8px; gap: 12px; }
+  .rivalry-history__header h3 { font-size: 1.375rem; }
+  .rivalry-history__count,
+  .rivalry-history__period,
+  .rivalry-history__context,
+  .rivalry-history__headline h4,
+  .rivalry-history__rating,
+  .rivalry-history__rating > span,
+  .rivalry-history__change,
+  .rivalry-history__promo-rating,
+  .rivalry-history__note,
+  .rivalry-history__empty,
+  .rivalry-history__extra { font-size: 1rem; }
+  .rivalry-history__item { padding: 24px 0; }
+  .rivalry-history__row { grid-template-columns: 48px minmax(0,1fr); gap: 12px; }
+  .rivalry-history__winner-images { width: 48px; }
+  .rivalry-history__winner-images--single .rivalry-history__portrait { width: 48px; }
+  .rivalry-history__change, .rivalry-history__promo-rating { padding: 0; background: none; }
+  .rivalry-history__meta { gap: 12px; margin-top: 12px; }
+  .rivalry-history__link { border: 1px solid rgba(t.$text,.1); }
 }
 
-.rivalry-modal .rivalry-modal__level {
-  .rivalry-level {
-    display: grid;
-    gap: 12px;
-    min-width: 0;
-  }
-
-  .rivalry-level__heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-    color: t.$text;
-    font-size: 0.75rem;
-    font-weight: 500;
-  }
-
-  .rivalry-level__maximum {
-    padding: 4px 7px;
-    background: color-mix(in srgb, var(--modal-accent) 12%, transparent);
-    border-radius: 7px;
-    color: var(--modal-ink);
-    font-size: 0.625rem;
-  }
-
-  .rivalry-level__bar {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-  }
-
-  .rivalry-level__step {
-    display: block;
-    min-width: 0;
-    height: 5px;
-    background: t.$surface-raised;
-    border-radius: 999px;
-  }
-
-  .rivalry-level__step--active {
-    background: var(--modal-accent);
+@media (max-width: 575px) {
+  .rivalry-modal .rivalry-participants__side:has(li:nth-child(3)) {
+    .rivalry-participants__members > li { flex-basis: 100%; }
   }
 }
-
-@media (min-width: t.$screen-sm-min) {
+@media (min-width: 576px) {
   .rivalry-modal {
     inset: 0;
     width: calc(100% - 48px);
-    max-width: 880px;
-    height: auto;
-    max-height: 88dvh;
+    max-width: 960px;
+    max-height: 90dvh;
     margin: auto;
-    border-bottom: 1px solid rgba(t.$text, 0.1);
+    border-bottom: 1px solid rgba(t.$text,.12);
     border-radius: 28px;
-
-    &__header {
-      padding: 18px 24px;
-    }
-
-    &__content {
-      gap: 24px;
-      padding: 24px;
-    }
-
-    &__hero {
-      padding: 24px;
-    }
-
-    &__facts {
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    }
-  }
-
-  .rivalry-modal .rivalry-modal__hero {
-    .rivalry-participants {
-      gap: 20px;
-    }
-
-    .rivalry-participants__members {
-      gap: 16px;
-
-      > li {
-        flex-basis: 88px;
-        max-width: 160px;
-      }
-    }
-
-    .rivalry-participants__portrait {
-      height: 190px;
-    }
-
-    .rivalry-participants__member figcaption {
-      font-size: 0.8125rem;
-    }
+    &__header { padding: 18px 32px; }
+    &__hero { padding: 28px 32px 32px; }
+    &__overview, &__history { margin-inline: 32px; }
+    &__facts { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    .rivalry-participants { gap: 20px; }
+    .rivalry-participants__portrait { height: 340px; }
+    .rivalry-participants__side:has(li:nth-child(2)) .rivalry-participants__portrait { height: 280px; }
+    .rivalry-history__row { grid-template-columns: 72px minmax(0,1fr); gap: 20px; }
+    .rivalry-history__winner-images { width: 72px; }
+    .rivalry-history__winner-images--single .rivalry-history__portrait { width: 58px; }
   }
 }
-
-@keyframes rivalry-modal-backdrop-enter {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
+@media (hover: hover) {
+  .rivalry-modal__close:hover, .rivalry-modal__button:hover { border-color: var(--modal-ink); background: t.$surface-raised; }
 }
-
-@keyframes rivalry-modal-backdrop-exit {
-  from {
-    opacity: 1;
-  }
-
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes rivalry-modal-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
+@keyframes rivalry-modal-backdrop-enter { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rivalry-modal-backdrop-exit { from { opacity: 1; } to { opacity: 0; } }
+@keyframes rivalry-modal-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: no-preference) {
   .rivalry-modal {
-    &::backdrop {
-      animation: rivalry-modal-backdrop-enter 220ms ease-out both;
-    }
-
-    &.is-closing::backdrop {
-      animation: rivalry-modal-backdrop-exit 180ms ease-in both;
-    }
-
-    &__close,
-    &__button {
-      transition:
-        background-color 160ms ease,
-        border-color 160ms ease,
-        color 160ms ease;
-    }
-
-    &__spinner {
-      animation: rivalry-modal-spin 900ms linear infinite;
-    }
+    &::backdrop { animation: rivalry-modal-backdrop-enter 220ms ease-out both; }
+    &.is-closing::backdrop { animation: rivalry-modal-backdrop-exit 180ms ease-in both; }
+    &__close, &__button { transition: background-color 160ms ease, border-color 160ms ease; }
+    &__spinner { animation: rivalry-modal-spin 900ms linear infinite; }
   }
 }

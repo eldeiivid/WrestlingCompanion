@@ -1,4 +1,5 @@
 import { useMyGmCareerPath } from "../../../hooks/useMyGmCareerPath";
+import { myGmTitlePath } from "../../../routes/mygmPaths";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -120,7 +121,10 @@ export default function ChampionsWidget({
   return (
     <section className="champions-widget" aria-labelledby={headingId}>
       <header className="champions-widget__header">
-        <h2 id={headingId}>Championships</h2>
+        <div>
+          <h2 id={headingId}>Championships</h2>
+          <p>The gold. The champions. The legacy.</p>
+        </div>
 
         <Link className="dashboard-section-link" to={`${careerPath}/titles`}>
           View all titles
@@ -259,7 +263,7 @@ export default function ChampionsWidget({
                           </>
                         ) : (
                           <p className="champions-widget__status">
-                            <TitleIcon size={15} aria-hidden="true" />
+                            <TitleIcon size={18} aria-hidden="true" />
                             {statusLabel}
                           </p>
                         )}
@@ -327,4 +331,3 @@ export default function ChampionsWidget({
     </section>
   );
 }
-import { myGmTitlePath } from "../../../routes/mygmPaths";

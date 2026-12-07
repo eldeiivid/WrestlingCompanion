@@ -7,6 +7,7 @@ import NewsWidget from "../components/dashboard/news/NewsWidget";
 import FeaturedRivalriesWidget from "../components/dashboard/rivalries/FeaturedRivalriesWidget";
 import CareerShortcuts from "../components/dashboard/shortcuts/CareerShortcuts";
 import RecordBookWidget from "../components/dashboard/record-book/RecordBookWidget";
+import ResourcesWidget from "../components/dashboard/resources/ResourcesWidget";
 
 import { useMyGmDashboard } from "../hooks/useMyGmDashboard";
 
@@ -27,6 +28,18 @@ export default function DashboardScreen() {
         <div className="dashboard-screen__block">
           <NewsWidget key={`news:${career.id}`} careerId={career.id} />
         </div>
+
+        {career.finances_enabled && career.fans_enabled && (
+          <div className="dashboard-screen__block">
+            <ResourcesWidget
+              key={`resources:${career.id}`}
+              careerId={career.id}
+              currentTick={career.current_tick}
+              budgetTotal={career.budget_total}
+              fansTotal={career.fans_total}
+            />
+          </div>
+        )}
 
         <div className="dashboard-screen__block">
           <LatestShowWidget

@@ -1,0 +1,140 @@
+{
+  "overview": {
+    "weeks": [
+      {
+        "tick": 52,
+        "week": 2,
+        "season": 2,
+        "status": "completed",
+        "decreases": "250",
+        "increases": "0",
+        "is_current": false,
+        "net_change": "-250",
+        "closing_total": "1200",
+        "opening_total": "1450",
+        "absolute_change": "-250",
+        "percentage_change": "-17.241379"
+      },
+      {
+        "tick": 53,
+        "week": 3,
+        "season": 2,
+        "status": "in_progress",
+        "decreases": "0",
+        "increases": "20",
+        "is_current": true,
+        "net_change": "20",
+        "closing_total": "1220",
+        "opening_total": "1200",
+        "absolute_change": "20",
+        "percentage_change": "1.666667"
+      }
+    ],
+    "enabled": true,
+    "to_tick": 53,
+    "resource": "money",
+    "career_id": "10000000-0000-0000-0000-000000000001",
+    "from_tick": 52,
+    "start_tick": 48,
+    "current_tick": 53,
+    "current_week": {
+      "tick": 53,
+      "week": 3,
+      "season": 2,
+      "status": "in_progress",
+      "decreases": "0",
+      "increases": "20",
+      "net_change": "20",
+      "closing_total": "1220",
+      "opening_total": "1200",
+      "provisional_absolute_change": "20",
+      "provisional_percentage_change": "1.666667"
+    },
+    "current_total": "1220",
+    "initial_total": "1000",
+    "last_completed_week": {
+      "tick": 52,
+      "week": 2,
+      "season": 2,
+      "decreases": "250",
+      "increases": "0",
+      "net_change": "-250",
+      "closing_total": "1200",
+      "opening_total": "1450"
+    },
+    "completed_comparison": {
+      "current_tick": 52,
+      "current_total": "1200",
+      "previous_tick": 51,
+      "previous_total": "1450",
+      "absolute_change": "-250",
+      "percentage_change": "-17.241379"
+    },
+    "manual_adjustment_available": true,
+    "manual_adjustment_blocked_reason": null
+  },
+  "history": {
+    "page": 1,
+    "enabled": true,
+    "to_tick": 53,
+    "has_next": true,
+    "resource": "fans",
+    "career_id": "10000000-0000-0000-0000-000000000001",
+    "from_tick": 48,
+    "movements": [
+      {
+        "id": "5ddd0b75-3267-4468-b1e8-cf9ca7e32a84",
+        "tick": 53,
+        "week": 3,
+        "amount": "5",
+        "origin": "other",
+        "season": 2,
+        "category": null,
+        "event_id": null,
+        "request_id": null,
+        "segment_id": null,
+        "description": "Other producer",
+        "roster_membership_id": null
+      },
+      {
+        "id": "1f1ae166-4c58-4dc6-8d9e-d3f0a9544276",
+        "tick": 52,
+        "week": 2,
+        "amount": "-140",
+        "origin": "other",
+        "season": 2,
+        "category": null,
+        "event_id": null,
+        "request_id": null,
+        "segment_id": null,
+        "description": "Historical correction",
+        "roster_membership_id": null
+      }
+    ],
+    "page_size": 2,
+    "start_tick": 48,
+    "total_count": "5",
+    "current_tick": 53
+  },
+  "adjustment": {
+    "movement": {
+      "id": "00589b73-3c6a-408d-9a9d-8076bcf3d91a",
+      "tick": 53,
+      "week": 3,
+      "amount": "80",
+      "origin": "manual",
+      "season": 2,
+      "category": "manual_adjustment",
+      "event_id": null,
+      "request_id": "3752c7fe-9b86-4204-92bc-394f5d27a9d8",
+      "segment_id": null,
+      "description": "Prize correction",
+      "roster_membership_id": null
+    },
+    "resource": "money",
+    "career_id": "10000000-0000-0000-0000-000000000001",
+    "request_id": "3752c7fe-9b86-4204-92bc-394f5d27a9d8",
+    "current_tick": 53,
+    "current_total": "1300"
+  }
+}

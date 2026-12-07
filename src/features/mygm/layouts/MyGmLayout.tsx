@@ -174,7 +174,11 @@ function MyGmCareerLayout({ route }: { route: ResolvedMyGmRoute }) {
       <a className="mygm-layout__skip" href="#career-content">Skip to career content</a>
       <CareerHeader career={career} careerPath={context.careerPath} />
 
-      <CareerNavigation careerPath={context.careerPath} />
+      <CareerNavigation
+        careerPath={context.careerPath}
+        financesEnabled={career.finances_enabled}
+        fansEnabled={career.fans_enabled}
+      />
 
       <main ref={contentRef} id="career-content" className="mygm-layout__content" tabIndex={-1}>
         {errorMessage && (

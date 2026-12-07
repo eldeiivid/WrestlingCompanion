@@ -1,584 +1,93 @@
 @use "../../../../../styles/tokens" as t;
 
 .latest-show {
-  --show-accent: var(--career-accent, #{t.$text-muted});
-  --show-ink: color-mix(in srgb, var(--show-accent) 60%, #{t.$text});
-
+  --show-accent: var(--career-accent,#{t.$brand});
+  --show-ink: color-mix(in srgb,var(--show-accent) 40%,#{t.$text});
   min-width: 0;
   container-type: inline-size;
-
-  &__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px 16px;
-    margin-bottom: 16px;
-
-    h2 {
-      margin: 0;
-      font-size: 1.125rem;
-      font-weight: 600;
-      letter-spacing: -0.025em;
-    }
-
-    > a {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      min-height: 44px;
-      border-radius: 8px;
-      color: t.$text-muted;
-      font-size: 0.75rem;
-      text-decoration: none;
-
-      &:hover {
-        color: t.$text;
-      }
-    }
+  font-size: 1rem;
+  &__header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;
+    h2 { margin: 0; font-size: 1.5rem; font-weight: 650; letter-spacing: -.025em; }
+    > a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: t.$text; font-size: 1rem; text-decoration: none; }
   }
-
-  &__panel {
-    min-width: 0;
-    background: transparent;
+  &__heading p { margin: 8px 0 0; color: t.$text-muted; font-size: 1rem; line-height: 1.6; }
+  &__panel { min-width: 0; }
+  &__overview { display: grid; gap: 24px; min-width: 0; padding: 0 0 24px; border-bottom: 1px solid rgba(t.$text,.1); }
+  &__identity { display: flex; align-items: center; gap: 20px; min-width: 0; }
+  &__logo { display: grid; place-items: center; flex-shrink: 0; width: 80px; height: 72px; color: var(--show-ink); img { width: 100%; height: 100%; object-fit: contain; } }
+  &__event-copy { min-width: 0; h3 { margin: 8px 0 12px; font-size: clamp(1.5rem,4cqi,2.75rem); font-weight: 750; letter-spacing: -.04em; line-height: 1.15; overflow-wrap: anywhere; } }
+  &__period { margin: 0; color: t.$text-muted; font-size: 1rem; font-variant-numeric: tabular-nums; line-height: 1.5; }
+  &__metadata { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; color: t.$text-muted; font-size: 1rem; line-height: 1.6; > span:first-child { color: var(--show-ink); } }
+  &__overall-rating { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding-top: 16px; border-top: 1px solid rgba(t.$text,.08);
+    > span { color: t.$text-muted; font-size: 1rem; }
+    > strong { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 8px; font-size: clamp(2rem,5cqi,3rem); font-weight: 750; letter-spacing: -.04em; line-height: 1.2; font-variant-numeric: tabular-nums; > svg { flex-shrink: 0; align-self: center; color: t.$brand-hover; } > span { color: t.$text-muted; font-size: 1rem; font-weight: 400; letter-spacing: 0; } }
   }
-
-  &__overview {
-    display: grid;
-    gap: 16px;
-    min-width: 0;
-    padding: 0 0 20px;
-    border-bottom: 1px solid rgba(t.$text, 0.09);
+  &__highlights { display: grid; grid-template-columns: minmax(0,1fr); align-items: stretch; gap: 20px; padding-top: 24px; }
+  &__highlight { position: relative; isolation: isolate; display: flex; flex-direction: column; min-width: 0; overflow: hidden; padding: 24px; border: 1px solid rgba(t.$text,.1); border-radius: 24px;
+    background: linear-gradient(0deg,rgba(t.$background,.98) 18%,rgba(t.$background,.42)),url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-2.webp") center / cover,t.$background;
+    > :not(.latest-show__teams) { position: relative; z-index: 2; }
+    &--featured { border-color: color-mix(in srgb,var(--show-accent) 30%,transparent); background: radial-gradient(ellipse at 70% 40%,color-mix(in srgb,var(--show-accent) 12%,transparent),transparent 70%),linear-gradient(0deg,rgba(t.$background,.98) 18%,rgba(t.$background,.45)),url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-1.webp") center / cover,t.$background; }
   }
-
-  &__identity {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    min-width: 0;
+  &__highlight-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; h3 { margin: 0; color: var(--show-ink); font-size: 1rem; font-weight: 650; line-height: 1.5; } }
+  &__match-rating { display: inline-flex; align-items: center; gap: 6px; color: t.$text; font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; svg { flex-shrink: 0; color: t.$brand-hover; } }
+  &__teams { position: relative; z-index: 1; isolation: isolate; flex-shrink: 0; display: flex; align-items: end; justify-content: center; gap: 10px; min-width: 0; height: 260px; margin: -4px -24px -22px; padding: 0 12px;
+    &::after { content: ""; position: absolute; z-index: 3; inset: 55% 0 0; background: linear-gradient(transparent,t.$background 94%); pointer-events: none; }
   }
-
-  &__logo {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 72px;
-    height: 66px;
-    color: var(--show-ink);
-
-    img {
-      width: 72px;
-      height: 66px;
-      object-fit: contain;
-    }
+  &__team { position: relative; display: flex; align-items: end; justify-content: center; flex: 1; min-width: 0; }
+  &__team--pair .latest-show__portrait { flex: 0 0 76%; max-width: none; + .latest-show__portrait { z-index: 2; margin-left: -38%; } }
+  &__portrait { position: relative; z-index: 1; display: grid; place-items: center; flex: 1; min-width: 0; max-width: 210px; height: 260px; overflow: visible; color: t.$text-muted;
+    > img { position: absolute; inset: 0 auto auto 50%; width: auto; max-width: none; height: 100%; transform: translateX(-50%); filter: drop-shadow(0 4px 12px rgba(0,0,0,.3)); }
+    > svg { padding: 14px; box-sizing: content-box; background: rgba(t.$surface-raised,.8); border: 1px solid rgba(t.$text,.12); border-radius: 50%; }
   }
-
-  &__event-copy {
-    min-width: 0;
-
-    h3 {
-      margin: 7px 0 10px;
-      font-size: clamp(1.25rem, 3.5cqi, 2rem);
-      font-weight: 750;
-      letter-spacing: -0.025em;
-      line-height: 1.35;
-      overflow-wrap: anywhere;
-    }
+  &__teams--multi { height: 200px; .latest-show__portrait { height: 200px; > img { inset: 0; width: 100%; transform: none; object-fit: cover; object-position: center top; } } }
+  &__winner-mark { display: none; }
+  &__extra { position: absolute; z-index: 4; top: 8px; right: 0; padding: 5px 8px; border-radius: 10px; background: t.$surface-raised; color: t.$text; font-size: 1rem; }
+  &__versus { position: relative; z-index: 4; align-self: center; flex-shrink: 0; color: var(--show-ink); font-size: 1.5rem; font-weight: 800; font-style: italic; text-shadow: 0 2px 16px t.$background; }
+  &__participants { margin: 0 0 12px; font-size: 1.375rem; font-weight: 700; line-height: 1.35; letter-spacing: -.025em; overflow-wrap: anywhere; }
+  &__match-type { margin: 0 0 20px; color: t.$text-muted; font-size: 1rem; line-height: 1.7; overflow-wrap: anywhere; }
+  &__result { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; margin: auto 0 0; padding-top: 16px; border-top: 1px solid rgba(t.$text,.1); dt { display: inline-flex; align-items: center; gap: 6px; color: t.$text-muted; font-size: 1rem; svg { flex-shrink: 0; } } dd { margin: 0; color: t.$text; font-size: 1rem; font-weight: 650; overflow-wrap: anywhere; } &--decided dt { color: t.$success; } }
+  &__title-match { display: flex; align-items: flex-start; gap: 8px; margin: 16px 0 0; color: t.$text-muted; font-size: 1rem; line-height: 1.6; overflow-wrap: anywhere; svg { flex-shrink: 0; margin-top: 3px; color: t.$brand-hover; } }
+  &__footer { display: flex; justify-content: flex-end; padding-top: 20px; }
+  &__results-link { display: inline-flex; align-items: center; justify-content: space-between; gap: 24px; width: 100%; min-height: 48px; padding: 10px 16px; border: 1px solid rgba(t.$text,.12); border-radius: 12px; background: rgba(t.$text,.035); color: t.$text; font-size: 1rem; font-weight: 600; text-decoration: none; svg { color: var(--show-ink); flex-shrink: 0; } }
+  &__state { display: grid; justify-items: start; gap: 16px; padding: 24px; border: 1px solid rgba(t.$text,.1); border-radius: 24px; background: t.$surface; color: t.$text-muted; p { margin: 0; font-size: 1rem; line-height: 1.7; } }
+  &__empty { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; padding: 28px; border: 1px solid rgba(t.$text,.08); border-radius: 24px; background: radial-gradient(ellipse at 0% 0%,color-mix(in srgb,var(--show-accent) 8%,transparent),transparent 75%),t.$surface;
+    > div { min-width: 0; } h3 { margin: 0 0 12px; font-size: 1.5rem; letter-spacing: -.03em; line-height: 1.3; } p { max-width: 50ch; margin: 0 0 20px; color: t.$text-muted; font-size: 1rem; line-height: 1.7; }
   }
-
-  &__period {
-    margin: 0;
-    color: t.$text-muted;
-    font-size: 0.6875rem;
-    font-variant-numeric: tabular-nums;
-  }
-
-  &__metadata {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px 12px;
-    margin: 0;
-    color: t.$text-muted;
-    font-size: 0.75rem;
-    line-height: 1.6;
-
-    > span:first-child {
-      color: var(--show-ink);
-      font-weight: 500;
-    }
-  }
-
-  &__overall-rating {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    padding-top: 14px;
-    border-top: 1px solid rgba(t.$text, 0.07);
-
-    > span {
-      color: t.$text-muted;
-      font-size: 0.75rem;
-    }
-
-    > strong {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: clamp(2rem, 5cqi, 3.25rem);
-      font-weight: 750;
-      line-height: 1.4;
-      font-variant-numeric: tabular-nums;
-
-      > svg {
-        flex-shrink: 0;
-        color: var(--show-ink);
-      }
-
-      > span {
-        color: t.$text-muted;
-        font-size: 0.75rem;
-        font-weight: 400;
-      }
-    }
-  }
-
-  &__highlights {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: stretch;
-    gap: 16px;
-    padding: 20px 0 0;
-  }
-
-  &__highlight {
-    position: relative;
-    isolation: isolate;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    overflow: hidden;
-    padding: 20px;
-    border-radius: 20px;
-    background:
-      linear-gradient(0deg, #101319 25%, rgba(16, 19, 25, 0.25)),
-      url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-2.webp")
-        center / cover;
-    > :not(.latest-show__teams) {
-      position: relative;
-      z-index: 2;
-    }
-  }
-
-  &__highlight-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 18px;
-
-    h3 {
-      margin: 0;
-      color: var(--show-ink);
-      font-size: 0.6875rem;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-    }
-  }
-
-  &__match-rating {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    color: t.$text;
-    font-size: 0.6875rem;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-
-    svg {
-      color: var(--show-ink);
-    }
-  }
-
-  &__teams {
-    position: relative;
-    display: flex;
-    align-items: end;
-    justify-content: center;
-    gap: 8px;
-    min-width: 0;
-    height: 240px;
-    margin: -8px -20px -24px;
-    padding: 0 12px;
-    &::after {
-      position: absolute;
-      z-index: 3;
-      content: "";
-      inset: 46% 0 0;
-      background: linear-gradient(transparent, #101319 90%);
-      pointer-events: none;
-    }
-  }
-
-  &__team {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex: 1;
-    gap: 5px;
-    min-width: 0;
-  }
-
-  &__team--pair .latest-show__portrait {
-    flex: 0 0 76%;
-    max-width: none;
-    + .latest-show__portrait {
-      z-index: 2;
-      margin-left: -38%;
-    }
-  }
-
-  &__portrait {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    place-items: center;
-    flex: 1;
-    min-width: 0;
-    max-width: 200px;
-    height: 240px;
-    overflow: visible;
-    color: t.$text-muted;
-    > img {
-      position: absolute;
-      inset: 0 auto auto 50%;
-      width: auto;
-      max-width: none;
-      height: 100%;
-      transform: translateX(-50%);
-      object-fit: contain;
-      object-position: center top;
-    }
-  }
-
-  &__winner-mark {
-    display: none;
-  }
-
-  &__extra {
-    position: absolute;
-    z-index: 4;
-    top: 3px;
-    right: 0;
-    padding: 3px 5px;
-    background: t.$surface-raised;
-    border-radius: 6px;
-    color: t.$text;
-    font-size: 0.625rem;
-  }
-
-  &__versus {
-    position: relative;
-    z-index: 4;
-    align-self: center;
-    flex-shrink: 0;
-    color: rgba(t.$text, 0.65);
-    font-size: 1.5rem;
-    font-weight: 800;
-    font-style: italic;
-  }
-
-  &__participants {
-    margin: 0 0 10px;
-    font-size: 1.0625rem;
-    font-weight: 700;
-    line-height: 1.5;
-    letter-spacing: -0.015em;
-    overflow-wrap: anywhere;
-  }
-
-  &__match-type {
-    margin: 0 0 18px;
-    color: t.$text-muted;
-    font-size: 0.6875rem;
-    line-height: 1.7;
-    overflow-wrap: anywhere;
-  }
-
-  &__result {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 6px 10px;
-    margin: auto 0 0;
-    padding-top: 12px;
-    dt {
-      color: var(--show-ink);
-      font-size: 0.6875rem;
-    }
-    dd {
-      margin: 0;
-      color: t.$text;
-      font-size: 0.8125rem;
-      font-weight: 650;
-      overflow-wrap: anywhere;
-    }
-  }
-
-  &__title-match {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    margin: 14px 0 0;
-    color: t.$text-muted;
-    font-size: 0.625rem;
-    line-height: 1.7;
-    overflow-wrap: anywhere;
-
-    svg {
-      flex-shrink: 0;
-      margin-top: 2px;
-      color: var(--show-ink);
-    }
-  }
-
-  &__footer {
-    display: flex;
-    justify-content: flex-end;
-    padding: 14px 20px;
-  }
-
-  &__results-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    border-radius: 8px;
-    color: t.$text;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    text-decoration: none;
-
-    svg {
-      color: var(--show-ink);
-    }
-
-    &:hover {
-      color: var(--show-ink);
-    }
-  }
-
-  &__state {
-    display: grid;
-    justify-items: start;
-    gap: 16px;
-    padding: 24px;
-    background: t.$surface;
-    border: 1px solid rgba(t.$text, 0.08);
-    border-radius: 24px;
-    color: t.$text-muted;
-
-    p {
-      margin: 0;
-      font-size: 0.875rem;
-      line-height: 1.7;
-    }
-  }
-
-  &__empty {
-    display: flex;
-    align-items: flex-start;
-    gap: 18px;
-    padding: 24px;
-    background: t.$surface;
-    border: 1px solid rgba(t.$text, 0.08);
-    border-radius: 24px;
-
-    > div {
-      min-width: 0;
-    }
-
-    h3 {
-      margin: 0 0 10px;
-      font-size: 1.125rem;
-      letter-spacing: -0.025em;
-    }
-
-    p {
-      max-width: 50ch;
-      margin: 0 0 18px;
-      color: t.$text-muted;
-      font-size: 0.8125rem;
-      line-height: 1.7;
-    }
-  }
-
-  &__empty-icon {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 48px;
-    height: 48px;
-    background: t.$surface-raised;
-    border-radius: 15px;
-    color: var(--show-ink);
-  }
-
-  &__button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 10px 14px;
-    background: t.$background;
-    border: 1px solid t.$border;
-    border-radius: 12px;
-    color: t.$text;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    text-decoration: none;
-
-    &:hover {
-      border-color: var(--show-accent);
-    }
-  }
-
-  &__message {
-    margin: 0;
-    padding: 0 20px 16px;
-    color: t.$text-muted;
-    font-size: 0.8125rem;
-    line-height: 1.7;
-  }
-
-  &__error {
-    color: t.$error;
-  }
+  &__empty-icon { display: grid; place-items: center; flex-shrink: 0; width: 52px; height: 52px; border-radius: 16px; background: t.$surface-raised; color: var(--show-ink); }
+  &__button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 10px 16px; border: 1px solid t.$border; border-radius: 12px; background: t.$background; color: t.$text; font-size: 1rem; font-weight: 600; text-decoration: none; }
+  &__message { margin: 0; padding: 24px 0 0; color: t.$text-muted; font-size: 1rem; line-height: 1.7; }
+  &__error { color: t.$error; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--show-ink); outline-offset: 3px; }
 }
-
-@container (min-width: #{t.$screen-sm-min}) {
+@container (min-width: 600px) {
   .latest-show {
-    &__overview {
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 24px;
-      padding: 24px;
-    }
-
-    &__logo {
-      width: 96px;
-      height: 76px;
-
-      img {
-        width: 96px;
-        height: 76px;
-      }
-    }
-
-    &__overall-rating {
-      display: grid;
-      justify-items: center;
-      gap: 7px;
-      min-width: 132px;
-      padding: 14px;
-      background: transparent;
-      border: 0;
-      border-radius: 16px;
-    }
-
-    &__highlights {
-      padding-right: 24px;
-      padding-left: 24px;
-    }
-
-    &__footer {
-      padding-right: 24px;
-      padding-left: 24px;
-    }
+    &__overview { grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 28px; }
+    &__logo { width: 112px; height: 88px; }
+    &__overall-rating { display: grid; justify-items: end; gap: 10px; padding: 0 0 0 28px; border-top: 0; border-left: 1px solid rgba(t.$text,.1); }
+    &__results-link { width: auto; }
+    &__empty { flex-direction: row; align-items: center; padding: 36px; }
   }
 }
-
-@container (min-width: #{t.$screen-md-min}) {
-  .latest-show__highlights {
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-    > :only-child {
-      grid-column: 1 / -1;
-    }
-  }
+@container (min-width: 800px) {
+  .latest-show__highlights { grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); gap: 24px; > :only-child { grid-column: 1 / -1; } }
+  .latest-show__highlight:only-child .latest-show__teams { max-width: 600px; width: 100%; margin-inline: auto; }
 }
-
-.latest-show {
-  &__highlight--featured {
-    background-image:
-      linear-gradient(0deg, #101319 25%, rgba(16, 19, 25, 0.25)),
-      url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-1.webp");
-  }
-  a:focus-visible,
-  button:focus-visible {
-    outline: 2px solid var(--show-ink);
-    outline-offset: 4px;
-  }
-}
-
 @container (max-width: 360px) {
-  .latest-show {
-    &__identity {
-      flex-direction: column;
-      align-items: flex-start;
-    }
-    &__empty {
-      flex-direction: column;
-    }
-    &__overall-rating {
-      flex-wrap: wrap;
-    }
-    &__teams {
-      height: 200px;
-    }
-    &__portrait {
-      height: 200px;
-    }
-  }
+  .latest-show__identity { gap: 16px; }
+  .latest-show__logo { width: 64px; height: 56px; }
+  .latest-show__highlight { padding: 20px; }
+  .latest-show__teams { height: 220px; margin-inline: -20px; }
+  .latest-show__portrait { height: 220px; }
 }
-
-@keyframes latest-show-enter {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+@media (hover: hover) {
+  .latest-show__button:hover, .latest-show__results-link:hover { border-color: var(--show-accent); color: var(--show-ink); background: color-mix(in srgb,var(--show-accent) 6%,transparent); }
 }
-
-@keyframes latest-show-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .latest-show {
-    &__panel,
-    &__empty {
-      animation: latest-show-enter 220ms ease-out both;
-    }
-
-    &__spinner {
-      animation: latest-show-spin 900ms linear infinite;
-    }
-
-    &__button,
-    &__results-link {
-      transition:
-        border-color 160ms ease,
-        color 160ms ease;
-    }
-  }
+  .latest-show__panel, .latest-show__empty { animation: latest-show-enter 240ms ease-out both; }
+  .latest-show__spinner { animation: latest-show-spin 900ms linear infinite; }
+  .latest-show__button, .latest-show__results-link { transition: border-color 160ms ease,color 160ms ease,background-color 160ms ease; }
+  .latest-show__results-link svg { transition: transform 160ms ease; }
+  @media (hover: hover) { .latest-show__results-link:hover svg { transform: translate(2px,-2px); } }
 }
+@keyframes latest-show-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes latest-show-spin { to { transform: rotate(360deg); } }
