@@ -54,89 +54,91 @@ export default function CareerHeader({ career, careerPath }: CareerHeaderProps) 
 
   return (
     <header className="career-top" aria-label="Career">
-      <div className="career-top__career">
-        <Link className="career-top__home" to="/mygm" aria-label="Back to your careers" title="Back to your careers">
-          <img src={brandSymbol} alt="" width={30} height={30} />
-        </Link>
-
-        <Link className="career-top__brand" to={careerPath} aria-label={`${career.name} dashboard`}>
-          {showLogo && career.brand_logo_url ? (
-            <img
-              className="career-top__logo"
-              src={career.brand_logo_url}
-              alt=""
-              onError={() => setFailedLogoUrl(career.brand_logo_url)}
-            />
-          ) : (
-            <Gamepad2 className="career-top__logo-fallback" size={26} aria-hidden="true" />
-          )}
-
-          <span className="career-top__who">
-            <b title={career.name}>{career.name}</b>
-            <span>
-              Season {season} · Week {week}
-            </span>
-          </span>
-        </Link>
-      </div>
-
-      <nav className="career-top__nav" aria-label="Career sections">
-        {sections.map((section) => (
-          <NavLink key={section.path} to={pathFor(section.path)} end={section.path === ""}>
-            {section.label}
-          </NavLink>
-        ))}
-      </nav>
-
-      {(budget !== null || fans !== null) && (
-        <dl className="career-top__hud" aria-label="Career resources">
-          {budget !== null && (
-            <div>
-              <dt>Budget</dt>
-              <dd>
-                <Link to={`${careerPath}/budget`} title={fullBudget} aria-label={`Budget: ${fullBudget}`}>
-                  {fullBudget}
-                </Link>
-              </dd>
-            </div>
-          )}
-
-          {fans !== null && (
-            <div className="career-top__hud-optional">
-              <dt>Fans</dt>
-              <dd>
-                <Link to={`${careerPath}/fans`} title={fullFans} aria-label={`Fans: ${fullFans}`}>
-                  {fullFans}
-                </Link>
-              </dd>
-            </div>
-          )}
-        </dl>
-      )}
-
-      <NavLink
-        className="career-top__gear"
-        to={`${careerPath}/settings`}
-        aria-label="Career settings"
-        title="Career settings"
-      >
-        <Settings2 size={20} aria-hidden="true" />
-      </NavLink>
-
-      <Link className="career-top__cta cut-s" to={`${careerPath}/booking`}>
-        Book show <span aria-hidden="true">›</span>
-      </Link>
-
-      {/* Phone: compact HUD chips; sections live in the bottom tab bar */}
-      <div className="career-top__chips">
-        {budget !== null && (
-          <Link to={`${careerPath}/budget`} className="career-top__chip" aria-label={`Budget: ${fullBudget}`}>
-            {compactMoneyFormatter.format(budget)}
+      <div className="career-top__inner">
+        <div className="career-top__career">
+          <Link className="career-top__home" to="/mygm" aria-label="Back to your careers" title="Back to your careers">
+            <img src={brandSymbol} alt="" width={30} height={30} />
           </Link>
+
+          <Link className="career-top__brand" to={careerPath} aria-label={`${career.name} dashboard`}>
+            {showLogo && career.brand_logo_url ? (
+              <img
+                className="career-top__logo"
+                src={career.brand_logo_url}
+                alt=""
+                onError={() => setFailedLogoUrl(career.brand_logo_url)}
+              />
+            ) : (
+              <Gamepad2 className="career-top__logo-fallback" size={26} aria-hidden="true" />
+            )}
+
+            <span className="career-top__who">
+              <b title={career.name}>{career.name}</b>
+              <span>
+                Season {season} · Week {week}
+              </span>
+            </span>
+          </Link>
+        </div>
+
+        <nav className="career-top__nav" aria-label="Career sections">
+          {sections.map((section) => (
+            <NavLink key={section.path} to={pathFor(section.path)} end={section.path === ""}>
+              {section.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        {(budget !== null || fans !== null) && (
+          <dl className="career-top__hud" aria-label="Career resources">
+            {budget !== null && (
+              <div>
+                <dt>Budget</dt>
+                <dd>
+                  <Link to={`${careerPath}/budget`} title={fullBudget} aria-label={`Budget: ${fullBudget}`}>
+                    {fullBudget}
+                  </Link>
+                </dd>
+              </div>
+            )}
+
+            {fans !== null && (
+              <div className="career-top__hud-optional">
+                <dt>Fans</dt>
+                <dd>
+                  <Link to={`${careerPath}/fans`} title={fullFans} aria-label={`Fans: ${fullFans}`}>
+                    {fullFans}
+                  </Link>
+                </dd>
+              </div>
+            )}
+          </dl>
         )}
-        <span className="career-top__chip" aria-label={`Season ${season}, week ${week}`}>
-          S{season} · W{week}
-        </span>
+
+        <NavLink
+          className="career-top__gear"
+          to={`${careerPath}/settings`}
+          aria-label="Career settings"
+          title="Career settings"
+        >
+          <Settings2 size={20} aria-hidden="true" />
+        </NavLink>
+
+        <Link className="career-top__cta cut-s" to={`${careerPath}/booking`}>
+          Book show <span aria-hidden="true">›</span>
+        </Link>
+
+        {/* Phone: compact HUD chips; sections live in the bottom tab bar */}
+        <div className="career-top__chips">
+          {budget !== null && (
+            <Link to={`${careerPath}/budget`} className="career-top__chip" aria-label={`Budget: ${fullBudget}`}>
+              {compactMoneyFormatter.format(budget)}
+            </Link>
+          )}
+          <span className="career-top__chip" aria-label={`Season ${season}, week ${week}`}>
+            S{season} · W{week}
+          </span>
+        </div>
       </div>
     </header>
   );

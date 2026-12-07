@@ -1,13 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
-import {
-  Link,
-  Navigate,
-  Outlet,
-  useLocation,
-  useMatch,
-  useParams,
-} from "react-router-dom";
+import { Link, Navigate, Outlet, useLocation, useMatch, useParams } from "react-router-dom";
 
 import CareerHeader from "../components/CareerHeader";
 import CareerNavigation from "../components/CareerNavigation";
@@ -48,9 +41,7 @@ function CareerSeasonGate({ context }: CareerSeasonGateProps) {
   const { pathname } = useLocation();
   const { career } = context;
 
-  const { data, isLoading, isReady, errorMessage, retry } = useSeasonTransition(
-    career.id,
-  );
+  const { data, isLoading, isReady, errorMessage, retry } = useSeasonTransition(career.id);
 
   const seasonDraftPath = `${context.careerPath}/season-draft`;
 
@@ -108,7 +99,11 @@ export default function MyGmLayout() {
                 ? "We couldn’t resolve this link. Please try again."
                 : "This resource is unavailable or you do not have access to it."}
             </p>
-            {hasError && <button type="button" onClick={retry}>Try again</button>}
+            {hasError && (
+              <button type="button" onClick={retry}>
+                Try again
+              </button>
+            )}
             <Link to="/mygm">Back to careers</Link>
           </section>
         )}
@@ -132,8 +127,7 @@ function MyGmCareerLayout({ route }: { route: ResolvedMyGmRoute }) {
     contentRef.current?.scrollTo({ top: 0, behavior: "instant" });
   }, [pathname]);
 
-  const { career, isLoading, errorMessage, refreshCareer } =
-    useMyGmCareer(route.career_id);
+  const { career, isLoading, errorMessage, refreshCareer } = useMyGmCareer(route.career_id);
 
   if (isLoading && !career) {
     return (
@@ -150,8 +144,7 @@ function MyGmCareerLayout({ route }: { route: ResolvedMyGmRoute }) {
           <h1>{errorMessage ? "Unable to load career" : "Career not found"}</h1>
 
           <p role={errorMessage ? "alert" : undefined}>
-            {errorMessage ||
-              "This career is unavailable or you do not have access to it."}
+            {errorMessage || "This career is unavailable or you do not have access to it."}
           </p>
 
           {errorMessage && (
@@ -187,26 +180,27 @@ function MyGmCareerLayout({ route }: { route: ResolvedMyGmRoute }) {
 
   return (
     <div className="mygm-layout" style={theme}>
-      <a className="mygm-layout__skip" href="#career-content">Skip to career content</a>
+      <a className="mygm-layout__skip" href="#career-content">
+        Skip to career content
+      </a>
       <CareerHeader career={career} careerPath={context.careerPath} />
 
       <CareerNavigation career={career} careerPath={context.careerPath} />
 
       <main ref={contentRef} id="career-content" className="mygm-layout__content" tabIndex={-1}>
-        {errorMessage && (
-          <div className="mygm-layout__notice">
-            <p role="alert">{errorMessage}</p>
+        <div className="mygm-layout__container">
+          {errorMessage && (
+            <div className="mygm-layout__notice">
+              <p role="alert">{errorMessage}</p>
 
-            <button type="button" onClick={refreshCareer}>
-              Try again
-            </button>
-          </div>
-        )}
+              <button type="button" onClick={refreshCareer}>
+                Try again
+              </button>
+            </div>
+          )}
 
-        <CareerSeasonGate
-          key={`${career.id}:${career.current_tick}:${pathname}`}
-          context={context}
-        />
+          <CareerSeasonGate key={`${career.id}:${career.current_tick}:${pathname}`} context={context} />
+        </div>
       </main>
     </div>
   );

@@ -48,6 +48,31 @@ $screen-xl-min: 1200px;
 $screen-c-min: 1530px;
 $screen-f-min: 1800px;
 
+// Shared content container (owner's rule, 7 Dec 2026): every section's content uses it so margins line up.
+// Full-bleed pieces (banners, hero shots, bars that span the whole screen) do not; their inner content does.
+@mixin container {
+  max-width: 90%;
+  margin: 0 auto;
+  display: block;
+  width: 100%;
+
+  @media (min-width: $screen-md-min) {
+    padding: 0;
+  }
+
+  @media (min-width: $screen-lg-min) {
+    max-width: 940px;
+  }
+
+  @media (min-width: $screen-xl-min) {
+    max-width: 1140px;
+  }
+
+  @media (min-width: $screen-c-min) {
+    max-width: 1380px;
+  }
+}
+
 // Game-menu clipped corners (STYLE-GUIDE §4)
 @mixin cut-s($size: 10px) {
   clip-path: polygon(0 0, calc(100% - #{$size}) 0, 100% $size, 100% 100%, $size 100%, 0 calc(100% - #{$size}));

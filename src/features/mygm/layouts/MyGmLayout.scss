@@ -62,7 +62,7 @@ body:has(.mygm-layout) {
     min-height: 0;
     overflow-y: auto;
     margin: 0;
-    padding: 24px 16px var(--career-bottom-space);
+    padding: 24px 0 var(--career-bottom-space);
     background:
       radial-gradient(ellipse 720px 440px at 100% 0%, color-mix(in srgb, var(--career-accent) 8%, transparent), transparent 75%),
       t.$background;
@@ -73,11 +73,11 @@ body:has(.mygm-layout) {
     scroll-padding-top: 24px;
     scroll-padding-bottom: var(--career-bottom-space);
 
-    // Same content container as the prototypes: 1600px, centred (STYLE-GUIDE §4)
-    > * {
-      max-width: 1600px;
-      margin-inline: auto;
-    }
+  }
+
+  // Shared container (tokens mixin): every career screen lines up with the top bar
+  &__container {
+    @include t.container;
   }
 
   &__notice {
@@ -199,18 +199,12 @@ body:has(.mygm-layout) {
   min-height: 100%;
 }
 
-@media (min-width: t.$screen-sm-min) {
-  .mygm-layout__content {
-    padding: 28px 24px var(--career-bottom-space);
-  }
-}
-
-@media (min-width: t.$screen-lg-min) {
+@media (min-width: t.$screen-xl-min) {
   .mygm-layout {
     --career-bottom-space: 48px;
 
     &__content {
-      padding: 32px 28px var(--career-bottom-space);
+      padding: 32px 0 var(--career-bottom-space);
       scroll-padding-top: 32px;
     }
   }

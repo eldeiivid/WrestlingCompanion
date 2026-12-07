@@ -9,7 +9,7 @@
   display: none;
 }
 
-@media (max-width: #{t.$screen-lg-min - 1px}) {
+@media (max-width: #{t.$screen-xl-min - 1px}) {
   .career-tabbar {
     position: fixed;
     z-index: 30;
@@ -295,7 +295,7 @@
   }
 }
 
-@media (max-width: #{t.$screen-lg-min - 1px}) and (prefers-reduced-motion: no-preference) {
+@media (max-width: #{t.$screen-xl-min - 1px}) and (prefers-reduced-motion: no-preference) {
   .career-more::backdrop {
     animation: career-more-fade 0.28s ease both;
   }

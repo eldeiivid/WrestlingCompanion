@@ -1,25 +1,19 @@
 @use "../../../styles/tokens" as t;
 
-// Game-menu top bar (STYLE-GUIDE §8.1). Phones get a minimal bar + the bottom tab bar (§8.2).
+// Career bar. The bar spans the whole screen; its content sits in the shared container.
+// Phones and tablets: minimal bar + bottom tab bar (STYLE-GUIDE §8.2).
+// From $screen-xl-min: game-menu top bar (§8.1).
 .career-top {
   position: relative;
   z-index: 20;
-  display: flex;
-  align-items: stretch;
-  gap: 20px;
-  height: 68px;
-  padding: 0 28px;
+  padding-top: env(safe-area-inset-top, 0px);
+  // Reserve the same scrollbar gutter as .mygm-layout__content so both containers line up
+  overflow: hidden;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
   background:
-    radial-gradient(420px 140% at 0% 50%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%),
-    rgba(7, 8, 11, 0.9);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-
-  > * {
-    display: flex;
-    align-items: center;
-  }
+    radial-gradient(260px 140% at 0% 50%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+    rgba(7, 8, 11, 0.97);
 
   a {
     text-decoration: none;
@@ -30,8 +24,21 @@
     outline-offset: 2px;
   }
 
+  &__inner {
+    @include t.container;
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    min-height: 54px;
+
+    > * {
+      display: flex;
+      align-items: center;
+    }
+  }
+
   &__career {
-    gap: 12px;
+    gap: 10px;
     min-width: 0;
     flex-shrink: 0;
   }
@@ -42,6 +49,11 @@
     flex-shrink: 0;
     border-radius: 50%;
     transition: transform 0.15s ease, filter 0.15s ease;
+
+    img {
+      width: 26px;
+      height: 26px;
+    }
 
     &:hover {
       transform: scale(1.06);
@@ -58,7 +70,7 @@
 
   &__logo {
     width: auto;
-    height: 36px;
+    height: 28px;
     max-width: 96px;
     object-fit: contain;
     filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.6));
@@ -69,7 +81,7 @@
   }
 
   &__who {
-    display: flex;
+    display: none;
     flex-direction: column;
     min-width: 0;
     line-height: 1;
@@ -93,6 +105,13 @@
     }
   }
 
+  &__nav,
+  &__hud,
+  &__gear,
+  &__cta {
+    display: none !important;
+  }
+
   &__nav {
     gap: 0;
     min-width: 0;
@@ -105,10 +124,10 @@
       display: flex;
       align-items: center;
       height: 100%;
-      padding: 0 13px;
+      padding: 0 9px;
       color: var(--muted);
       @include t.display;
-      font-size: 18px;
+      font-size: 17px;
       white-space: nowrap;
       transition: color 0.15s;
 
@@ -116,9 +135,9 @@
       &::after {
         content: "";
         position: absolute;
-        right: 10px;
+        right: 8px;
         bottom: 0;
-        left: 10px;
+        left: 8px;
         height: 4px;
         background: rgba(255, 255, 255, 0.3);
         transform: skewX(-20deg) scaleX(0);
@@ -177,8 +196,11 @@
     }
   }
 
+  &__hud-optional {
+    display: none !important;
+  }
+
   &__gear {
-    display: grid;
     place-items: center;
     flex-shrink: 0;
     align-self: center;
@@ -218,7 +240,6 @@
   }
 
   &__chips {
-    display: none !important;
     gap: 8px;
     margin-left: auto;
   }
@@ -234,62 +255,83 @@
   }
 }
 
-@media (max-width: 1279px) {
-  .career-top {
-    gap: 14px;
-    padding: 0 20px;
-
-    &__who,
-    &__hud-optional {
-      display: none !important;
-    }
-
-    &__nav a {
-      padding: 0 10px;
-      font-size: 17px;
-    }
+@media (min-width: t.$screen-sm-min) {
+  .career-top__who {
+    display: flex;
   }
 }
 
-@media (max-width: #{t.$screen-lg-min - 1px}) {
+@media (min-width: t.$screen-xl-min) {
   .career-top {
-    gap: 10px;
-    height: auto;
-    min-height: 54px;
-    padding: 8px 14px;
-    padding-top: calc(8px + env(safe-area-inset-top, 0px));
     background:
-      radial-gradient(260px 140% at 0% 50%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
-      rgba(7, 8, 11, 0.97);
-    box-shadow: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+      radial-gradient(420px 140% at 0% 50%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%),
+      rgba(7, 8, 11, 0.9);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
 
-    &__nav,
-    &__hud,
-    &__gear,
-    &__cta {
-      display: none !important;
+    &__inner {
+      gap: 16px;
+      height: 68px;
+    }
+
+    &__career {
+      gap: 12px;
     }
 
     &__home img {
-      width: 26px;
-      height: 26px;
+      width: 30px;
+      height: 30px;
     }
 
     &__logo {
-      height: 28px;
+      height: 36px;
+    }
+
+    // Not enough room next to the menu until $screen-c-min
+    &__who {
+      display: none;
+    }
+
+    &__nav,
+    &__hud,
+    &__cta {
+      display: flex !important;
+    }
+
+    &__gear {
+      display: grid !important;
     }
 
     &__chips {
-      display: flex !important;
+      display: none !important;
     }
   }
 }
 
-@media (min-width: 576px) and (max-width: #{t.$screen-lg-min - 1px}) {
-  .career-top__who {
-    display: flex !important;
+@media (min-width: t.$screen-c-min) {
+  .career-top {
+    &__inner {
+      gap: 20px;
+    }
+
+    &__who {
+      display: flex;
+    }
+
+    &__hud-optional {
+      display: flex !important;
+    }
+
+    &__nav a {
+      padding: 0 13px;
+      font-size: 18px;
+
+      &::after {
+        right: 10px;
+        left: 10px;
+      }
+    }
   }
 }
 

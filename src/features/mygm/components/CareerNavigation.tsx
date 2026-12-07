@@ -185,7 +185,7 @@ export default function CareerNavigation({ career, careerPath }: CareerNavigatio
 
   // The sheet is phone-only: the desktop top bar already shows every section.
   useEffect(() => {
-    const desktopQuery = window.matchMedia("(min-width: 960px)");
+    const desktopQuery = window.matchMedia("(min-width: 1200px)");
     function handleBreakpointChange() {
       if (desktopQuery.matches) finishMoreClose();
     }

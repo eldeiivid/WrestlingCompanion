@@ -104,7 +104,9 @@ Al implementar: autoalojar las fuentes (p. ej. `@fontsource`) para que la PWA no
 - **Radio:** 4 px en tarjetas y filas; 6 px en modales; 14 px solo en la parte superior de los bottom sheets; `999px` en pills, chips y filtros; 50 % en botones circulares.
 - **Esquinas cortadas** (`.cut-s`, 10 px) en botones principales y en el CTA del header — rasgo de menú de juego.
 - **Inclinación** `skewX(-20deg)` en barras de nivel, medidores y el subrayado activo del menú.
-- **Contenedor:** mismo que la app (`.mygm-layout__content`): `max-width: 1600px`, centrado. Padding lateral 28 px escritorio / 14–16 px móvil.
+- **Breakpoints (decisión del propietario, 7 dic 2026):** solo los de `_tokens.scss`: `$screen-xs-min` 320, `$screen-sm-min` 576, `$screen-md-min` 768, `$screen-lg-min` 960, `$screen-xl-min` 1200, `$screen-c-min` 1530 y `$screen-f-min` 1800. No usar valores sueltos (760, 860, 1000, 1280…).
+- **Contenedor (decisión del propietario, 7 dic 2026):** el mixin `t.container` de `_tokens.scss` (90 % en móvil; 940 / 1140 / 1380 px desde `lg` / `xl` / `c`) para el contenido de cada sección, de modo que todos los márgenes coincidan. **No** lo usan las piezas que abarcan toda la pantalla (banners, hero shots, barras de navegación, fondos de escenario); su contenido interior sí. En la carrera lo aplica `.mygm-layout__container` alrededor de cada pantalla.
+- **Navegación por tamaño:** barra superior de menú desde `$screen-xl-min`; por debajo, barra inferior + "More". El nombre de la carrera y Fans aparecen en la barra superior desde `$screen-c-min`.
 - **Espaciado:** 40 px entre secciones; 14 px entre tarjetas; padding de tarjeta 22 px (16 px móvil).
 
 ---

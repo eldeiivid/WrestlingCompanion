@@ -160,7 +160,7 @@ export default function CreateAccountScreen() {
               aria-busy={isSubmitting}
             >
               <fieldset className="register-form__group" disabled={isSubmitting}>
-                <legend>Account details</legend>
+                <legend><span aria-hidden="true">01</span>Account details</legend>
                 <div className="auth-form__fields">
                 <div className="auth-form__field">
                   <label htmlFor="register-username">Username</label>
@@ -214,7 +214,7 @@ export default function CreateAccountScreen() {
               </fieldset>
 
               <fieldset className="register-form__group register-form__group--security" disabled={isSubmitting}>
-                <legend>Secure your account</legend>
+                <legend><span aria-hidden="true">02</span>Secure your account</legend>
                 <div className="auth-form__fields">
                 <div className="auth-form__field">
                   <label htmlFor="register-password">Password</label>
