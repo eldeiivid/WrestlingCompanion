@@ -1,150 +1,169 @@
-import { useMyGmCareerPath } from "../../hooks/useMyGmCareerPath";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
+import { ChevronLeft, ListOrdered } from "lucide-react";
+
+import ShowDetailHero from "../../components/show-history/ShowDetailHero";
 import ShowDetailMatchCard from "../../components/show-history/ShowDetailMatchCard";
-import ShowDetailOverview from "../../components/show-history/ShowDetailOverview";
 import ShowDetailPromoCard from "../../components/show-history/ShowDetailPromoCard";
+import ShowDetailResults from "../../components/show-history/ShowDetailResults";
+import { useMyGmCareerPath } from "../../hooks/useMyGmCareerPath";
 import { useShowDetail } from "../../hooks/show-history/useShowDetail";
+import { matchOfTheNight, matchRole } from "../../rules/showDetail";
+import type { ShowDetailMatch } from "../../types/show-history/showDetail.types";
 import type { MyGmOutletContext } from "../../types/mygm.types";
+
 import "./ShowDetailScreen.scss";
-import { ArrowLeft } from "lucide-react";
 
-function getMatchPositionLabel(
-  matchId: string,
-  firstMatchId: string | undefined,
-  lastMatchId: string | undefined,
-): string | undefined {
-  if (matchId === firstMatchId && matchId === lastMatchId) {
-    return "Opener & Main event";
-  }
+type SegmentFilter = "all" | "match" | "promo";
 
-  if (matchId === firstMatchId) {
-    return "Opener";
-  }
+const filters: { id: SegmentFilter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "match", label: "Matches" },
+  { id: "promo", label: "Promos" },
+];
 
-  if (matchId === lastMatchId) {
-    return "Main event";
-  }
-
-  return undefined;
-}
-
+// Show detail (c-show-detail.html): the hero, what the show did to the budget and the fans,
+// then the running order with every match and promo in position
 export default function ShowDetailScreen() {
   const careerPath = useMyGmCareerPath();
   const { career } = useOutletContext<MyGmOutletContext>();
   const { eventId } = useParams<{ eventId: string }>();
-
   const headingId = useId();
-  const segmentsHeadingId = useId();
+  const orderHeadingId = useId();
+  const [filter, setFilter] = useState<SegmentFilter>("all");
 
   const { data, isLoading, errorMessage, retry } = useShowDetail(
     career.id,
     eventId,
   );
 
-  const historyPath = `${careerPath}/history`;
-
   const segments = [...(data?.segments ?? [])].sort(
     (first, second) => first.position - second.position,
   );
-
-  const matches = segments.filter((segment) => segment.kind === "match");
-
-  const firstMatchId = matches[0]?.id;
-  const lastMatchId = matches[matches.length - 1]?.id;
+  const matches = segments.filter(
+    (segment): segment is ShowDetailMatch => segment.kind === "match",
+  );
+  const mainEvent = matches.length ? matches[matches.length - 1] : null;
+  const bestMatch = matchOfTheNight(matches);
+  const shown = segments.filter(
+    (segment) => filter === "all" || segment.kind === filter,
+  );
 
   return (
-    <section className="show-detail" aria-labelledby={headingId}>
-      <header className="show-detail__header">
-        <Link className="show-detail__back-link" to={historyPath}>
-          <ArrowLeft size={17} aria-hidden="true" />
-          <span>Back to show history</span>
-        </Link>
+    <section
+      className="show-detail"
+      aria-labelledby={headingId}
+      aria-busy={isLoading}
+    >
+      <Link className="show-detail__back" to={`${careerPath}/history`}>
+        <ChevronLeft size={18} aria-hidden="true" />
+        Show history
+      </Link>
 
-        {(isLoading || errorMessage || !data) && (
-          <h1 id={headingId}>Show details</h1>
-        )}
-      </header>
-
-      <div className="show-detail__body" aria-busy={isLoading}>
-        {isLoading && (
-          <div className="show-detail__state" role="status">
-            <p>Loading show details…</p>
-          </div>
-        )}
-
-        {!isLoading && errorMessage && (
-          <div className="show-detail__state" role="alert">
-            <h2>Show details could not be loaded</h2>
-
-            <p>{errorMessage}</p>
-
-            {eventId && (
-              <button
-                className="show-detail__button"
-                type="button"
-                onClick={retry}
-              >
-                Try again
-              </button>
-            )}
-          </div>
-        )}
-
-        {!isLoading && !errorMessage && data && (
-          <>
-            <ShowDetailOverview
-              headingId={headingId}
-              event={data.event}
-              summary={data.summary}
-              brandLogoUrl={career.brand_logo_url}
-            />
-
-            <section
-              className="show-detail__segments"
-              aria-labelledby={segmentsHeadingId}
+      {isLoading ? (
+        <div className="show-detail__loading" role="status">
+          <span className="show-detail__sr" id={headingId}>
+            Loading show details
+          </span>
+          <span className="show-detail__skeleton is-hero" />
+          <span className="show-detail__skeleton is-results" />
+          <span className="show-detail__skeleton" />
+          <span className="show-detail__skeleton" />
+        </div>
+      ) : errorMessage || !data ? (
+        <div className="show-detail__empty">
+          <h1 id={headingId}>Show details could not be loaded</h1>
+          <p role="alert">{errorMessage ?? "This show was not found."}</p>
+          {eventId && (
+            <button
+              className="show-detail__button"
+              type="button"
+              onClick={retry}
             >
-              <header className="show-detail__section-header">
-                <h2 id={segmentsHeadingId}>Show card</h2>
+              Try again
+            </button>
+          )}
+        </div>
+      ) : (
+        <>
+          <ShowDetailHero
+            headingId={headingId}
+            event={data.event}
+            summary={data.summary}
+            segmentCount={segments.length}
+            mainEvent={mainEvent}
+            bestMatch={bestMatch}
+            brandLogoUrl={career.brand_logo_url}
+          />
 
-                <p>
-                  {segments.length} {segments.length === 1 ? "segment" : "segments"}
-                </p>
-              </header>
+          <ShowDetailResults summary={data.summary} />
 
-              {segments.length === 0 ? (
-                <div className="show-detail__state">
-                  <p>No segments were recorded for this show.</p>
-                </div>
-              ) : (
-                <ol className="show-detail__list">
-                  {segments.map((segment) => (
-                    <li key={segment.id}>
-                      {segment.kind === "match" ? (
-                        <ShowDetailMatchCard
-                          match={segment}
-                          financesRecorded={data.summary.finances_recorded}
-                          isMainEvent={segment.id === lastMatchId}
-                          positionLabel={getMatchPositionLabel(
-                            segment.id,
-                            firstMatchId,
-                            lastMatchId,
-                          )}
-                        />
-                      ) : (
-                        <ShowDetailPromoCard
-                          promo={segment}
-                          financesRecorded={data.summary.finances_recorded}
-                        />
-                      )}
-                    </li>
+          <section
+            className="show-detail__order"
+            aria-labelledby={orderHeadingId}
+          >
+            <div className="show-detail__shelf">
+              <h2 id={orderHeadingId}>Running order</h2>
+              <span>
+                {segments.length}{" "}
+                {segments.length === 1 ? "segment" : "segments"}
+              </span>
+              {segments.length > 0 && (
+                <div
+                  className="show-detail__filter"
+                  role="group"
+                  aria-label="Segments"
+                >
+                  {filters.map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      aria-pressed={filter === option.id}
+                      onClick={() => setFilter(option.id)}
+                    >
+                      {option.label}
+                    </button>
                   ))}
-                </ol>
+                </div>
               )}
-            </section>
-          </>
-        )}
-      </div>
+            </div>
+
+            {segments.length === 0 ? (
+              <div className="show-detail__empty">
+                <ListOrdered size={30} aria-hidden="true" />
+                <h2>No segments recorded</h2>
+                <p>This show was closed without matches or promos.</p>
+              </div>
+            ) : (
+              <ol className="show-detail__list">
+                {shown.map((segment) => (
+                  <li key={segment.id}>
+                    <span className="show-detail__pos" aria-hidden="true">
+                      {String(segment.position).padStart(2, "0")}
+                      <small>
+                        {segment.kind === "match" ? "Match" : "Promo"}
+                      </small>
+                    </span>
+                    {segment.kind === "match" ? (
+                      <ShowDetailMatchCard
+                        match={segment}
+                        role={matchRole(segment, matches)}
+                        isBest={segment.id === bestMatch?.id}
+                        financesRecorded={data.summary.finances_recorded}
+                      />
+                    ) : (
+                      <ShowDetailPromoCard
+                        promo={segment}
+                        financesRecorded={data.summary.finances_recorded}
+                      />
+                    )}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </>
+      )}
     </section>
   );
 }

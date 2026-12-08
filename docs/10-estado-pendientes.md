@@ -56,6 +56,7 @@ No hay en esta conversación un backlog completo aprobado con prioridades/fechas
 6. Medir rendimiento en dispositivos y decidir si dividir el bundle/optimizar imágenes es prioritario.
 7. Revisar el foco visible global, modales y navegación móvil; hay criterios en el documento de UX/UI.
 8. Verificar instalación/actualización de la PWA y comportamiento real al perder conexión.
+9. `supabase/sql/mygm_show_history_main_event.sql` (main event en el historial de shows): el 8 de diciembre de 2026 la app local, conectada al proyecto Supabase, ya recibía `main_event` en `wc_get_mygm_show_history`, así que está instalado. Probado en PostgreSQL local con `supabase/tests/show-history.test.mjs`; falta repetir el export de la BD para registrar la nueva definición.
 
 ## Decisiones o limitaciones que requieren atención por tarea
 

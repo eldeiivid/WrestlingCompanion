@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>C · Show detail — Wrestling Book redesign</title>
+<link rel="stylesheet" href="./shared.css">
+<style>
+  /* Same accent system as c-dashboard.html: the show colour drives every highlight */
+  :root {
+    --accent: #0078FF; --accent-on: #fff;
+    --accent-text: color-mix(in srgb, var(--accent) 65%, #fff);
+    --accent-soft: color-mix(in srgb, var(--accent) 32%, transparent);
+    --accent-tint: color-mix(in srgb, var(--accent) 70%, transparent);
+    --card: #0d0e13;
+    --tex-show: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-2.webp");
+    --tex-match: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-1.webp");
+    --tex-ring: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/booking-ring.webp");
+    --tex-stat: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/stk-bg-1.webp");
+    --vs: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-vs.webp");
+  }
+  body { padding-bottom: 64px; }
+  .wrap { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: 28px; }
+
+  /* Prototype-only switchers */
+  .proto { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 28px; background: #000; font-size: 12px; color: var(--muted); }
+  .proto + .proto { padding-top: 0; }
+  .proto button { padding: 3px 10px; border: 1px solid #2a2a2a; background: #111; color: var(--text); font: 700 12px var(--display); text-transform: uppercase; cursor: pointer; }
+  .proto button[aria-pressed="true"] { background: var(--accent); color: var(--accent-on); border-color: var(--accent); }
+
+  /* Top bar (same as the app) */
+  .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: stretch; gap: 20px; height: 68px; padding: 0 28px; background: radial-gradient(420px 140% at 0% 50%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%), rgba(7,8,11,.9); backdrop-filter: blur(10px); }
+  .top > * { display: flex; align-items: center; }
+  .top .career { gap: 12px; }
+  .top .career .logo { height: 36px; width: auto; }
+  .top nav { margin: 0 auto; }
+  .top nav a { position: relative; height: 100%; display: flex; align-items: center; padding: 0 13px; font: italic 800 18px var(--display); text-transform: uppercase; color: var(--muted); }
+  .top nav a[aria-current] { color: var(--text); }
+  .top nav a[aria-current]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 4px; transform: skewX(-20deg); background: var(--accent); }
+  .top .cta { align-self: center; padding: 10px 18px; font-size: 16px; background: var(--accent); color: var(--accent-on); }
+  .tabbar { display: none; }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .kick { font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); }
+  .pill { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; padding: 3px 10px; border-radius: 999px; font: 700 12px var(--display); text-transform: uppercase; background: rgba(255,255,255,.12); color: var(--text); white-space: nowrap; }
+  .pill.hot { background: var(--accent); color: var(--accent-on); }
+  .btn-s { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 20px; border: 0; font: 800 15px var(--display); text-transform: uppercase; cursor: pointer; color: var(--text); background: rgba(255,255,255,.08); }
+  .btn-s.primary { background: var(--accent); color: var(--accent-on); }
+  .ico { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Rating meter: five slanted slabs filled to the rating (as on the history cards) */
+  .meter { display: inline-flex; gap: 3px; }
+  .meter span { position: relative; width: 16px; height: 8px; transform: skewX(-20deg); background: rgba(255,255,255,.14); overflow: hidden; }
+  .meter span::after { content: ""; position: absolute; inset: 0; width: var(--f, 0%); background: var(--accent); }
+  /* Rivalry level: four slabs, the same as the rivalry cards */
+  .lvl { display: inline-flex; gap: 3px; }
+  .lvl span { width: 12px; height: 6px; transform: skewX(-20deg); background: rgba(255,255,255,.18); }
+  .lvl span.on { background: var(--accent); }
+
+  /* Scene: texture tinted with the show colour, faces on the right */
+  .sc { position: relative; isolation: isolate; overflow: hidden; border-radius: 4px; background-color: var(--card); background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex-match); background-size: cover; background-position: center; background-blend-mode: color, normal; }
+  .sc::before { content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none; }
+  .photos { position: absolute; z-index: -2; display: flex; }
+  .photos .side { position: relative; flex: 1; min-width: 0; display: flex; }
+  .photos .side + .side { margin-left: -8%; }
+  .photos img { flex: 1; min-width: 0; height: 100%; object-fit: cover; object-position: top center; -webkit-mask-image: linear-gradient(to top, transparent 0, #000 35%); mask-image: linear-gradient(to top, transparent 0, #000 35%); }
+  .photos img + img { margin-left: -38%; }
+  .photos .side.lost img { filter: grayscale(1) brightness(.55); }
+  .photos .win { position: absolute; z-index: 1; left: 50%; bottom: 10px; transform: translateX(-50%); padding: 3px 10px; background: var(--accent); color: var(--accent-on); font: 800 12px var(--display); text-transform: uppercase; white-space: nowrap; }
+  .vs-art { position: absolute; z-index: -1; background: var(--vs) center / contain no-repeat; filter: drop-shadow(0 6px 18px #000); transform: translate(-50%, -50%); pointer-events: none; }
+
+  .back { display: inline-flex; align-items: center; gap: 6px; margin: 22px 0 14px; color: var(--accent-text); font: 700 15px var(--display); text-transform: uppercase; }
+  .back:hover { color: var(--text); }
+
+  /* ── 1. Hero: the show, its main event faces, the rating and the match of the night ── */
+  .hero { display: flex; align-items: flex-end; gap: 24px; min-height: 360px; padding: 30px; background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex-show); }
+  /* The shade only covers the copy: it is gone before the faces start (40%), so they keep their colour over the tinted texture */
+  .hero::before { background: linear-gradient(90deg, var(--card) 22%, color-mix(in srgb, var(--card) 55%, transparent) 33%, transparent 42%), linear-gradient(0deg, color-mix(in srgb, var(--card) 70%, transparent), transparent 30%); }
+  .hero .copy { text-shadow: 0 2px 12px rgba(0,0,0,.85); }
+  .hero .photos { inset: 0 230px 0 40%; }
+  .hero .vs-art { left: calc(40% + (60% - 230px) / 2); top: 42%; width: 120px; height: 146px; }
+  .hero .copy { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin-right: auto; }
+  .hero .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .hero h1 { margin: 0; font: italic 800 clamp(56px, 7vw, 96px)/.85 var(--display); text-transform: uppercase; text-shadow: 0 2px 16px rgba(0,0,0,.8); }
+  .hero .meta { color: var(--text); font-size: 15px; font-weight: 600; }
+  .hero .meta span { color: var(--muted); font-weight: 400; }
+  .motn { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--muted); font-size: 14px; }
+  .motn b { color: var(--text); font-weight: 600; }
+  .motn .pill { align-self: center; }
+  .score { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; padding: 14px 18px; background: color-mix(in srgb, var(--card) 70%, transparent); backdrop-filter: blur(6px); }
+  .score .lbl { font: 700 12px var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .score .num { font: italic 800 64px/.9 var(--display); }
+  .score .num small { font-size: 22px; font-style: normal; color: var(--muted); }
+  .score .meter span { width: 22px; height: 10px; }
+
+  /* ── 2. Results: what the show did to the budget and the fan base ── */
+  .results { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+  .stat { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: 4px; background-color: var(--card); background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex-stat); background-size: cover; background-blend-mode: color, normal; }
+  .stat::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, color-mix(in srgb, var(--card) 70%, transparent), var(--card)); }
+  .stat .lbl { font: 700 12px var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .stat b { font: italic 800 30px/1 var(--display); }
+  .stat b.up { color: var(--green); }
+  .stat.total b { font-size: 34px; }
+  .stat small { color: var(--muted); font-size: 12px; }
+  .results-note { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+
+  /* ── 3. Running order ── */
+  .shelf-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 40px 0 14px; }
+  .shelf-head h2 { margin: 0; font: italic 800 32px var(--display); text-transform: uppercase; }
+  .shelf-head span { color: var(--muted); font-size: 13px; }
+  .shelf-head .filter { display: flex; gap: 6px; margin-left: auto; }
+  .shelf-head .filter button { min-height: 36px; padding: 4px 14px; border: 0; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--muted); font: 700 14px var(--display); text-transform: uppercase; cursor: pointer; }
+  .shelf-head .filter button[aria-pressed="true"] { background: var(--text); color: #111; }
+  .order { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .order > li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; align-items: start; }
+  .pos { padding-top: 14px; font: italic 800 44px/.9 var(--display); color: rgba(255,255,255,.22); text-align: right; }
+  .pos small { display: block; margin-top: 4px; font-size: 12px; font-style: normal; letter-spacing: .06em; color: var(--muted); }
+
+  /* Match: names and result on the left, the faces with the brush VS on the right */
+  .match { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; min-height: 230px; padding: 20px 22px; }
+  /* Copy on the left half, faces on the right half: the shade ends where the faces start, so they keep their colour */
+  .match::before { background: linear-gradient(90deg, var(--card) 32%, color-mix(in srgb, var(--card) 55%, transparent) 42%, transparent 50%), linear-gradient(0deg, color-mix(in srgb, var(--card) 70%, transparent), transparent 30%); }
+  .match .photos { inset: 0 0 0 50%; }
+  .match .vs-art { left: 75%; top: 42%; width: 84px; height: 102px; }
+  .match .copy { display: flex; flex-direction: column; gap: 8px; max-width: 48%; text-shadow: 0 2px 12px rgba(0,0,0,.85); }
+  .match .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .match h3 { margin: 0; font: italic 800 30px/.92 var(--display); text-transform: uppercase; text-shadow: 0 2px 12px rgba(0,0,0,.85); }
+  .match h3 .l { color: var(--muted); }
+  .match .rate { display: flex; align-items: center; gap: 10px; font: italic 800 22px var(--display); }
+  .match .rate small { font-size: 14px; font-style: normal; color: var(--muted); }
+  .match .rate .none { font: 700 14px var(--display); font-style: normal; text-transform: uppercase; color: var(--muted); }
+  .match .note { color: var(--muted); font-size: 13px; }
+  /* Many sides: a row of narrow faces, the winners in colour */
+  .match.multi .photos { inset: 0 0 0 48%; }
+  .match.multi .photos .side + .side { margin-left: -10%; }
+  /* The main event closes the show: taller, the ring texture, a bigger headline */
+  /* Same texture as every match; a spotlight from above the faces sets it apart */
+  .match.main { min-height: 320px; padding: 26px; background-image: radial-gradient(55% 95% at 72% 0%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%), linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex-match); background-blend-mode: normal, color, normal; }
+  .match.main h3 { font-size: 44px; }
+  .match.main .photos { inset: 0 0 0 50%; }
+  .match.main .vs-art { left: 75%; width: 120px; height: 146px; }
+  .label { align-self: flex-start; padding: 5px 12px; background: var(--accent); color: var(--accent-on); font: 800 13px var(--display); text-transform: uppercase; }
+
+  /* What the segment changed: titles, interference, rivalries, cost */
+  .facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .fact { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 5px 12px; border-radius: 4px; background: rgba(255,255,255,.08); backdrop-filter: blur(6px); font-size: 13px; color: var(--muted); }
+  .fact b { color: var(--text); font-weight: 600; }
+  .fact .belt { height: 22px; width: auto; filter: drop-shadow(0 2px 6px #000); }
+  .fact.hot { background: var(--accent-soft); }
+  .fact.hot b { color: var(--text); }
+  .fact .up { color: var(--green); font-weight: 600; }
+
+  /* Promo: a slimmer card, the speaker on the right, the rating word as a pill */
+  .promo { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; min-height: 190px; padding: 18px 22px; background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex-show); }
+  .promo::before { background: linear-gradient(90deg, var(--card) 45%, color-mix(in srgb, var(--card) 55%, transparent) 58%, transparent 68%); }
+  /* The photo box keeps the render's own proportions (1000 × 707), so the whole body shows, not a strip of the face */
+  .promo .photos { inset: 0 2% 0 auto; aspect-ratio: 1000 / 707; }
+  .promo .photos.duo { aspect-ratio: 1.75; }
+  .promo .photos img { -webkit-mask-image: linear-gradient(to top, transparent 0, #000 25%), linear-gradient(90deg, transparent 0, #000 22%, #000 88%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to top, transparent 0, #000 25%), linear-gradient(90deg, transparent 0, #000 22%, #000 88%, transparent); mask-composite: intersect; }
+  .promo .copy { display: flex; flex-direction: column; gap: 6px; max-width: 62%; }
+  .promo .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .promo h3 { margin: 0; font: italic 800 26px/.92 var(--display); text-transform: uppercase; }
+  .promo h3 .l { color: var(--muted); font-size: 18px; }
+
+  @media (max-width: 960px) {
+    .results { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 767px) {
+    .wrap { padding-inline: 16px; }
+    .proto { padding-inline: 16px; }
+    .top { height: 56px; padding: 0 16px; }
+    .top nav, .top .cta { display: none; }
+    .tabbar { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(10,11,16,.98); }
+    .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; color: var(--muted); font: 700 11px var(--display); text-transform: uppercase; }
+    .tabbar a[aria-current] { color: var(--accent-text); }
+    .tabbar svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .tabbar .book { margin-top: -24px; color: var(--text); }
+    .tabbar .book .fab { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--accent-on); }
+    body { padding-bottom: 110px; }
+
+    .back { margin-top: 16px; }
+    .hero { flex-direction: column; align-items: stretch; gap: 16px; min-height: 0; padding: 190px 18px 18px; }
+    .hero::before { background: linear-gradient(0deg, var(--card) 45%, color-mix(in srgb, var(--card) 55%, transparent) 70%, transparent); }
+    .hero .photos { inset: 0 0 45% 0; }
+    .hero .vs-art { left: 50%; top: 24%; width: 76px; height: 92px; }
+    .hero h1 { font-size: 60px; }
+    .score { flex-direction: row; align-items: center; justify-content: space-between; padding: 12px 14px; }
+    .score .lbl { display: none; }
+    .score .num { font-size: 44px; }
+
+    .results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stat { padding: 14px; }
+    .stat b { font-size: 24px; }
+    .stat.total { grid-column: span 1; }
+    .stat.total b { font-size: 26px; }
+
+    .shelf-head h2 { font-size: 26px; }
+    .shelf-head .filter { flex-basis: 100%; margin: 6px 0 0; }
+    .order > li { grid-template-columns: minmax(0, 1fr); }
+    .pos { display: none; }
+    .match, .match.main { min-height: 0; padding: 150px 16px 16px; }
+    .match.main { padding-top: 190px; }
+    .match::before { background: linear-gradient(0deg, var(--card) 42%, color-mix(in srgb, var(--card) 60%, transparent) 62%, transparent 82%); }
+    .match .photos, .match.main .photos, .match.multi .photos { inset: 0 0 40% 0; }
+    .match .vs-art, .match.main .vs-art { left: 50%; top: 26%; width: 70px; height: 86px; }
+    .match .copy { max-width: none; }
+    .match h3 { font-size: 24px; }
+    .match.main h3 { font-size: 32px; }
+    .promo { min-height: 0; padding: 16px; }
+    .promo .copy { max-width: 64%; }
+    .promo h3 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="proto" role="group" aria-label="Prototype brand preview">
+  <span>Show colour:</span>
+  <button type="button" data-brand="raw">Raw</button>
+  <button type="button" data-brand="smackdown" aria-pressed="true">SmackDown</button>
+  <button type="button" data-brand="nxt">NXT</button>
+  <button type="button" data-brand="ecw">ECW</button>
+  <button type="button" data-brand="wcw">WCW</button>
+</div>
+<div class="proto" role="group" aria-label="Prototype show preview">
+  <span>Show:</span>
+  <button type="button" data-show="w1" aria-pressed="true">Week 1 (9 segments, finances)</button>
+  <button type="button" data-show="w6">Week 6 (6-way main event, no finances)</button>
+</div>
+
+<header class="top">
+  <div class="career">
+    <img src="../../src/assets/brand/symbol-satin-gold.svg" alt="Wrestling Book" width="30" height="30">
+    <img class="logo" data-brand-logo src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/brand-logo/smackdown.png" alt="SmackDown">
+  </div>
+  <nav aria-label="Career sections">
+    <a href="#">Home</a><a href="#">Roster</a><a href="#">Market</a><a href="#">Titles</a><a href="#">Rivalries</a><a href="#">News</a><a href="#" aria-current="page">History</a><a href="#">Records</a>
+  </nav>
+  <a href="#" class="btn cut-s cta">Book show ›</a>
+</header>
+
+<nav class="tabbar" aria-label="Career sections">
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Home</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 010 8M22 21c0-3-2-6-5-7"/></svg>Roster</a>
+  <a href="#" class="book"><span class="fab"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17"/><path d="M3 9h18M8 2v4M16 2v4M12 12v6M9 15h6"/></svg></span>Book</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M2 9h5M17 9h5M2 15h5M17 15h5"/></svg>Titles</a>
+  <a href="#" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a>
+</nav>
+
+<main class="wrap" id="app"></main>
+
+<script>
+  const IMG = 'https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/';
+  let brand = 'smackdown';
+  const P = (name, slug, side, result) => ({ name, image_url: `${IMG}roster/${slug}.webp`, side, result });
+  const T = (name, file, result) => ({ name, image_url: `${IMG}titles/${file}.webp`, result });
+  const R = (action, level, a, b, winner = null) => ({ action, level_after: level, members: [...a.map((n) => ({ name: n, side: 1 })), ...b.map((n) => ({ name: n, side: 2 }))], winning_side: winner });
+  const NONE = { action: 'none' };
+
+  // Shaped like wc_get_mygm_show_detail. Week 1 is Test Career 2 as recorded; Week 6 shows a six-way main event.
+  const SHOWS = {
+    w1: {
+      event: { name: 'Week 1', season: 1, week: 1, show_type: 'weekly', rating: 3.2, completed_at: 'Oct 28, 2026' },
+      summary: { match_count: 5, promo_count: 4, total_cost: '113750', finances_recorded: true, fans_recorded: true, money_change: '-800000', fan_change: '-8500', final_money: '200000', final_fans: '1500' },
+      segments: [
+        { kind: 'match', position: 1, label: 'Tag Team', stipulation_name: 'Tables', rating: 2, outcome: 'decisive', cost: '6250',
+          participants: [P('Flammer', 'flammer', 1, 'winner'), P('Iyo Sky', 'iyo_sky', 1, 'winner'), P('Chelsea Green', 'chelsea_green', 2, 'loser'), P('Kairi Sane', 'kairi_sane', 2, 'loser')],
+          titles: [], interference: null, rivalries: [R('create', 1, ['Flammer', 'Iyo Sky'], ['Chelsea Green', 'Kairi Sane'])] },
+        { kind: 'promo', position: 2, label: 'Charity', cost: '15000', promo_rating: 'Excellent', promo_type_id: 'charity', reported_money_change: null, reported_fan_change: '1000',
+          participants: [{ name: 'Alexa Bliss', image_url: `${IMG}roster/alexa_bliss.webp`, role: 'initiator' }], rivalries: [] },
+        { kind: 'match', position: 3, label: '1 vs 1', stipulation_name: 'TLC', rating: 5, outcome: 'decisive', cost: '27000',
+          participants: [P('Alexa Bliss', 'alexa_bliss', 1, 'loser'), P('Aj Lee', 'aj_lee', 2, 'winner')],
+          titles: [T("Women's United States Champion", 'smackdown-female-midcard', 'awarded')],
+          interference: { wrestler_name: 'Bayley', target_wrestler_name: 'Alexa Bliss' }, rivalries: [R('create', 1, ['Bayley'], ['Alexa Bliss'])] },
+        { kind: 'promo', position: 4, label: 'Self Promo', cost: '2500', promo_rating: 'Weak', promo_type_id: 'self', reported_money_change: null, reported_fan_change: null,
+          participants: [{ name: 'Axiom', image_url: `${IMG}roster/axiom.webp`, role: 'initiator' }], rivalries: [] },
+        { kind: 'match', position: 5, label: '1 vs 1', stipulation_name: 'Bloodline Rules', rating: 3, outcome: 'decisive', cost: '50000',
+          participants: [P('Blake Monroe', 'blake_monroe', 1, 'winner'), P('Bianca Belair', 'bianca_belair', 2, 'loser')], titles: [], interference: null, rivalries: [NONE] },
+        { kind: 'promo', position: 6, label: 'Call Out', cost: '3000', promo_rating: 'Good', promo_type_id: 'call_out', reported_money_change: null, reported_fan_change: null,
+          participants: [{ name: 'Iyo Sky', image_url: `${IMG}roster/iyo_sky.webp`, role: 'initiator' }, { name: 'Jaida Parker', image_url: `${IMG}roster/jaida_parker.webp`, role: 'target' }],
+          rivalries: [R('create', 1, ['Iyo Sky'], ['Jaida Parker'])] },
+        { kind: 'match', position: 7, label: '1 vs 1', stipulation_name: 'Normal', rating: 2, outcome: 'decisive', cost: '0',
+          participants: [P('Becky Lynch', 'becky_lynch', 1, 'winner'), P('Candice LeRae', 'candice_lerae', 2, 'loser')], titles: [], interference: null, rivalries: [NONE] },
+        { kind: 'promo', position: 8, label: 'Heel/Face Turn', cost: '10000', promo_rating: 'Excellent', promo_type_id: 'turn', reported_money_change: null, reported_fan_change: null,
+          participants: [{ name: 'Becky Lynch', image_url: `${IMG}roster/becky_lynch.webp`, role: 'initiator' }], rivalries: [] },
+        { kind: 'match', position: 9, label: '1 vs 1', stipulation_name: 'Normal', rating: 4, outcome: 'decisive', cost: '0',
+          participants: [P('Aj Styles', 'aj_styles', 1, 'winner'), P('Aleister Black', 'aleister_black', 2, 'loser')],
+          titles: [T('Undisputed WWE Champion', 'smackdown-male-world', 'retained')], interference: null, rivalries: [NONE] },
+      ],
+    },
+    w6: {
+      event: { name: 'Week 6', season: 1, week: 6, show_type: 'weekly', rating: 4, completed_at: 'Nov 2, 2026' },
+      summary: { match_count: 3, promo_count: 1, total_cost: '0', finances_recorded: false, fans_recorded: false },
+      segments: [
+        { kind: 'match', position: 1, label: '1 vs 1', stipulation_name: 'Normal', rating: 3.5, outcome: 'decisive', cost: '0',
+          participants: [P('Aj Styles', 'aj_styles', 1, 'winner'), P('Drew McIntyre', 'drew_mcintyre', 2, 'loser')],
+          titles: [T('Undisputed WWE Champion', 'smackdown-male-world', 'retained')], interference: null, rivalries: [R('increase', 2, ['Aj Styles'], ['Drew McIntyre'])] },
+        { kind: 'promo', position: 2, label: 'Call Out', cost: '0', promo_rating: 'Good', promo_type_id: 'call_out', reported_money_change: null, reported_fan_change: null,
+          participants: [{ name: 'Iyo Sky', image_url: `${IMG}roster/iyo_sky.webp`, role: 'initiator' }, { name: 'Jaida Parker', image_url: `${IMG}roster/jaida_parker.webp`, role: 'target' }],
+          rivalries: [R('create', 1, ['Iyo Sky'], ['Jaida Parker'])] },
+        { kind: 'match', position: 3, label: 'Tag Team', stipulation_name: 'Normal', rating: null, outcome: 'draw', cost: '0',
+          participants: [P('Kairi Sane', 'kairi_sane', 1, 'draw'), P('Chelsea Green', 'chelsea_green', 1, 'draw'), P('Bayley', 'bayley', 2, 'draw'), P('Jaida Parker', 'jaida_parker', 2, 'draw')],
+          titles: [], interference: null, rivalries: [R('resolve', 1, ['Bayley'], ['Jaida Parker'])] },
+        { kind: 'match', position: 4, label: '6-Woman Elimination', stipulation_name: 'Normal', rating: 4.5, outcome: 'decisive', cost: '0',
+          participants: ['Aj Lee', 'Alexa Bliss', 'Bayley', 'Becky Lynch', 'Charlotte Flair', 'Fallon Henley'].map((n, i) => P(n, n.toLowerCase().replace(/ /g, '_'), i + 1, n === 'Fallon Henley' ? 'winner' : 'loser')),
+          titles: [T("Women's United States Champion", 'smackdown-female-midcard', 'changed')], interference: null, rivalries: [NONE] },
+      ],
+    },
+  };
+
+  const ico = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const I = {
+    back: '<path d="M15 18l-6-6 6-6"/>', mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0M12 17v5"/>',
+    swords: '<path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/>', star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
+    hand: '<path d="M18 11V6a2 2 0 00-4 0M14 10V4a2 2 0 00-4 0v2M10 10.5V6a2 2 0 00-4 0v8a8 8 0 0016 0v-4a2 2 0 00-4 0"/>', coin: '<circle cx="12" cy="12" r="9"/><path d="M15 9.5a3 3 0 00-3-1.5c-1.7 0-3 .9-3 2s1.3 1.8 3 2 3 .9 3 2-1.3 2-3 2a3 3 0 01-3-1.5M12 6v2M12 16v2"/>',
+    flip: '<path d="M7 7h11l-3-3M17 17H6l3 3"/>',
+  };
+  const money = (v, signed) => { const n = BigInt(v); const abs = (n < 0n ? -n : n).toLocaleString('en-US'); return `${n < 0n ? '−' : signed && n > 0n ? '+' : ''}$${abs}`; };
+  const count = (v, signed) => { const n = BigInt(v); const abs = (n < 0n ? -n : n).toLocaleString('en-US'); return `${n < 0n ? '−' : signed && n > 0n ? '+' : ''}${abs}`; };
+  const meter = (r) => `<span class="meter" aria-hidden="true">${[0, 1, 2, 3, 4].map((k) => `<span style="--f:${Math.max(0, Math.min(1, (r ?? 0) - k)) * 100}%"></span>`).join('')}</span>`;
+  const lvl = (n) => `<span class="lvl" aria-hidden="true">${[1, 2, 3, 4].map((k) => `<span class="${k <= n ? 'on' : ''}"></span>`).join('')}</span>`;
+  const sidesOf = (m) => { const map = new Map(); m.participants.forEach((p) => map.set(p.side, [...(map.get(p.side) || []), p])); return [...map.keys()].sort().map((k) => map.get(k)); };
+  const names = (side) => side.map((p) => p.name).join(' & ');
+  const plural = (n, w, many = w + 's') => `${n} ${n === 1 ? w : many}`;
+  const TITLE_RESULT = { retained: 'Successful defense', changed: 'New champion', awarded: 'Vacant title awarded', unrecorded: 'Result not recorded' };
+
+  function faces(m) {
+    const sides = sidesOf(m);
+    const decisive = m.outcome === 'decisive';
+    const photo = (side) => `<div class="side${decisive && side.every((p) => p.result === 'loser') ? ' lost' : ''}">${side.slice(0, 2).map((p) => `<img src="${p.image_url}" alt="" loading="lazy">`).join('')}</div>`;
+    return `<div class="photos" aria-hidden="true">${sides.map(photo).join('')}</div>${sides.length === 2 ? '<span class="vs-art" aria-hidden="true"></span>' : ''}`;
+  }
+
+  function rivalryFact(r) {
+    if (!r || r.action === null || r.action === 'none') return '';
+    const a = r.members.filter((m) => m.side === 1).map((m) => m.name).join(' & ');
+    const b = r.members.filter((m) => m.side === 2).map((m) => m.name).join(' & ');
+    if (r.action === 'resolve') {
+      const w = r.winning_side ? (r.winning_side === 1 ? a : b) : null;
+      return `<span class="fact">${ico(I.swords)}<span>Rivalry ended · <b>${w ? `${w} wins it` : 'no winner'}</b></span></span>`;
+    }
+    const what = r.action === 'create' ? 'Rivalry started' : 'Rivalry heats up';
+    return `<span class="fact${r.action === 'create' ? ' hot' : ''}">${ico(I.swords)}<span>${what} · <b>${a} vs ${b}</b></span>${lvl(r.level_after)}</span>`;
+  }
+
+  function matchCard(m, role, financesRecorded, isBest) {
+    const sides = sidesOf(m);
+    const multi = sides.length > 2;
+    const winners = sides.find((s) => s.every((p) => p.result === 'winner'));
+    const title = multi
+      ? m.label
+      : sides.map((s, i) => (i ? '<span class="l"> vs </span>' : '') + names(s)).join('');
+    const result = m.outcome === 'draw' ? 'Ended in a draw' : m.outcome === 'no_contest' ? 'No contest' : winners ? `${winners.length > 1 ? 'Winners' : 'Winner'}: <b style="color:var(--text)">${names(winners)}</b>` : 'Result not recorded';
+    const facts = [
+      ...m.titles.map((t) => `<span class="fact${t.result === 'retained' ? '' : ' hot'}"><img class="belt" src="${t.image_url}" alt=""><span><b>${t.name}</b> · ${TITLE_RESULT[t.result]}</span></span>`),
+      m.interference ? `<span class="fact">${ico(I.hand)}<span><b>${m.interference.wrestler_name}</b> interfered on ${m.interference.target_wrestler_name}</span></span>` : '',
+      ...m.rivalries.map(rivalryFact),
+      financesRecorded ? `<span class="fact">${ico(I.coin)}<span>Cost <b>${money(m.cost)}</b></span></span>` : '',
+    ].join('');
+    return `<article class="sc match${role === 'Main event' ? ' main' : ''}${multi ? ' multi' : ''}" aria-label="${role ? role + ': ' : ''}${multi ? m.label : sides.map(names).join(' vs ')}">
+      ${faces(m)}
+      <div class="copy">
+        ${role === 'Main event' ? '<span class="label">Main event</span>' : ''}
+        <div class="tags">
+          ${role && role !== 'Main event' ? `<span class="pill">${role}</span>` : ''}
+          ${isBest ? `<span class="pill hot">${ico(I.star)} Match of the night</span>` : ''}
+          <span class="kick">${m.label} · ${m.stipulation_name}</span>
+        </div>
+        <h3>${title}</h3>
+        ${multi ? `<span class="note">${sides.map(names).join(' vs ')}</span>` : ''}
+        <span class="note">${result}</span>
+        <span class="rate">${m.rating === null ? '<span class="none">Not rated</span>' : `${m.rating}<small> / 5</small>`}${meter(m.rating)}</span>
+      </div>
+      ${facts ? `<div class="facts">${facts}</div>` : ''}
+    </article>`;
+  }
+
+  function promoCard(p, financesRecorded) {
+    const speakers = p.participants.filter((x) => x.role === 'initiator');
+    const targets = p.participants.filter((x) => x.role === 'target');
+    const hot = p.promo_rating === 'Excellent';
+    const facts = [
+      p.reported_fan_change !== null ? `<span class="fact"><span class="${BigInt(p.reported_fan_change) > 0n ? 'up' : ''}">${count(p.reported_fan_change, true)}</span><span>fans</span></span>` : '',
+      p.reported_money_change !== null ? `<span class="fact"><span class="${BigInt(p.reported_money_change) > 0n ? 'up' : ''}">${money(p.reported_money_change, true)}</span></span>` : '',
+      p.promo_type_id === 'turn' ? `<span class="fact">${ico(I.flip)}<span>Switched between <b>Face</b> and <b>Heel</b></span></span>` : '',
+      p.promo_type_id === 'class_change' ? `<span class="fact">${ico(I.flip)}<span>Primary and secondary <b>classes swapped</b></span></span>` : '',
+      ...p.rivalries.map(rivalryFact),
+      financesRecorded ? `<span class="fact">${ico(I.coin)}<span>Cost <b>${money(p.cost)}</b></span></span>` : '',
+    ].join('');
+    return `<article class="sc promo" aria-label="Promo: ${p.label}">
+      <div class="photos${speakers.concat(targets).length > 1 ? ' duo' : ''}" aria-hidden="true"><div class="side">${speakers.concat(targets).slice(0, 2).map((x) => `<img src="${x.image_url}" alt="" loading="lazy">`).join('')}</div></div>
+      <div class="copy">
+        <div class="tags"><span class="kick">${ico(I.mic)} ${p.label}</span><span class="pill${hot ? ' hot' : ''}">${p.promo_rating ?? 'Not rated'}</span></div>
+        <h3>${speakers.map((x) => x.name).join(' & ')}${targets.length ? `<span class="l"> → ${targets.map((x) => x.name).join(' & ')}</span>` : ''}</h3>
+      </div>
+      ${facts ? `<div class="facts">${facts}</div>` : ''}
+    </article>`;
+  }
+
+  let current = 'w1', filter = 'all';
+  function render() {
+    const data = SHOWS[current];
+    const { event, summary } = data;
+    const segs = [...data.segments].sort((a, b) => a.position - b.position);
+    const matches = segs.filter((s) => s.kind === 'match');
+    const first = matches[0], last = matches[matches.length - 1];
+    const rated = matches.filter((m) => m.rating !== null);
+    const best = rated.length > 1 ? rated.reduce((a, b) => (b.rating > a.rating ? b : a)) : null;
+    const main = matches.length ? last : null;
+    const role = (m) => (m === last && matches.length > 1 ? 'Main event' : m === first && matches.length > 1 ? 'Opener' : m === last ? 'Main event' : '');
+    const bestSides = best ? (sidesOf(best).length > 2 ? best.label : sidesOf(best).map(names).join(' vs ')) : '';
+
+    const hero = `<section class="sc hero" aria-labelledby="show-t">
+      ${main ? faces(main) : ''}
+      <div class="copy">
+        <div class="tags"><span class="pill${event.show_type === 'ple' ? ' hot' : ''}">Weekly show</span><span class="kick">Season ${event.season} · Week ${event.week} · ${event.completed_at}</span></div>
+        <h1 id="show-t">${event.name}</h1>
+        <span class="meta">${plural(summary.match_count, 'match', 'matches')} · ${plural(summary.promo_count, 'promo')} <span>· ${segs.length} segments</span></span>
+        ${best ? `<span class="motn"><span class="pill hot">${ico(I.star)} Match of the night</span><b>${bestSides}</b> · ${best.rating} / 5</span>` : ''}
+      </div>
+      <div class="score"><span class="lbl">Show rating</span><span class="num">${event.rating === null ? '—' : event.rating.toFixed(2)}<small> / 5</small></span>${meter(event.rating)}</div>
+    </section>`;
+
+    const opening = summary.final_money ? (BigInt(summary.final_money) - BigInt(summary.money_change)).toString() : null;
+    const results = summary.finances_recorded || summary.fans_recorded ? `<section aria-label="Show results">
+      <div class="results">
+        ${summary.finances_recorded ? `
+          <div class="stat"><span class="lbl">Card cost</span><b>${money(summary.total_cost)}</b><small>${plural(matches.length, 'match', 'matches')}, ${plural(segs.length - matches.length, 'promo')}</small></div>
+          <div class="stat"><span class="lbl">Budget change</span><b class="${BigInt(summary.money_change) > 0n ? 'up' : ''}">${money(summary.money_change, true)}</b><small>from ${money(opening)}</small></div>
+          <div class="stat total"><span class="lbl">Budget after the show</span><b>${money(summary.final_money)}</b></div>` : ''}
+        ${summary.fans_recorded ? `
+          <div class="stat"><span class="lbl">Fans change</span><b class="${BigInt(summary.fan_change) > 0n ? 'up' : ''}">${count(summary.fan_change, true)}</b><small>Charity and Invasion included</small></div>
+          <div class="stat total"><span class="lbl">Fans after the show</span><b>${count(summary.final_fans)}</b></div>` : ''}
+      </div>
+      <p class="results-note">The budget change counts every income and expense of the show: card cost, show income and promo outcomes.</p>
+    </section>` : '';
+
+    const shown = segs.filter((s) => filter === 'all' || s.kind === filter);
+    const order = `<section aria-labelledby="order-t">
+      <div class="shelf-head"><h2 id="order-t">Running order</h2><span>${segs.length} segments</span>
+        <div class="filter" role="group" aria-label="Segments">
+          ${[['all', 'All'], ['match', 'Matches'], ['promo', 'Promos']].map(([k, l]) => `<button type="button" data-filter="${k}" aria-pressed="${filter === k}">${l}</button>`).join('')}
+        </div>
+      </div>
+      <ol class="order">${shown.map((s) => `<li><span class="pos" aria-hidden="true">${String(s.position).padStart(2, '0')}<small>${s.kind === 'match' ? 'Match' : 'Promo'}</small></span>
+        ${s.kind === 'match' ? matchCard(s, role(s), summary.finances_recorded, s === best) : promoCard(s, summary.finances_recorded)}</li>`).join('')}</ol>
+    </section>`;
+
+    const app = document.getElementById('app');
+    app.innerHTML = `<a href="#" class="back">${ico(I.back)} Show history</a>` + hero + results + order;
+    app.querySelectorAll('[data-filter]').forEach((b) => b.addEventListener('click', () => { filter = b.dataset.filter; render(); }));
+  }
+
+  const BRANDS = { raw: ['#E2231A', '#fff'], smackdown: ['#0078FF', '#fff'], nxt: ['#FFC72C', '#111'], ecw: ['#A259FF', '#fff'], wcw: ['#e08651', '#111'] };
+  document.querySelectorAll('[data-brand]').forEach((b) => b.addEventListener('click', () => {
+    brand = b.dataset.brand; const [c, on] = BRANDS[brand];
+    document.querySelectorAll('[data-brand]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    document.documentElement.style.setProperty('--accent', c);
+    document.documentElement.style.setProperty('--accent-on', on);
+    document.querySelectorAll('[data-brand-logo]').forEach((im) => { im.src = `${IMG}brand-logo/${brand}.png`; });
+  }));
+  document.querySelectorAll('[data-show]').forEach((b) => b.addEventListener('click', () => {
+    current = b.dataset.show; filter = 'all';
+    document.querySelectorAll('[data-show]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    render();
+  }));
+  const params = new URLSearchParams(location.search);
+  if (params.get('show') === 'w6') document.querySelector('[data-show="w6"]').click(); else render();
+</script>
+</body>
+</html>

@@ -75,3 +75,11 @@ Verify in a test career after applying:
 - Verify career deletion still works with the added request rows.
 
 The database script has not been executed or tested against the live project. Its Supabase connector returned `Unknown tool` during implementation.
+
+# Show history main event
+
+Run [mygm_show_history_main_event.sql](mygm_show_history_main_event.sql) once in the Supabase SQL Editor. It replaces `wc_get_mygm_show_history` with the same signature and adds one field per show: `main_event` (`null` for a show without matches, otherwise `segment_id`, `outcome` and the `participants` with `wrestler_id`, `name`, `image_url`, `side` and `result`). The main event is the match with the highest position on the card, as in the record book. Every existing field keeps its meaning, so the current client keeps working before and after the change; the client treats `main_event` as optional.
+
+The script is based on the definition exported on 4 December 2026. Compare the live hash first (the query is in the script header); if it differs, merge by hand instead of running it.
+
+[show-history.test.mjs](../tests/show-history.test.mjs) checks it on local PostgreSQL (see docs/08): highest position, promos after the main event, tag teams, shows without matches, pagination and another account. On 8 December 2026 the app already received `main_event` from the Supabase project, so the script is installed there; the database export has not been refreshed since.

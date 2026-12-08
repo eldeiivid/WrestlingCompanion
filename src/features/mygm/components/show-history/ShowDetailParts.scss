@@ -1,0 +1,130 @@
+@use "../dashboard/dashboard";
+
+// Pieces shared by the show detail cards (c-show-detail.html). Each card places the faces and the VS.
+
+.show-part-meter {
+  display: inline-flex;
+  gap: 3px;
+
+  span {
+    position: relative;
+    overflow: hidden;
+    width: 14px;
+    height: 7px;
+    background: rgba(255, 255, 255, 0.14);
+    transform: skewX(-20deg);
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: var(--fill, 0%);
+      background: var(--accent-fill);
+    }
+  }
+}
+
+.show-part-level {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 4px;
+
+  span {
+    width: 12px;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.18);
+    transform: skewX(-20deg);
+
+    &.is-on {
+      background: var(--accent-fill);
+    }
+  }
+}
+
+.show-part-faces {
+  position: absolute;
+  z-index: -2;
+  display: flex;
+
+  &__side {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+
+    + .show-part-faces__side {
+      margin-left: -8%;
+
+      .is-multi > & {
+        margin-left: -10%;
+      }
+    }
+
+    img {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      -webkit-mask-image: linear-gradient(to top, transparent 0, #000 35%);
+      mask-image: linear-gradient(to top, transparent 0, #000 35%);
+
+      + img {
+        margin-left: -38%;
+      }
+    }
+
+    &.is-grey img {
+      filter: grayscale(1) brightness(0.55);
+    }
+  }
+}
+
+.show-part-vs {
+  @include dashboard.vs-art(70px, 86px);
+  z-index: -1;
+  transform: translate(-50%, -50%);
+}
+
+.show-part-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 5px 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  backdrop-filter: blur(6px);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+
+  b {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  svg {
+    flex: none;
+  }
+
+  img {
+    flex: none;
+    width: auto;
+    height: 22px;
+    filter: drop-shadow(0 2px 6px #000);
+  }
+
+  &.is-hot {
+    background: var(--accent-soft);
+  }
+
+  .is-up {
+    color: var(--green, #a0e0c0);
+    font-weight: 600;
+  }
+}
+
+.show-part-sr {
+  @include dashboard.sr-only;
+}
