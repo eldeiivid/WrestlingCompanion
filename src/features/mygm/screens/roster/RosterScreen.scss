@@ -1,97 +1,67 @@
 @use "../../../../styles/tokens" as t;
+@use "../../components/dashboard/dashboard";
+@use "../../components/career-setup/setup";
 
+// Roster (STYLE-GUIDE §13): page title, search and filters, then a grid of wrestler scene cards.
 .career-roster {
-  --roster-accent: var(--career-accent, #{t.$text-muted});
-  --roster-ink: color-mix(in srgb, var(--roster-accent) 60%, #{t.$text});
-
+  @include t.enter;
   display: grid;
-  gap: 24px;
+  gap: 18px;
   min-width: 0;
-  container-type: inline-size;
   width: 100%;
-  max-width: 1200px;
 
-  &__header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
+  &__sr {
+    @include dashboard.sr-only;
   }
 
-  &__heading-copy {
-    flex: 1;
-    min-width: 0;
-  }
-
-  &__eyebrow {
-    margin: 0 0 8px;
-    color: var(--roster-ink);
-    font-size: 0.6875rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-  }
-
-  &__title {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
+  &__head {
+    @include dashboard.shelf-head;
+    margin: 0;
 
     h1 {
       margin: 0;
-      font-size: clamp(1.875rem, 4vw, 2.625rem);
-      font-weight: 700;
-      letter-spacing: -0.045em;
-      line-height: 1.15;
+      @include t.display;
+      font-size: 40px;
+      line-height: 0.95;
+
+      @media (min-width: t.$screen-md-min) {
+        font-size: 56px;
+      }
+    }
+
+    // The count sits under the title on phones, beside it from tablets
+    > span {
+      @media (max-width: #{t.$screen-md-min - 1px}) {
+        order: 3;
+        flex-basis: 100%;
+      }
     }
   }
 
-  &__total {
-    padding: 4px 8px;
-    background: t.$surface;
-    border-radius: 8px;
-    color: t.$text-muted;
-    font-size: 0.75rem;
-    font-variant-numeric: tabular-nums;
-  }
-
-  &__description {
-    margin: 12px 0 0;
-    color: t.$text-muted;
-    font-size: 0.875rem;
-    line-height: 1.7;
-  }
-
-  &__header-actions {
+  &__actions {
     display: flex;
     align-items: center;
-    flex-shrink: 0;
-    gap: 8px;
-    margin-top: 24px;
+    gap: 10px;
+    margin-left: auto;
+    align-self: center;
   }
 
-  &__market,
-  &__refresh {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    flex-shrink: 0;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border: 1px solid t.$border;
-    border-radius: 13px;
-    color: t.$text-muted;
-    text-decoration: none;
+  &__more {
+    @include dashboard.more-link;
   }
 
-  &__refresh {
-    background: t.$surface;
+  &__icon {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 0;
+    border-radius: 50%;
+    color: var(--text);
 
     &:hover:not(:disabled) {
-      color: t.$text;
-      border-color: var(--roster-accent);
+      background: rgba(255, 255, 255, 0.12);
     }
 
     &:disabled {
@@ -99,415 +69,330 @@
     }
   }
 
-  &__market {
-    background: color-mix(in srgb, var(--roster-accent) 12%, #{t.$background});
-    border-color: color-mix(in srgb, var(--roster-accent) 28%, transparent);
-    color: var(--roster-ink);
-
-    > span,
-    > svg:last-child {
-      display: none;
-    }
-
-    &:hover {
-      border-color: var(--roster-accent);
-    }
+  :focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
   }
 
+  // Search, then the pills; one row from tablets
   &__tools {
-    display: grid;
-    gap: 12px;
-    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
   }
 
   &__search {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    min-height: 50px;
-    padding: 0 14px;
-    background: t.$surface;
-    border: 1px solid t.$border;
-    border-radius: 14px;
+    @include setup.field(46px);
+    flex: 1 1 100%;
 
-    > svg {
-      flex-shrink: 0;
-      color: t.$text-muted;
-    }
-
-    &:focus-within {
-      border-color: var(--roster-accent);
-      box-shadow: 0 0 0 3px
-        color-mix(in srgb, var(--roster-accent) 12%, transparent);
-    }
-
-    input {
-      width: 100%;
-      min-width: 0;
-      min-height: 48px;
-      padding: 12px 0;
-      background: transparent;
-      border: 0;
-      color: t.$text;
-      font-size: 1rem;
-
-      &::placeholder {
-        color: t.$text-muted;
-      }
-
-      &:focus-visible {
-        outline: none;
-      }
+    @media (min-width: t.$screen-md-min) {
+      flex-basis: 280px;
     }
   }
 
+  // One row on every width: the sort takes what the pills leave
   &__toolbar {
     display: flex;
-    gap: 10px;
-    min-width: 0;
-  }
-
-  &__sort {
-    flex: 1;
+    flex: 1 1 100%;
+    gap: 8px;
     min-width: 0;
 
-    select {
-      width: 100%;
-      min-width: 0;
-      min-height: 48px;
-      padding: 10px 12px;
-      background: t.$surface;
-      border: 1px solid t.$border;
-      border-radius: 13px;
-      color: t.$text;
-      font-size: 1rem;
+    @media (min-width: t.$screen-md-min) {
+      flex: 0 1 auto;
+    }
+
+    > .career-roster__pill {
+      flex: none;
     }
   }
 
-  &__filter-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    gap: 8px;
-    min-height: 48px;
-    padding: 10px 14px;
-    background: t.$surface;
-    border: 1px solid t.$border;
-    border-radius: 13px;
-    color: t.$text-muted;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    max-height: 48px;
+  &__pill {
+    @include setup.pill;
+    min-height: 46px;
 
-    > span {
+    &[aria-pressed="true"],
+    &.is-on {
+      @include setup.pill-on;
+    }
+
+    b {
       display: grid;
       place-items: center;
       min-width: 20px;
       height: 20px;
-      padding: 0 4px;
-      background: color-mix(in srgb, var(--roster-accent) 16%, transparent);
-      border-radius: 6px;
-      color: var(--roster-ink);
-      font-size: 0.625rem;
-    }
-
-    &.is-active {
-      border-color: var(--roster-accent);
-      color: var(--roster-ink);
+      padding: 0 5px;
+      background: var(--accent-on);
+      border-radius: 999px;
+      color: var(--accent-fill);
+      font-size: 12px;
     }
   }
 
-  &__filters {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+  // Native select dressed as a pill; 16px so iOS does not zoom
+  &__select {
+    position: relative;
+    display: flex;
+    align-items: center;
     min-width: 0;
-    margin: 0;
-    padding: 18px;
-    background: t.$surface;
-    border: 1px solid rgba(t.$text, 0.08);
-    border-radius: 18px;
-
-    &[hidden] {
-      display: none;
-    }
-  }
-
-  &__field {
-    display: grid;
-    gap: 8px;
-    min-width: 0;
-
-    > span {
-      color: t.$text-muted;
-      font-size: 0.6875rem;
-    }
 
     select {
       width: 100%;
-      min-width: 0;
-      min-height: 48px;
-      padding: 10px;
-      background: t.$background;
-      border: 1px solid t.$border;
-      border-radius: 11px;
-      color: t.$text;
-      font-size: 1rem;
+      min-height: 46px;
+      padding: 0 38px 0 16px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 0;
+      border-radius: 999px;
+      color: var(--text);
+      font: 500 16px t.$font-body;
+      appearance: none;
+      cursor: pointer;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      option {
+        background: var(--card);
+        color: var(--text);
+      }
+    }
+
+    > svg {
+      position: absolute;
+      right: 14px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    &.is-sort {
+      flex: 1 1 0;
+
+      @media (min-width: t.$screen-md-min) {
+        flex: 0 0 200px;
+      }
+
+      // Narrow phones: a long label is cut with an ellipsis rather than pushed to a new row
+      select {
+        padding-right: 30px;
+        padding-left: 12px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      > svg {
+        right: 10px;
+      }
+    }
+  }
+
+  // Active filters as removable pills (same as the market)
+  &__active {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 4px 8px 4px 12px;
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    border: 0;
+    border-radius: 999px;
+    color: var(--text);
+    @include t.display(700, false);
+    font-size: 14px;
+    cursor: pointer;
+
+    small {
+      color: var(--muted);
+      font: 500 11px t.$font-body;
+      text-transform: none;
+    }
+
+    svg {
+      box-sizing: content-box;
+      padding: 3px;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 50%;
+    }
+
+    &:hover svg {
+      background: var(--accent-fill);
+      color: var(--accent-on);
+    }
+  }
+
+  &__clear {
+    min-height: 36px;
+    padding: 0 6px;
+    background: none;
+    border: 0;
+    color: var(--accent-text);
+    @include t.display(700, false);
+    font-size: 15px;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 4px;
     }
   }
 
   &__body {
+    display: grid;
+    gap: 14px;
     min-width: 0;
-    scroll-margin-top: 24px;
+    scroll-margin-top: 90px;
   }
 
-  &__results-bar {
+  &__notice {
+    margin: 0;
+    color: t.$error;
+    font-size: 13px;
+
+    button {
+      padding: 0;
+      background: none;
+      border: 0;
+      color: var(--accent-text);
+      @include t.display(700, false);
+      font-size: 14px;
+    }
+  }
+
+  &__results {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    min-height: 44px;
-    margin-bottom: 12px;
 
     p {
       margin: 0;
-      color: t.$text-muted;
-      font-size: 0.75rem;
-      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      font-size: 13px;
     }
 
     button {
-      min-height: 44px;
-      padding: 8px;
-      background: transparent;
+      padding: 4px 0;
+      background: none;
       border: 0;
-      border-radius: 8px;
-      color: var(--roster-ink);
-      font-size: 0.75rem;
-      font-weight: 600;
+      color: var(--accent-text);
+      @include t.display(700, false);
+      font-size: 15px;
     }
   }
 
-  &__list {
+  // 2 columns on phones, then 3, 4 and 6
+  &__grid {
+    @include t.enter-children(12, 0ms, 35ms);
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    min-width: 0;
+    gap: 10px;
     margin: 0;
     padding: 0;
     list-style: none;
 
-    > li {
-      min-width: 0;
+    @media (min-width: t.$screen-md-min) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (min-width: t.$screen-lg-min) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    @media (min-width: t.$screen-c-min) {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+
+  &__skeleton {
+    @include t.skeleton;
+    height: 290px;
+
+    @media (min-width: t.$screen-md-min) {
+      height: 340px;
     }
   }
 
   &__state {
     display: grid;
     justify-items: center;
-    gap: 16px;
-    padding: 36px 20px;
-    background: t.$surface;
-    border: 1px solid rgba(t.$text, 0.08);
-    border-radius: 22px;
-    color: t.$text-muted;
+    gap: 10px;
+    padding: 44px 20px;
+    background: var(--card);
+    border-radius: t.$radius-card;
+    color: var(--accent-text);
     text-align: center;
 
     h2 {
       margin: 0;
-      color: t.$text;
-      font-size: 1.125rem;
-      letter-spacing: -0.025em;
+      color: var(--text);
+      @include t.display;
+      font-size: 26px;
     }
 
     p {
-      max-width: 48ch;
       margin: 0;
-      font-size: 0.875rem;
-      line-height: 1.7;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    [role="alert"] {
+      color: t.$error;
     }
   }
 
   &__button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 10px 16px;
-    background: t.$background;
-    border: 1px solid t.$border;
-    border-radius: 12px;
-    color: t.$text;
-    font-size: 0.8125rem;
-    font-weight: 600;
+    margin-top: 6px;
+    padding: 10px 18px;
+    background: var(--accent-fill);
+    border: 0;
+    color: var(--accent-on);
+    @include t.cut-s;
+    @include t.display(800, false);
+    font-size: 15px;
     text-decoration: none;
-
-    &:hover {
-      border-color: var(--roster-accent);
-    }
+    text-transform: uppercase;
   }
 
   &__pagination {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 16px;
-    margin-top: 28px;
+    gap: 14px;
+    padding-top: 8px;
+    color: var(--muted);
+    font-size: 14px;
+
+    b {
+      color: var(--text);
+    }
 
     button {
       display: grid;
       place-items: center;
-      width: 44px;
-      height: 44px;
-      padding: 0;
-      background: t.$surface;
-      border: 1px solid t.$border;
-      border-radius: 12px;
-      color: t.$text;
+      width: 42px;
+      height: 42px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 0;
+      border-radius: 50%;
+      color: var(--text);
 
       &:hover:not(:disabled) {
-        border-color: var(--roster-accent);
+        background: var(--accent-fill);
+        color: var(--accent-on);
       }
 
       &:disabled {
         opacity: 0.35;
       }
     }
-
-    > span {
-      color: t.$text-muted;
-      font-size: 0.75rem;
-      font-variant-numeric: tabular-nums;
-
-      strong {
-        color: t.$text;
-        font-weight: 600;
-      }
-    }
-  }
-
-  &__sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    margin: 0;
-    padding: 0;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 }
-
-@container (min-width: #{t.$screen-sm-min}) {
-  .career-roster {
-    &__market {
-      width: auto;
-      padding: 10px 14px;
-      font-size: 0.8125rem;
-      font-weight: 600;
-
-      > span,
-      > svg:last-child {
-        display: inline;
-      }
-    }
-
-    &__list {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
-    }
-  }
-}
-
-@container (min-width: #{t.$screen-md-min}) {
-  .career-roster {
-    &__tools {
-      grid-template-columns:
-        minmax(0, 1fr)
-        minmax(280px, 0.85fr);
-    }
-
-    &__filters {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
-}
-
-@container (min-width: #{t.$screen-lg-min}) {
-  .career-roster__list {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@container (min-width: #{t.$screen-xl-min}) {
-  .career-roster__list {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@container (min-width: 1500px) {
-  .career-roster__list {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@keyframes career-roster-enter {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes career-roster-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .career-roster {
-    &__filters:not([hidden]),
-    &__list {
-      animation: career-roster-enter 200ms ease-out both;
-    }
-
-    &__market,
-    &__refresh,
-    &__filter-toggle,
-    &__button {
-      transition:
-        border-color 160ms ease,
-        color 160ms ease;
-    }
-
-    &__spinner {
-      animation: career-roster-spin 900ms linear infinite;
-    }
-  }
-}
-
-.career-roster {
-  &__title-status { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 16px; color: t.$text-muted; font-size: .8125rem; line-height: 1.6; }
-  &__title-status button { min-height: 44px; padding: 8px 12px; border: 1px solid t.$border; border-radius: 10px; background: t.$surface; color: var(--roster-ink); }
-  a:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid var(--roster-ink); outline-offset: 3px; }
-}
-@container (max-width: 399px) {
-  .career-roster {
-    &__list { grid-template-columns: minmax(0, 1fr); }
-    &__filters { grid-template-columns: minmax(0, 1fr); }
-    &__header { padding: 20px; }
-    &__header-actions { margin-top: 0; }
-  }
-}
-
-.career-roster__toolbar { flex-wrap: wrap; }
-.career-roster__sort { flex-basis: 160px; }

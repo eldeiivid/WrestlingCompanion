@@ -67,7 +67,7 @@ function Choice<T extends string>({
   );
 }
 
-// Market filters (c-market.html §4b): choices apply together with "Show results", so the list
+// Market and roster filters (c-market.html §4b): choices apply together with "Show results", so the list
 // does not reload on every tap. Bottom sheet on phones, centred dialog from 576px.
 export default function MarketFilterDialog({
   value,
