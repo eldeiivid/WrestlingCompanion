@@ -1,0 +1,322 @@
+@use "../../../../styles/tokens" as t;
+@use "../dashboard/dashboard";
+
+// Rivalry card (c-rivalries.html §3): the dashboard rivalry scene, with a menu on the corner.
+// Phones get the ellipse fade around each wrestler, since short wide slots show the photo's backdrop.
+@mixin face-fade {
+  -webkit-mask-image:
+    linear-gradient(to top, transparent 0, #000 40%),
+    radial-gradient(ellipse 62% 95% at 50% 30%, #000 55%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to top, transparent 0, #000 40%),
+    radial-gradient(ellipse 62% 95% at 50% 30%, #000 55%, transparent 100%);
+  mask-composite: intersect;
+}
+
+.rivalry-card {
+  @include dashboard.scene("rivalry-bg-3.webp");
+  gap: 8px;
+  height: 300px;
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.25s;
+
+  @media (min-width: t.$screen-md-min) {
+    height: 340px;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 22px 44px -22px var(--accent-soft);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
+
+  &:has(h3 button:focus-visible) {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 3px;
+  }
+
+  &::before {
+    background: linear-gradient(
+      0deg,
+      var(--card) 30%,
+      color-mix(in srgb, var(--card) 60%, transparent) 50%,
+      transparent 68%
+    );
+    opacity: 1;
+  }
+
+  &.is-lead {
+    @media (min-width: t.$screen-md-min) {
+      height: 400px;
+      padding: 24px;
+    }
+  }
+
+  // Inactive: the texture loses its colour
+  &.is-quiet {
+    background-blend-mode: luminosity, normal;
+  }
+
+  &__sides {
+    position: absolute;
+    z-index: -2;
+    inset: 8px 0 26%;
+    display: flex;
+
+    // A lone finale spans the row: its faces stay near the middle
+    .is-lead & {
+      @media (min-width: t.$screen-md-min) {
+        inset: 0 18% 22%;
+      }
+    }
+  }
+
+  &__side {
+    display: flex;
+    flex: 1;
+    justify-content: center;
+    min-width: 0;
+
+    img {
+      flex: 1;
+      min-width: 0;
+      max-width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      @include face-fade;
+
+      + img {
+        margin-left: -40%;
+      }
+    }
+
+    &.is-grey img,
+    .is-quiet & img {
+      filter: grayscale(1) brightness(0.75);
+    }
+  }
+
+  &__vs {
+    @include dashboard.vs-art(76px, 92px);
+    top: 32%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+
+    @media (min-width: t.$screen-md-min) {
+      width: 92px;
+      height: 112px;
+
+      .is-lead & {
+        width: 120px;
+        height: 146px;
+      }
+    }
+  }
+
+  // The winner's slab, under their side
+  &__winner {
+    position: absolute;
+    z-index: 1;
+    top: 62%;
+    padding: 3px 12px;
+    background: var(--accent-fill);
+    color: var(--accent-on);
+    @include t.display;
+    font-size: 13px;
+    white-space: nowrap;
+    transform: translateX(-50%) skewX(-14deg);
+
+    span {
+      display: inline-block;
+      transform: skewX(14deg);
+    }
+
+    &.is-side-1 {
+      left: 25%;
+    }
+
+    &.is-side-2 {
+      left: 75%;
+    }
+  }
+
+  &__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  &__pill {
+    @include dashboard.pill;
+
+    &.is-hot {
+      @include dashboard.pill(true);
+    }
+
+    &.is-dim {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+    }
+  }
+
+  h3 {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 24px;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+
+    @media (min-width: t.$screen-md-min) {
+      font-size: 26px;
+    }
+
+    .is-lead & {
+      font-size: 32px;
+
+      @media (min-width: t.$screen-md-min) {
+        font-size: 44px;
+      }
+    }
+
+    // The name opens the detail; its ::after covers the card
+    button {
+      padding: 0;
+      background: none;
+      border: 0;
+      color: inherit;
+      font: inherit;
+      letter-spacing: inherit;
+      text-align: left;
+      text-transform: inherit;
+      cursor: pointer;
+      outline: none;
+
+      &::after {
+        content: "";
+        position: absolute;
+        z-index: 0;
+        inset: 0;
+      }
+    }
+  }
+
+  &.is-quiet h3 {
+    color: color-mix(in srgb, var(--text) 75%, var(--muted));
+  }
+
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+  }
+
+  &.is-lead .rivalry-meter {
+    @media (min-width: t.$screen-md-min) {
+      width: 200px;
+    }
+  }
+
+  &__meta {
+    color: var(--muted);
+    font-size: 13px;
+    text-shadow: 0 1px 6px #000;
+
+    b {
+      color: var(--text);
+      font-weight: 600;
+    }
+  }
+
+  // ── Actions menu ──
+  &__menu {
+    position: absolute;
+    z-index: 2;
+    top: 12px;
+    right: 12px;
+
+    summary {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      background: rgba(0, 0, 0, 0.55);
+      border-radius: 50%;
+      color: var(--text);
+      list-style: none;
+      backdrop-filter: blur(6px);
+      cursor: pointer;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      &:hover {
+        background: var(--accent-fill);
+        color: var(--accent-on);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--accent-text);
+        outline-offset: 2px;
+      }
+    }
+
+    &[open] summary {
+      background: var(--accent-fill);
+      color: var(--accent-on);
+    }
+
+    > div {
+      position: absolute;
+      top: 46px;
+      right: 0;
+      display: grid;
+      min-width: 200px;
+      padding: 6px;
+      background: #16171e;
+      border-radius: 6px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    button {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      padding: 0 12px;
+      background: none;
+      border: 0;
+      border-radius: 4px;
+      color: var(--text);
+      font: 600 14px t.$font-body;
+      text-align: left;
+      cursor: pointer;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.06);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--accent-text);
+        outline-offset: -2px;
+      }
+
+      &.is-danger {
+        color: #ff8589;
+      }
+    }
+  }
+}
