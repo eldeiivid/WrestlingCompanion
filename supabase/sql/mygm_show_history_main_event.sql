@@ -6,7 +6,7 @@
 -- Based on the definition exported on 4 December 2026
 -- (supabase/exports/07_funciones.csv, md5 6b074bc1e4917d26b934c936e8fe6ea3).
 -- Before running it, compare with the live definition:
---   select md5(pg_get_functiondef('public.wc_get_mygm_show_history(uuid,integer,integer)'::regprocedure));
+--   select md5(prosrc) from pg_proc where oid = 'public.wc_get_mygm_show_history(uuid,integer,integer)'::regprocedure;
 -- If the hash differs, the live function changed after the export: merge by hand.
 --
 -- Additive change only: every existing field keeps its name, type and meaning.

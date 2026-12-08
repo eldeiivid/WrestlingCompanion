@@ -64,6 +64,15 @@ export interface ResourceMovement {
   segment_id: string | null;
   roster_membership_id: string | null;
   request_id: string | null; // New manual adjustment request only, not a contract request.
+  // Added by supabase/sql/mygm_resource_history_wrestler.sql: the wrestler of a contract
+  // movement (roster_membership_id set), otherwise null. Absent before that script runs.
+  wrestler?: ResourceMovementWrestler | null;
+}
+export interface ResourceMovementWrestler {
+  id: string;
+  name: string;
+  slug: string;
+  image_url: string | null;
 }
 export interface ResourceHistory {
   career_id: string;

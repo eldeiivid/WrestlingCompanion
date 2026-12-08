@@ -1,4 +1,4 @@
 export type {
   MyGmResource, ResourceOrigin, ResourceWeekSummary, ResourceChartWeek,
-  ResourceOverview, ResourceMovement, ResourceHistory, ResourceAdjustment,
+  ResourceOverview, ResourceMovement, ResourceMovementWrestler, ResourceHistory, ResourceAdjustment,
 } from "../../../../../supabase/contracts/mygm-resources.types";

@@ -90,4 +90,12 @@ Run [mygm_record_book_show_main_event.sql](mygm_record_book_show_main_event.sql)
 
 The script is based on the definition exported on 4 December 2026 (md5 `362ac83bcb6289d98ecce36c52a3441c`). Compare the live hash first (the query is in the script header); if it differs, merge by hand instead of running it.
 
-[record-book-show-main-event.test.mjs](../tests/record-book-show-main-event.test.mjs) checks it on local PostgreSQL (see docs/08): highest position, promos after the main event, tag teams with a draw, shows without matches, `best_matches` items unchanged, ranking, ties, pagination and another account. Not executed on the Supabase project yet.
+[record-book-show-main-event.test.mjs](../tests/record-book-show-main-event.test.mjs) checks it on local PostgreSQL (see docs/08): highest position, promos after the main event, tag teams with a draw, shows without matches, `best_matches` items unchanged, ranking, ties, pagination and another account. On 8 December 2026 the app already received `main_event` in the Record Book from the Supabase project, so the script is installed there; the database export has not been refreshed since.
+
+# Resource history wrestler
+
+Run [mygm_resource_history_wrestler.sql](mygm_resource_history_wrestler.sql) once in the Supabase SQL Editor. It replaces `wc_get_mygm_resource_history` with the same signature and `security invoker`, and adds one field per movement: `wrestler`, `{ id, name, slug, image_url }` of the wrestler behind `roster_membership_id` (`wc_roster_memberships.wrestler_id` → `wc_game_wrestlers`). It is filled for contract signings and extensions; it is `null` for every other movement and for fans. Every existing field, the order and the paging keep their meaning, so the current client keeps working before and after the change; the client treats `wrestler` as optional and shows an icon instead of the photo.
+
+The script is based on the definition exported on 4 December 2026 (md5 `7db9761b29c1bb0fd782932ab0d5cc37`, the same body as [mygm_resources.sql](mygm_resources.sql) apart from line endings). The export hashes the function body (`md5(prosrc)`), so compare with the query in the script header; if it differs, merge by hand instead of running it.
+
+[resource-history-wrestler.test.mjs](../tests/resource-history-wrestler.test.mjs) checks it on local PostgreSQL (see docs/08) on top of the resources fixture: contract movements with and without a photo, every other movement and fans with `null`, existing fields, order and paging unchanged, and another account. Installed on the Supabase project on 8 December 2026: the app receives `wrestler` with the photo for all six contract movements of the test career; the database export has not been refreshed since.

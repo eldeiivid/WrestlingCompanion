@@ -1,0 +1,126 @@
+@use "../../../../styles/tokens" as t;
+
+// Manual adjustment (c-budget.html §5) on top of the contract dialog frame (ContractModal.scss)
+.resource-adjustment {
+  &__head {
+    min-height: 120px;
+
+    @media (min-width: t.$screen-sm-min) {
+      min-height: 130px;
+    }
+  }
+
+  &__fields {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    &:disabled {
+      opacity: 0.6;
+    }
+  }
+
+  &__direction {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 3px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: t.$radius-card;
+
+    button {
+      min-height: 44px;
+      padding: 4px 10px;
+      background: none;
+      border: 0;
+      border-radius: t.$radius-card;
+      color: var(--muted);
+      @include t.display(700, false);
+      font-size: 16px;
+      cursor: pointer;
+
+      &:hover {
+        color: var(--text);
+      }
+
+      &[aria-pressed="true"] {
+        background: var(--accent-fill);
+        color: var(--accent-on);
+      }
+    }
+  }
+
+  // The amount is the point of the dialog: big display figures
+  &__amount input {
+    @include t.display;
+    font-size: 28px;
+  }
+
+  &__reason {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 88px;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 0;
+    border-radius: t.$radius-card;
+    color: var(--text);
+    font: 16px t.$font-body;
+    resize: vertical;
+
+    &::placeholder {
+      color: var(--muted);
+    }
+  }
+
+  &__preview {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+    margin: 0;
+    padding: 14px 16px;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: t.$radius-card;
+
+    > div {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+
+      &:last-child {
+        text-align: right;
+      }
+    }
+
+    > svg {
+      color: var(--accent-text);
+    }
+
+    dt {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    dd {
+      margin: 0;
+      @include t.display;
+      font-size: 26px;
+      line-height: 1;
+      overflow-wrap: anywhere;
+
+      &.up {
+        color: var(--green);
+      }
+
+      &.down {
+        color: t.$error;
+      }
+    }
+  }
+}
