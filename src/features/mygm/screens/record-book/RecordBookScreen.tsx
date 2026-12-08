@@ -5,7 +5,8 @@ import { Sparkles, Star, Swords, Trophy } from "lucide-react";
 import RatingRecordsRanking from "../../components/record-book/rankings/RatingRecordsRanking";
 import ReignRecordsRanking from "../../components/record-book/rankings/ReignRecordsRanking";
 import WrestlerRecordsRanking from "../../components/record-book/rankings/WrestlerRecordsRanking";
-
+import { seasonWeek } from "../../rules/brandColor";
+import { recordPresentation, sectionRecords } from "../../rules/recordBook";
 import type {
   RecordBookRecord,
   RecordBookSection,
@@ -14,203 +15,167 @@ import type { MyGmOutletContext } from "../../types/mygm.types";
 
 import "./RecordBookScreen.scss";
 
-const sectionOptions: {
+const sections: {
   value: RecordBookSection;
   label: string;
   icon: typeof Trophy;
 }[] = [
-  {
-    value: "championships",
-    label: "Championships",
-    icon: Trophy,
-  },
-  {
-    value: "matches",
-    label: "Matches",
-    icon: Swords,
-  },
-  {
-    value: "shows",
-    label: "Shows",
-    icon: Star,
-  },
-  {
-    value: "wrestlemania",
-    label: "WrestleMania",
-    icon: Sparkles,
-  },
+  { value: "championships", label: "Championships", icon: Trophy },
+  { value: "matches", label: "Matches", icon: Swords },
+  { value: "shows", label: "Shows", icon: Star },
+  { value: "wrestlemania", label: "WrestleMania", icon: Sparkles },
 ];
 
-const recordOptions: Record<
-  RecordBookSection,
-  { value: RecordBookRecord; label: string }[]
-> = {
-  championships: [
-    { value: "longest_reigns", label: "Longest reigns" },
-    { value: "most_defenses", label: "Most successful defenses" },
-    { value: "most_reigns", label: "Most championship reigns" },
-  ],
-  matches: [
-    { value: "most_wins", label: "Most wins" },
-    { value: "most_matches", label: "Most match appearances" },
-    { value: "high_rated_matches", label: "Most 4.5+ star matches" },
-  ],
-  shows: [
-    { value: "best_shows", label: "Highest-rated shows" },
-    { value: "best_matches", label: "Highest-rated matches" },
-  ],
-  wrestlemania: [
-    {
-      value: "wrestlemania_main_events",
-      label: "Most WrestleMania main events",
-    },
-  ],
-};
+const WEEKS_PER_SEASON = 50;
+const CYCLE = 5;
 
-const defaultRecords: Record<RecordBookSection, RecordBookRecord> = {
-  championships: "longest_reigns",
-  matches: "most_wins",
-  shows: "best_shows",
-  wrestlemania: "wrestlemania_main_events",
-};
+// Before the first WrestleMania: how far the season is from Week 50
+function WrestleManiaAhead({ currentTick }: { currentTick: number }) {
+  const { season, week } = seasonWeek(currentTick);
+  const weeksLeft = WEEKS_PER_SEASON - week;
+  const cyclesDone = Math.floor((week - 1) / CYCLE);
 
-function renderRanking(careerId: string, record: RecordBookRecord) {
-  switch (record) {
-    case "longest_reigns":
-    case "most_defenses":
-      return <ReignRecordsRanking careerId={careerId} record={record} />;
-
-    case "most_reigns":
-    case "most_wins":
-    case "most_matches":
-    case "high_rated_matches":
-    case "wrestlemania_main_events":
-      return <WrestlerRecordsRanking careerId={careerId} record={record} />;
-
-    case "best_shows":
-    case "best_matches":
-      return <RatingRecordsRanking careerId={careerId} record={record} />;
-  }
+  return (
+    <div className="record-ranking__empty">
+      <Sparkles size={34} aria-hidden="true" />
+      <h3>The grandest stage is still ahead</h3>
+      <p>
+        WrestleMania closes Season {season} in Week {WEEKS_PER_SEASON}
+        {weeksLeft > 0 ? (
+          <>
+            , <b>{weeksLeft === 1 ? "1 week" : `${weeksLeft} weeks`}</b> from
+            now
+          </>
+        ) : (
+          ", the next show you book"
+        )}
+        . Whoever main-events it goes in here.
+      </p>
+      <span className="record-ranking__road" aria-hidden="true">
+        {Array.from({ length: WEEKS_PER_SEASON / CYCLE }, (_, index) => (
+          <span key={index} className={index < cyclesDone ? "is-on" : ""} />
+        ))}
+      </span>
+    </div>
+  );
 }
 
+// Record Book (c-record-book.html): sections, the record chips and the selected ranking
 export default function RecordBookScreen() {
   const { career } = useOutletContext<MyGmOutletContext>();
   const [searchParams, setSearchParams] = useSearchParams();
-
   const headingId = useId();
   const contentId = useId();
 
-  const selectedSection =
-    sectionOptions.find(
-      (option) => option.value === searchParams.get("section"),
-    )?.value ?? "championships";
+  const section =
+    sections.find((option) => option.value === searchParams.get("section"))
+      ?.value ?? "championships";
+  const records = sectionRecords[section];
+  const record =
+    records.find((option) => option === searchParams.get("record")) ??
+    records[0];
 
-  const availableRecords = recordOptions[selectedSection];
+  const lastShown = career.current_tick - 1;
+  const through = lastShown >= 1 ? seasonWeek(lastShown) : null;
 
-  const selectedRecord =
-    availableRecords.find(
-      (option) => option.value === searchParams.get("record"),
-    )?.value ?? defaultRecords[selectedSection];
-
-  function handleSectionChange(section: RecordBookSection) {
-    if (section === selectedSection) {
-      return;
-    }
-
+  function select(
+    nextSection: RecordBookSection,
+    nextRecord: RecordBookRecord,
+  ) {
+    if (nextSection === section && nextRecord === record) return;
     setSearchParams((previous) => {
       const next = new URLSearchParams(previous);
-
-      next.set("section", section);
-      next.set("record", defaultRecords[section]);
-
+      next.set("section", nextSection);
+      next.set("record", nextRecord);
       return next;
     });
   }
 
-  function handleRecordChange(record: RecordBookRecord) {
-    if (
-      record === selectedRecord ||
-      !availableRecords.some((option) => option.value === record)
-    ) {
-      return;
+  function renderRanking() {
+    const props = { careerId: career.id, brandLogoUrl: career.brand_logo_url };
+    switch (record) {
+      case "longest_reigns":
+      case "most_defenses":
+        return <ReignRecordsRanking {...props} record={record} />;
+      case "best_shows":
+      case "best_matches":
+        return <RatingRecordsRanking {...props} record={record} />;
+      case "wrestlemania_main_events":
+        return (
+          <WrestlerRecordsRanking
+            {...props}
+            record={record}
+            empty={<WrestleManiaAhead currentTick={career.current_tick} />}
+          />
+        );
+      default:
+        return <WrestlerRecordsRanking {...props} record={record} />;
     }
-
-    setSearchParams((previous) => {
-      const next = new URLSearchParams(previous);
-
-      next.set("section", selectedSection);
-      next.set("record", record);
-
-      return next;
-    });
   }
 
   return (
-    <section className="record-book-screen" aria-labelledby={headingId}>
-      <header className="record-book-screen__header">
-        <div>
-          <p className="record-book-screen__eyebrow">
-            The legacy of your brand
-          </p>
-
-          <h1 id={headingId}>Record Book</h1>
-
-          <p className="record-book-screen__description">
-            Historic reigns, standout performances and the names setting the
-            standard.
-          </p>
-        </div>
-
+    <section className="record-book" aria-labelledby={headingId}>
+      <header className="record-book__head">
+        <h1 id={headingId}>Record Book</h1>
+        <span className="record-book__sub">
+          Milestones that define your career
+          {through && (
+            <>
+              {" · "}on the record through{" "}
+              <b>
+                Season {through.season} · Week {through.week}
+              </b>
+            </>
+          )}
+        </span>
       </header>
 
-      <nav
-        className="record-book-screen__sections"
+      <div
+        className="record-book__sections"
+        role="group"
         aria-label="Record Book sections"
       >
-        {sectionOptions.map((option) => {
+        {sections.map((option) => {
           const Icon = option.icon;
-          const isSelected = selectedSection === option.value;
-
           return (
             <button
               key={option.value}
-              className={`record-book-screen__section-button${
-                isSelected ? " is-active" : ""
-              }`}
               type="button"
-              aria-pressed={isSelected}
+              aria-pressed={section === option.value}
               aria-controls={contentId}
-              onClick={() => handleSectionChange(option.value)}
+              onClick={() =>
+                select(option.value, sectionRecords[option.value][0])
+              }
             >
-              <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
-              <span>{option.label}</span>
+              <Icon size={20} aria-hidden="true" />
+              {option.label}
             </button>
           );
         })}
-      </nav>
+      </div>
 
-      {availableRecords.length > 1 && (
-        <div className="record-book-screen__records" role="group" aria-label="Record type">
-          {availableRecords.map((option) => (
+      {records.length > 1 && (
+        <div
+          className="record-book__records"
+          role="group"
+          aria-label="Record type"
+        >
+          {records.map((option) => (
             <button
-              key={option.value}
+              key={option}
               type="button"
-              aria-pressed={selectedRecord === option.value}
+              aria-pressed={record === option}
               aria-controls={contentId}
-              onClick={() => handleRecordChange(option.value)}
+              onClick={() => select(section, option)}
             >
-              {option.label}
+              {recordPresentation[option].chip}
             </button>
           ))}
         </div>
       )}
 
-      <div
-        key={`ranking:${career.id}:${selectedRecord}`}
-        id={contentId}
-        className="record-book-screen__rankings"
-      >
-        {renderRanking(career.id, selectedRecord)}
+      <div id={contentId} key={`${career.id}:${record}`}>
+        {renderRanking()}
       </div>
     </section>
   );

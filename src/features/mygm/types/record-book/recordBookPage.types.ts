@@ -4,10 +4,7 @@ import type {
 } from "../championships/championships.types";
 
 export type RecordBookSection =
-  | "championships"
-  | "matches"
-  | "shows"
-  | "wrestlemania";
+  "championships" | "matches" | "shows" | "wrestlemania";
 
 export type ReignRecordKind = "longest_reigns" | "most_defenses";
 
@@ -21,9 +18,7 @@ export type WrestlerRecordKind =
 export type RatingRecordKind = "best_shows" | "best_matches";
 
 export type RecordBookRecord =
-  | ReignRecordKind
-  | WrestlerRecordKind
-  | RatingRecordKind;
+  ReignRecordKind | WrestlerRecordKind | RatingRecordKind;
 
 export interface GetRecordBookInput<
   TRecord extends RecordBookRecord = RecordBookRecord,
@@ -105,10 +100,7 @@ export interface RecordBookEvent {
 }
 
 export type RecordBookParticipantResult =
-  | "winner"
-  | "loser"
-  | "draw"
-  | "no_contest";
+  "winner" | "loser" | "draw" | "no_contest";
 
 export interface RecordBookMatchParticipant {
   wrestler_id: string;
@@ -127,11 +119,21 @@ export interface RecordBookMatch {
   participants: RecordBookMatchParticipant[];
 }
 
+// The match with the highest position on a show's card
+// (supabase/sql/mygm_record_book_show_main_event.sql)
+export interface RecordBookMainEvent {
+  segment_id: string;
+  outcome: "decisive" | "draw" | "no_contest" | null;
+  participants: RecordBookMatchParticipant[];
+}
+
 export interface ShowRatingRecordItem extends RecordBookRank {
   id: string;
   kind: "show";
   event: RecordBookEvent;
   match: null;
+  // Missing until the script is installed; null for a show without matches
+  main_event?: RecordBookMainEvent | null;
 }
 
 export interface MatchRatingRecordItem extends RecordBookRank {
@@ -139,6 +141,7 @@ export interface MatchRatingRecordItem extends RecordBookRank {
   kind: "match";
   event: RecordBookEvent;
   match: RecordBookMatch;
+  main_event?: null;
 }
 
 export type RatingRecordItem = ShowRatingRecordItem | MatchRatingRecordItem;

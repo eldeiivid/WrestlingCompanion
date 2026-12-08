@@ -83,3 +83,11 @@ Run [mygm_show_history_main_event.sql](mygm_show_history_main_event.sql) once in
 The script is based on the definition exported on 4 December 2026. Compare the live hash first (the query is in the script header); if it differs, merge by hand instead of running it.
 
 [show-history.test.mjs](../tests/show-history.test.mjs) checks it on local PostgreSQL (see docs/08): highest position, promos after the main event, tag teams, shows without matches, pagination and another account. On 8 December 2026 the app already received `main_event` from the Supabase project, so the script is installed there; the database export has not been refreshed since.
+
+# Record book show main event
+
+Run [mygm_record_book_show_main_event.sql](mygm_record_book_show_main_event.sql) once in the Supabase SQL Editor. It replaces `wc_get_mygm_rating_records` with the same signature and adds one field per item: `main_event`, with the same shape and rule as in the show history (the match with the highest position on the card). It is filled only for `best_shows` items; it is `null` for `best_matches` items and for a show without matches. Every existing field keeps its meaning, so the current client keeps working before and after the change; the client must treat `main_event` as optional and fall back to the brand logo.
+
+The script is based on the definition exported on 4 December 2026 (md5 `362ac83bcb6289d98ecce36c52a3441c`). Compare the live hash first (the query is in the script header); if it differs, merge by hand instead of running it.
+
+[record-book-show-main-event.test.mjs](../tests/record-book-show-main-event.test.mjs) checks it on local PostgreSQL (see docs/08): highest position, promos after the main event, tag teams with a draw, shows without matches, `best_matches` items unchanged, ranking, ties, pagination and another account. Not executed on the Supabase project yet.
