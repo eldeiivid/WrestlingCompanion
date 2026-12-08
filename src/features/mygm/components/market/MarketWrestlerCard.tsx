@@ -1,17 +1,19 @@
-import { useMyGmCareerPath } from "../../hooks/useMyGmCareerPath";
-import { useId, useState } from "react";
-import { ArrowUpRight, Mic, Sparkles, UserRound } from "lucide-react";
 import { Link } from "react-router-dom";
+import { UserRound } from "lucide-react";
 
+import { useMyGmCareerPath } from "../../hooks/useMyGmCareerPath";
 import type {
   MarketCategory,
   MarketWrestler,
 } from "../../types/market/market.types";
+import CareerSetupArtwork from "../career-setup/CareerSetupArtwork";
+import { marketProfilePath } from "./marketOptions";
 
 import "./MarketWrestlerCard.scss";
 
 interface MarketWrestlerCardProps {
   wrestler: MarketWrestler;
+  onSign: (wrestler: MarketWrestler) => void;
 }
 
 const categoryLabels: Record<MarketCategory, string> = {
@@ -20,104 +22,90 @@ const categoryLabels: Record<MarketCategory, string> = {
   local: "Local",
 };
 
+// Free agent card (c-market.html §4): the roster card with a "Free agent" tag and a Sign button.
+// The name links to the profile and its ::after covers the card, so the button stays a sibling.
 export default function MarketWrestlerCard({
   wrestler,
+  onSign,
 }: MarketWrestlerCardProps) {
   const careerPath = useMyGmCareerPath();
-  const headingId = useId();
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const profilePath = marketProfilePath(careerPath, wrestler);
 
   const primaryClass = wrestler.primary_class?.trim() ?? "";
   const secondaryClass = wrestler.secondary_class?.trim() ?? "";
-  const profilePath = wrestler.career_wrestler_id
-    ? `${careerPath}/market/wrestlers/${wrestler.career_wrestler_id}`
-    : wrestler.catalog_wrestler_id
-      ? `${careerPath}/market/catalog/${wrestler.catalog_wrestler_id}`
-      : null;
-
   const hasSecondaryClass =
     (wrestler.in_ring_skill ?? 0) >= 15 &&
     secondaryClass !== "" &&
     secondaryClass.toLowerCase() !== primaryClass.toLowerCase();
+  const mic = wrestler.mic_skill;
 
   return (
-    <article className="market-wrestler-card" aria-labelledby={headingId}>
-      <div className="market-wrestler-card__image">
-        <span className="market-wrestler-card__category">
+    <article className="market-card">
+      <span className="market-card__photo" aria-hidden="true">
+        <CareerSetupArtwork
+          src={wrestler.image_url}
+          fallback={<UserRound size={56} strokeWidth={1.2} />}
+        />
+      </span>
+
+      <span className="market-card__top">
+        <span className="market-card__tag">Free agent</span>
+        <span className="market-card__pill">
           {wrestler.mygm_category
             ? categoryLabels[wrestler.mygm_category]
             : "Uncategorized"}
         </span>
+      </span>
 
-        <div className="market-wrestler-card__portrait" aria-hidden="true">
-          {wrestler.image_url && wrestler.image_url !== failedUrl ? (
-            <img
-              src={wrestler.image_url}
-              alt=""
-              loading="lazy"
-              onError={() => setFailedUrl(wrestler.image_url)}
-            />
+      <span className="market-card__kick">
+        {wrestler.role === "face" ? "Face" : "Heel"}
+        {" · "}
+        {wrestler.gender === "male" ? "Male" : "Female"}
+      </span>
+      <h3>
+        {profilePath ? (
+          <Link to={profilePath}>{wrestler.name}</Link>
+        ) : (
+          wrestler.name
+        )}
+      </h3>
+      <span className="market-card__meta">
+        {primaryClass || "Class not recorded"}
+        {hasSecondaryClass && ` · ${secondaryClass}`}
+      </span>
+
+      <span className="market-card__stats">
+        <span>
+          <small>Mic</small>
+          {mic === null ? (
+            <b>—</b>
           ) : (
-            <UserRound size={64} strokeWidth={1.25} />
-          )}
-        </div>
-      </div>
-
-      <div className="market-wrestler-card__content">
-        <header className="market-wrestler-card__header">
-          <h2 id={headingId}>{wrestler.name}</h2>
-
-          <p className="market-wrestler-card__meta">
-            {wrestler.gender === "male" ? "Male" : "Female"}
-            {" · "}
-            {wrestler.role === "face" ? "Face" : "Heel"}
-          </p>
-        </header>
-
-        <div className="market-wrestler-card__classes">
-          <p>
-            <span className="market-wrestler-card__sr-only">
-              Primary class:{" "}
+            <span
+              className="market-card__mic"
+              role="img"
+              aria-label={`Mic skill ${mic} of 5`}
+            >
+              {[1, 2, 3, 4, 5].map((point) => (
+                <i key={point} className={point <= mic ? "is-on" : undefined} />
+              ))}
             </span>
-            {primaryClass || "Class not recorded"}
-          </p>
-
-          {hasSecondaryClass && (
-            <p className="market-wrestler-card__secondary">
-              Secondary: {secondaryClass}
-            </p>
           )}
-        </div>
+        </span>
+        <span>
+          <small>Ring</small>
+          <b>{wrestler.in_ring_skill ?? "—"}</b>
+        </span>
+      </span>
 
-        <dl className="market-wrestler-card__stats">
-          <div>
-            <dt className="market-wrestler-card__sr-only">Mic skill</dt>
-            <dd>
-              {wrestler.mic_skill === null
-                ? <><Mic size={16} aria-hidden="true" /><span>Not recorded</span></>
-                : <span className="market-wrestler-card__mic-rating" role="img" aria-label={`Mic skill: ${wrestler.mic_skill} of 5`}>
-                    {[1, 2, 3, 4, 5].map((point) => (
-                      <Mic key={point} size={16} aria-hidden="true" className={point <= wrestler.mic_skill! ? "is-active" : ""} />
-                    ))}
-                  </span>}
-            </dd>
-          </div>
-
-          <div>
-            <dt className="market-wrestler-card__sr-only">Ring level</dt>
-            <dd><Sparkles size={17} aria-hidden="true" />{wrestler.in_ring_skill ?? "Not recorded"}</dd>
-          </div>
-        </dl>
-
-        {profilePath ? <Link
-          className="market-wrestler-card__button"
-          to={profilePath}
-          aria-label={`View profile: ${wrestler.name}`}
-        >
-          View profile
-          <ArrowUpRight size={16} aria-hidden="true" />
-        </Link> : <p className="market-wrestler-card__unavailable">Profile unavailable</p>}
-      </div>
+      <button
+        className="market-card__sign"
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={`Sign ${wrestler.name}`}
+        onClick={() => onSign(wrestler)}
+      >
+        Sign
+      </button>
     </article>
   );
 }

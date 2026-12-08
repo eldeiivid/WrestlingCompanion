@@ -197,10 +197,13 @@ $danger: #e5484d;
     min-height: 0;
   }
 
+  // One shrinkable column: nothing inside may widen the dialog (no sideways scroll)
   &__scroll {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
     min-height: 0;
+    overflow-x: hidden;
     padding: 6px 20px 20px;
     overflow-y: auto;
     overscroll-behavior-y: contain;
