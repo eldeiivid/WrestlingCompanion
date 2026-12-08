@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>C · Title detail — Wrestling Book redesign</title>
+<link rel="stylesheet" href="./shared.css">
+<style>
+  /* Same accent system as c-dashboard.html: the show colour drives every highlight */
+  :root {
+    --accent: #0078FF; --accent-on: #fff;
+    --accent-text: color-mix(in srgb, var(--accent) 65%, #fff);
+    --accent-soft: color-mix(in srgb, var(--accent) 32%, transparent);
+    --accent-tint: color-mix(in srgb, var(--accent) 70%, transparent);
+    --card: #0d0e13;
+    /* Owner's AI background (src/assets/backgrounds/champions-bg.webp), same as the Titles screen */
+    --stage: url("../../src/assets/backgrounds/champions-bg.webp");
+  }
+  body { padding-bottom: 64px; }
+  .wrap { width: 100%; max-width: 1600px; margin-inline: auto; padding-inline: 28px; }
+
+  /* Prototype-only switchers */
+  .proto { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 28px; background: #000; font-size: 12px; color: var(--muted); }
+  .proto + .proto { padding-top: 0; }
+  .proto button { padding: 3px 10px; border: 1px solid #2a2a2a; background: #111; color: var(--text); font: 700 12px var(--display); text-transform: uppercase; cursor: pointer; }
+  .proto button[aria-pressed="true"] { background: var(--accent); color: var(--accent-on); border-color: var(--accent); }
+
+  /* Top bar (same as the app) */
+  .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: stretch; gap: 20px; height: 68px; padding: 0 28px; background: radial-gradient(420px 140% at 0% 50%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%), rgba(7,8,11,.9); backdrop-filter: blur(10px); }
+  .top > * { display: flex; align-items: center; }
+  .top .career { gap: 12px; }
+  .top .career .logo { height: 36px; width: auto; }
+  .top nav { margin: 0 auto; }
+  .top nav a { position: relative; height: 100%; display: flex; align-items: center; padding: 0 13px; font: italic 800 18px var(--display); text-transform: uppercase; color: var(--muted); }
+  .top nav a[aria-current] { color: var(--text); }
+  .top nav a[aria-current]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 4px; transform: skewX(-20deg); background: var(--accent); }
+  .top .cta { align-self: center; padding: 10px 18px; font-size: 16px; background: var(--accent); color: var(--accent-on); }
+  .tabbar { display: none; }
+
+  .kick { font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); }
+  .pill { align-self: flex-start; padding: 3px 10px; border-radius: 999px; font: 700 12px var(--display); text-transform: uppercase; background: rgba(255,255,255,.1); color: var(--text); }
+  .pill.hot { background: var(--accent); color: var(--accent-on); }
+  .shelf-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 0 0 14px; }
+  .shelf-head h2 { margin: 0; font: italic 800 32px var(--display); text-transform: uppercase; }
+  .shelf-head > span { color: var(--muted); font-size: 13px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .stage { background-color: var(--card); background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--stage); background-size: cover; background-position: center top; background-blend-mode: color, normal; }
+  .btn-s { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 16px; border: 0; font: 800 15px var(--display); text-transform: uppercase; cursor: pointer; }
+  .btn-accent { background: var(--accent); color: var(--accent-on); }
+  .btn-ghost { background: rgba(255,255,255,.08); color: var(--text); }
+  .btn-ghost:hover { background: rgba(255,255,255,.14); }
+
+  .back { display: inline-flex; align-items: center; gap: 6px; margin-top: 18px; color: var(--accent-text); font: 700 16px var(--display); text-transform: uppercase; }
+  .back:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+  /* ── 1. The belt on display: title name, belt under the light, the champion behind it ── */
+  .exhibit { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; min-height: 640px; margin-top: 12px; padding: 30px 24px 62px; text-align: center; border-radius: 4px; }
+  .exhibit::before { content: ""; position: absolute; z-index: -1; inset: 0; background: radial-gradient(50% 35% at 50% 100%, var(--accent-soft), transparent 70%), linear-gradient(0deg, var(--card) 26%, color-mix(in srgb, var(--card) 35%, transparent) 50%, transparent 72%); }
+  .exhibit .title-kick { position: absolute; top: 26px; left: 0; right: 0; }
+  .exhibit h1 { position: absolute; top: 48px; left: 24px; right: 24px; margin: 0; font: italic 800 64px/.9 var(--display); text-transform: uppercase; text-shadow: 0 4px 24px rgba(0,0,0,.8); }
+  .exhibit .ph { position: absolute; z-index: -2; inset: 70px 25% 26%; display: flex; justify-content: center; }
+  .exhibit .ph img { flex: 1; min-width: 0; max-width: 70%; height: 100%; object-fit: cover; object-position: top center; }
+  .exhibit .ph img + img { margin-left: -10%; }
+  .exhibit .belt { width: min(80%, 440px); height: 150px; object-fit: contain; margin-bottom: 10px; filter: drop-shadow(0 12px 28px rgba(0,0,0,.9)); }
+  .exhibit .holder-kick { font: 700 13px var(--display); text-transform: uppercase; color: var(--muted); letter-spacing: .04em; }
+  .exhibit h2 { margin: 0; font: italic 800 48px/.92 var(--display); text-transform: uppercase; text-shadow: 0 2px 14px rgba(0,0,0,.85); }
+  .exhibit h2 a:hover { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+  .exhibit .since { color: var(--muted); font-size: 14px; }
+  .exhibit .since b { color: var(--text); font-weight: 600; }
+  .facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
+  .facts > span { display: grid; gap: 4px; min-width: 96px; padding: 8px 12px; background: rgba(255,255,255,.06); border-radius: 4px; }
+  .facts b { font: italic 800 26px/1 var(--display); }
+  .facts small { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .facts .btn-s { align-self: stretch; }
+  .exhibit.vacant .belt { filter: grayscale(1) drop-shadow(0 12px 28px rgba(0,0,0,.9)); opacity: .6; }
+  .exhibit.vacant h2 { color: var(--muted); }
+  .exhibit.vacant .pill { align-self: center; margin-top: 10px; }
+
+  /* Title plaque: the summary the API already returns */
+  .plaque { display: flex; justify-content: center; margin: -34px auto 0; position: relative; z-index: 1; width: max-content; max-width: calc(100% - 32px); border-radius: 4px; background: #0b0c11; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), 0 16px 30px rgba(0,0,0,.5); }
+  .plaque > div { display: grid; gap: 4px; min-width: 120px; padding: 12px 18px; text-align: center; }
+  .plaque > div + div { box-shadow: -1px 0 0 rgba(255,255,255,.08); }
+  .plaque dt { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .plaque dd { margin: 0; font: italic 800 28px/1 var(--display); }
+
+  section.block { margin-top: 40px; }
+
+  /* ── 2. Title records (optional): derived from every reign ── */
+  .records { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+  /* A plaque per record: the figure in big type, the holder's photo melting in on the right */
+  .record { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; min-width: 0; height: 168px; padding: 16px 18px; border-radius: 4px; }
+  .record::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, var(--card) 38%, color-mix(in srgb, var(--card) 40%, transparent) 70%, transparent); }
+  .record .ph { position: absolute; z-index: -2; top: 0; right: 0; bottom: 0; width: 55%; }
+  .record .ph img { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+  .record small { margin-bottom: auto; font: 700 12px var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); }
+  .record .value { display: flex; align-items: baseline; gap: 8px; font: italic 800 56px/.9 var(--display); text-transform: uppercase; }
+  .record .value span { font: 700 13px var(--display); letter-spacing: .04em; color: var(--muted); }
+  .record .name { font: italic 800 20px/1 var(--display); text-transform: uppercase; text-shadow: 0 2px 10px rgba(0,0,0,.8); }
+
+  /* ── 3. Lineage: a timeline, newest first. The bar compares each reign with the longest one ── */
+  .lineage { position: relative; display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .lineage::before { content: ""; position: absolute; top: 28px; bottom: 28px; left: 27px; width: 2px; background: linear-gradient(var(--accent), rgba(255,255,255,.12) 35%); }
+  .reign { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 16px; }
+  .reign .node { position: relative; z-index: 1; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #0b0c11; box-shadow: inset 0 0 0 2px rgba(255,255,255,.14); color: var(--accent-text); font: italic 800 24px/1 var(--display); }
+  .reign.current .node { background: var(--accent); color: var(--accent-on); box-shadow: 0 0 0 6px var(--accent-soft); }
+  .reign .card { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: center; gap: 8px 18px; min-width: 0; padding: 14px 18px; border-radius: 4px; background: var(--card); }
+  .reign.current .card { background: radial-gradient(70% 160% at 0% 50%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%), var(--card); }
+  .reign .who { position: relative; width: 72px; height: 72px; }
+  .reign .who img { width: 72px; height: 72px; border-radius: 4px; object-fit: cover; object-position: top; background: rgba(255,255,255,.06); }
+  .reign .who img + img { position: absolute; right: -8px; bottom: -8px; width: 40px; height: 40px; border-radius: 50%; box-shadow: 0 0 0 3px var(--card); }
+  .reign .copy { display: grid; gap: 4px; min-width: 0; }
+  .reign h3 { margin: 0; font: italic 800 24px/1 var(--display); text-transform: uppercase; }
+  .reign h3 a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .reign .pill { margin-left: 8px; vertical-align: 3px; }
+  .reign .path { color: var(--muted); font-size: 13px; }
+  .reign .path b { color: var(--text); font-weight: 500; }
+  .reign .bar { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+  .reign .track { flex: 1; max-width: 360px; height: 6px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .reign .track i { display: block; height: 100%; border-radius: inherit; background: rgba(255,255,255,.4); }
+  .reign.current .track i { background: var(--accent); }
+  .reign .bar small { flex: none; color: var(--muted); font-size: 12px; }
+  .reign .bar small b { color: var(--text); font-weight: 600; }
+  .reign .open { padding: 8px 0; border: 0; background: none; color: var(--accent-text); font: 700 15px var(--display); text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+  .reign .open:hover:not([disabled]) { text-decoration: underline; text-underline-offset: 4px; }
+  .reign .open[disabled] { color: var(--muted); opacity: .6; cursor: default; }
+  /* A gap between reigns: the title sat vacant. A dashed node on the rail */
+  .gap { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 16px; color: var(--muted); font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .04em; }
+  .gap::before { content: ""; position: relative; z-index: 1; justify-self: center; width: 14px; height: 14px; border: 2px dashed rgba(255,255,255,.35); border-radius: 50%; background: #07080b; }
+
+  /* ── 4. Defenses dialog (same frame as the contract dialogs) ── */
+  dialog { width: min(600px, calc(100% - 32px)); max-height: min(88dvh, 860px); padding: 0; border: 0; border-radius: 6px; background: var(--card); color: var(--text); box-shadow: 0 30px 80px rgba(0,0,0,.7); }
+  dialog::backdrop { background: rgba(4,5,8,.72); backdrop-filter: blur(6px); }
+  dialog[open] { display: flex; flex-direction: column; animation: din .28s cubic-bezier(.2,.8,.2,1); }
+  @keyframes din { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+  @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }
+  .d-head { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; gap: 16px; min-height: 170px; padding: 24px 24px 18px; flex: none; }
+  .d-head::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, var(--card) 30%, transparent 75%), linear-gradient(0deg, var(--card), transparent 60%); }
+  .d-head .ph { position: absolute; z-index: -2; top: 0; right: 4%; bottom: 0; width: 46%; display: flex; }
+  .d-head .ph img { flex: 1; min-width: 0; height: 100%; object-fit: cover; object-position: top center; }
+  .d-head h2 { margin: 0; font: italic 800 36px/.92 var(--display); text-transform: uppercase; }
+  .d-head h2 span { display: block; margin-bottom: 6px; font: 700 13px var(--display); color: var(--accent-text); letter-spacing: .04em; }
+  .d-head .belt { position: absolute; right: 16px; bottom: 16px; height: 46px; width: auto; filter: drop-shadow(0 6px 14px rgba(0,0,0,.9)); }
+  .x { position: absolute; top: 12px; right: 12px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: var(--text); font-size: 20px; cursor: pointer; z-index: 1; }
+  .handle { display: none; }
+  .d-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 6px 24px 22px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+  .d-sum { margin: 0 0 4px; color: var(--muted); font-size: 14px; }
+  .defense { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; padding: 14px 16px; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .defense .kick { font-size: 12px; }
+  .defense h3 { margin: 0; font: italic 800 22px/1 var(--display); text-transform: uppercase; grid-column: 1; }
+  .defense .meta { color: var(--muted); font-size: 13px; grid-column: 1; }
+  .defense .rating { grid-column: 2; grid-row: 1 / span 3; align-self: center; display: grid; justify-items: end; gap: 2px; }
+  .defense .rating b { font: italic 800 26px/1 var(--display); }
+  .defense .rating small { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .defense .faces { display: flex; margin-top: 6px; }
+  .defense .faces img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; object-position: top; background: rgba(255,255,255,.06); box-shadow: 0 0 0 2px var(--card); }
+  .defense .faces img + img { margin-left: -6px; }
+  .d-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 24px; box-shadow: 0 -1px 0 rgba(255,255,255,.06); flex: none; }
+
+  /* Loading */
+  .skel { border-radius: 4px; background: linear-gradient(100deg, rgba(255,255,255,.04) 30%, rgba(255,255,255,.08) 50%, rgba(255,255,255,.04) 70%) 0 0 / 300% 100%; animation: shimmer 1.4s linear infinite; }
+  @keyframes shimmer { to { background-position: -300% 0; } }
+  @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+
+  /* ── Tablet & phone ── */
+  @media (max-width: 1099px) {
+    .exhibit .ph { inset: 70px 15% 26%; }
+  }
+  @media (max-width: 760px) {
+    .wrap { padding-inline: 16px; }
+    .proto { padding-inline: 16px; }
+    .top { height: 56px; padding: 0 16px; }
+    .top nav, .top .cta { display: none; }
+    .tabbar { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(10,11,16,.98); }
+    .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; color: var(--muted); font: 700 11px var(--display); text-transform: uppercase; }
+    .tabbar a[aria-current] { color: var(--accent-text); }
+    .tabbar svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .tabbar .book { margin-top: -24px; color: var(--text); }
+    .tabbar .book .fab { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--accent-on); }
+    body { padding-bottom: 110px; }
+
+    .exhibit { min-height: 560px; margin-inline: -16px; padding: 26px 16px 48px; border-radius: 0; }
+    .exhibit h1 { top: 44px; left: 16px; right: 16px; font-size: 40px; }
+    .exhibit .ph { inset: 90px 0 30%; }
+    .exhibit .ph img { max-width: 100%; }
+    .exhibit .belt { height: 110px; }
+    .exhibit h2 { font-size: 38px; }
+    .exhibit .since { font-size: 13px; }
+    .facts > span { min-width: 84px; }
+    .facts .btn-s { flex-basis: 100%; }
+    .plaque { width: auto; max-width: none; margin: -24px 0 0; }
+    .plaque > div { flex: 1; min-width: 0; padding: 10px 8px; }
+    .plaque dd { font-size: 24px; }
+
+    section.block { margin-top: 30px; }
+    .shelf-head h2 { font-size: 26px; }
+    .records { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .record { height: 112px; padding: 12px 14px; }
+    .record .ph { width: 45%; }
+    .record .value { font-size: 40px; }
+    .record .name { font-size: 18px; }
+    .lineage::before { left: 21px; }
+    .reign, .gap { grid-template-columns: 44px minmax(0, 1fr); gap: 12px; }
+    .reign .node { width: 44px; height: 44px; font-size: 20px; }
+    .reign .card { grid-template-columns: 52px minmax(0, 1fr); gap: 8px 12px; padding: 12px; }
+    .reign .who, .reign .who img { width: 52px; height: 52px; }
+    .reign .who img + img { width: 30px; height: 30px; }
+    .reign h3 { font-size: 20px; }
+    .reign .pill { margin-left: 6px; }
+    .reign .bar { flex-wrap: wrap; gap: 6px 10px; }
+    .reign .track { flex-basis: 100%; }
+    .reign .open { grid-column: 2; justify-self: start; padding: 2px 0 0; }
+
+    dialog { width: 100%; max-width: none; margin: auto 0 0; border-radius: 14px 14px 0 0; max-height: 92dvh; }
+    dialog::backdrop { backdrop-filter: none; }
+    .handle { display: block; position: absolute; z-index: 1; top: 8px; left: 50%; width: 40px; height: 4px; border-radius: 999px; background: rgba(255,255,255,.3); transform: translateX(-50%); }
+    .d-head { min-height: 150px; padding: 24px 16px 16px; }
+    .d-head h2 { font-size: 30px; }
+    .d-head .belt { display: none; }
+    .d-body { padding-inline: 16px; }
+    .d-foot { padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); }
+    .d-foot .btn-s { flex: 1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="proto" role="group" aria-label="Prototype brand preview">
+  <span>Show colour:</span>
+  <button type="button" data-brand="raw">Raw</button>
+  <button type="button" data-brand="smackdown" aria-pressed="true">SmackDown</button>
+  <button type="button" data-brand="nxt">NXT</button>
+  <button type="button" data-brand="ecw">ECW</button>
+  <button type="button" data-brand="wcw">WCW</button>
+</div>
+<div class="proto" role="group" aria-label="Prototype state preview">
+  <span>Title:</span>
+  <button type="button" data-state="held" aria-pressed="true">Held</button>
+  <button type="button" data-state="vacant">Vacant</button>
+  <button type="button" data-state="briefcase">MITB briefcase</button>
+  <button type="button" data-state="loading">Loading</button>
+  <span style="margin-left:12px">Records:</span>
+  <button type="button" data-records="on" aria-pressed="true">Show</button>
+  <button type="button" data-records="off">Hide</button>
+</div>
+
+<header class="top">
+  <div class="career">
+    <img src="../../src/assets/brand/symbol-satin-gold.svg" alt="Wrestling Book" width="30" height="30">
+    <img class="logo" data-brand-logo src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/brand-logo/smackdown.png" alt="SmackDown">
+  </div>
+  <nav aria-label="Career sections">
+    <a href="#">Home</a><a href="#">Roster</a><a href="#">Market</a><a href="./c-titles.html" aria-current="page">Titles</a><a href="#">Rivalries</a><a href="#">History</a><a href="#">Records</a>
+  </nav>
+  <a href="#" class="btn cut-s cta">Book show ›</a>
+</header>
+
+<nav class="tabbar" aria-label="Career sections">
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Home</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 010 8M22 21c0-3-2-6-5-7"/></svg>Roster</a>
+  <a href="#" class="book"><span class="fab"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17"/><path d="M3 9h18M8 2v4M16 2v4M12 12v6M9 15h6"/></svg></span>Book</a>
+  <a href="./c-titles.html" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M2 9h5M17 9h5M2 15h5M17 15h5"/></svg>Titles</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a>
+</nav>
+
+<main class="wrap" id="app"></main>
+
+<dialog id="defenses" aria-labelledby="def-title">
+  <div class="d-head stage" id="def-head"></div>
+  <div class="d-body" id="def-body"></div>
+  <div class="d-foot"><button type="button" class="btn-s btn-ghost cut-s" data-close>Close</button></div>
+</dialog>
+
+<script>
+  const IMG = 'https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/';
+  const R = (s) => `${IMG}roster/${s}.webp`;
+  const NOW = 38; // Season 1 · Week 38
+  const wk = (tick) => `S1 · W${tick}`;
+
+  // Sample lineage of the Undisputed WWE Champion (real title and belt from the catalogue;
+  // the reigns and shows are sample data). Newest first, as the API returns them.
+  const TITLE = { name: 'Undisputed WWE Champion', kick: 'World title · Men', belt: 'smackdown-male-world.webp' };
+  const REIGNS = [
+    { holders: [['Aj Styles', 'aj_styles']], won: 30, wonAt: 'SummerSlam', lost: null, end: 'ongoing', def: 3 },
+    { holders: [['Cody Rhodes', 'cody_rhodes']], won: 20, wonAt: 'SmackDown', lost: 30, lostAt: 'SummerSlam', end: 'match', def: 4 },
+    { holders: [['Gunther', 'gunther']], won: 9, wonAt: 'SmackDown', lost: 18, end: 'without_match', def: 2 },
+    { holders: [['Drew McIntyre', 'drew_mcintyre']], won: 1, wonAt: null, lost: 9, lostAt: 'SmackDown', end: 'match', def: 1 },
+  ];
+  // Defenses of the current reign (sample)
+  const DEFENSES = [
+    { tick: 37, show: 'SmackDown', vs: [['Cody Rhodes', 'cody_rhodes']], format: '1 vs 1', stip: 'Ladder', rating: 4.5 },
+    { tick: 35, show: 'SmackDown', vs: [['Gunther', 'gunther'], ['Drew McIntyre', 'drew_mcintyre']], format: 'Triple Threat', stip: null, rating: 4 },
+    { tick: 32, show: 'SmackDown', vs: [['Cody Rhodes', 'cody_rhodes']], format: '1 vs 1', stip: null, rating: 3.5 },
+  ];
+  const BRIEFCASE = { name: "Men's MITB", kick: 'Money in the Bank', belt: 'male-moneyinthebank.png' };
+  const BAG_REIGNS = [
+    { holders: [['Drew McIntyre', 'drew_mcintyre']], won: 33, wonAt: 'Money in the Bank', lost: null, end: 'ongoing', def: 0 },
+    { holders: [['Gunther', 'gunther']], won: 12, wonAt: 'SmackDown', lost: 18, lostAt: 'Backlash', end: 'match', def: 0 },
+  ];
+
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const names = (r) => esc(r.holders.map(h => h[0]).join(' & '));
+  const weeks = (r) => (r.lost ?? NOW) - r.won;
+  const pl = (n, s, p = s + 's') => `${n} ${n === 1 ? s : p}`;
+  let state = 'held', showRecords = true;
+
+  function exhibit(title, reign, bag) {
+    const belt = `<img class="belt" src="${IMG}titles/${title.belt}" alt="">`;
+    if (!reign) {
+      const last = REIGNS.find(r => r.end !== 'ongoing');
+      return `<header class="exhibit vacant stage">
+        <span class="kick title-kick">${title.kick}</span>
+        <h1 id="page-title">${esc(title.name)}</h1>
+        ${belt}
+        <span class="holder-kick">The title is</span>
+        <h2>Vacant</h2>
+        <span class="since">Last champion: <b>${names(last)}</b>, until ${wk(last.lost)}</span>
+        <span class="pill hot">Book a title match</span>
+      </header>`;
+    }
+    const won = reign.wonAt ? ` at <b>${esc(reign.wonAt)}</b>` : ' · starting champion';
+    return `<header class="exhibit stage">
+      <span class="kick title-kick">${title.kick}</span>
+      <h1 id="page-title">${esc(title.name)}</h1>
+      <div class="ph" aria-hidden="true">${reign.holders.map(h => `<img src="${R(h[1])}" alt="">`).join('')}</div>
+      ${belt}
+      <span class="holder-kick">${bag ? 'Holding the briefcase' : 'Current champion'}</span>
+      <h2><a href="#">${names(reign)}</a></h2>
+      <span class="since">Since ${wk(reign.won)}${won}</span>
+      <div class="facts">
+        <span><b>${weeks(reign)}</b><small>${weeks(reign) === 1 ? 'week' : 'weeks'}</small></span>
+        ${bag ? '' : `<span><b>${reign.def}</b><small>${reign.def === 1 ? 'defense' : 'defenses'}</small></span>
+        <button type="button" class="btn-s btn-accent cut-s" data-defenses="0" ${reign.def ? '' : 'disabled'}>View defenses ›</button>`}
+      </div>
+    </header>`;
+  }
+
+  function plaque(reigns, bag) {
+    const done = reigns.filter(r => r.end !== 'ongoing').length;
+    const def = reigns.reduce((n, r) => n + r.def, 0);
+    return `<dl class="plaque">
+      <div><dt>${bag ? 'Holders' : 'Reigns'}</dt><dd>${reigns.length}</dd></div>
+      <div><dt>Completed</dt><dd>${done}</dd></div>
+      ${bag ? '' : `<div><dt>Defenses</dt><dd>${def}</dd></div>`}
+    </dl>`;
+  }
+
+  // Records: derived from every reign. Each needs one clear leader, or it is left out.
+  function records(reigns) {
+    const leader = (key) => { const top = Math.max(...reigns.map(key)); const l = reigns.filter(r => key(r) === top); return top > 0 && l.length === 1 ? [l[0], top] : null; };
+    const items = [];
+    const longest = leader(weeks);
+    if (longest) items.push(['Longest reign', longest[0], longest[1], (longest[1] === 1 ? 'week' : 'weeks') + (longest[0].end === 'ongoing' ? ' and counting' : '')]);
+    const most = leader(r => r.def);
+    if (most) items.push(['Most defenses in a reign', most[0], most[1], most[1] === 1 ? 'defense' : 'defenses']);
+    const counts = {}; reigns.forEach(r => { const k = names(r); counts[k] = (counts[k] || 0) + 1; });
+    const topCount = Math.max(...Object.values(counts));
+    const multi = Object.entries(counts).filter(([, n]) => n === topCount);
+    if (topCount > 1 && multi.length === 1) items.push(['Most reigns', reigns.find(r => names(r) === multi[0][0]), topCount, 'reigns']);
+    else { const first = reigns[reigns.length - 1]; items.push(['First champion', first, `W${first.won}`, 'Season 1']); }
+    return `<section class="block" aria-labelledby="rec-title">
+      <header class="shelf-head"><h2 id="rec-title">Title records</h2><span>From every reign of this title</span></header>
+      <ul class="records">${items.map(([label, r, value, unit]) => `<li class="record stage"><span class="ph" aria-hidden="true"><img src="${R(r.holders[0][1])}" alt=""></span><small>${label}</small><b class="value">${value}<span>${unit}</span></b><span class="name">${names(r)}</span></li>`).join('')}</ul>
+    </section>`;
+  }
+
+  function lineage(reigns, bag) {
+    const rows = [];
+    const longest = Math.max(1, ...reigns.map(weeks));
+    reigns.forEach((r, i) => {
+      const n = reigns.length - i;
+      const won = r.wonAt ? `Won ${wk(r.won)} at <b>${esc(r.wonAt)}</b>` : `Starting champion · ${wk(r.won)}`;
+      const ended = r.end === 'ongoing' ? '' : r.end === 'match' ? ` · ${bag ? 'Ended' : 'Lost'} ${wk(r.lost)} at <b>${esc(r.lostAt)}</b>` : ` · Vacated ${wk(r.lost)}`;
+      const pct = Math.max(4, Math.round(weeks(r) / longest * 100));
+      rows.push(`<li class="reign ${r.end === 'ongoing' ? 'current' : ''}">
+        <span class="node" aria-hidden="true">${n}</span>
+        <div class="card">
+          <span class="who" aria-hidden="true">${r.holders.map(h => `<img src="${R(h[1])}" alt="">`).join('')}</span>
+          <div class="copy">
+            <h3><span class="sr">Reign ${n}: </span><a href="#">${names(r)}</a>${r.end === 'ongoing' ? `<span class="pill hot">${bag ? 'Holder' : 'Champion'}</span>` : ''}</h3>
+            <span class="path">${won}${ended}</span>
+            <span class="bar"><span class="track" aria-hidden="true"><i style="width:${pct}%"></i></span><small><b>${pl(weeks(r), 'week')}</b>${bag ? '' : ` · ${pl(r.def, 'defense')}`}</small></span>
+          </div>
+          ${bag ? '' : `<button type="button" class="open" data-defenses="${i}" ${r.def ? '' : 'disabled'}>${r.def ? 'Defenses ›' : 'No defenses'}</button>`}
+        </div>
+      </li>`);
+      // Vacancy between this reign and the older one
+      const older = reigns[i + 1];
+      if (older && older.lost < r.won) rows.push(`<li class="gap">${bag ? 'Unclaimed' : 'Vacant'} · ${wk(older.lost)} – ${wk(r.won)}</li>`);
+    });
+    return `<section class="block" aria-labelledby="lin-title">
+      <header class="shelf-head"><h2 id="lin-title">${bag ? 'Briefcase history' : 'Lineage'}</h2><span>${bag ? 'Everyone who has held it' : 'Every champion, newest first'}</span></header>
+      <ol class="lineage">${rows.join('')}</ol>
+    </section>`;
+  }
+
+  function render() {
+    const app = document.getElementById('app');
+    const back = '<a class="back" href="./c-titles.html">‹ Titles</a>';
+    if (state === 'loading') {
+      app.innerHTML = back + `<div class="skel" style="height:600px;margin-top:12px" aria-busy="true"></div><div class="skel" style="height:96px;margin-top:40px"></div><div class="skel" style="height:96px;margin-top:8px"></div>`;
+      return;
+    }
+    const bag = state === 'briefcase';
+    const title = bag ? BRIEFCASE : TITLE;
+    let reigns = bag ? BAG_REIGNS : REIGNS;
+    if (state === 'vacant') reigns = REIGNS.slice(1);
+    const current = reigns.find(r => r.end === 'ongoing');
+    app.innerHTML = back + exhibit(title, current, bag) + plaque(reigns, bag) + (showRecords && !bag ? records(reigns) : '') + lineage(reigns, bag);
+    app.querySelectorAll('[data-defenses]').forEach(b => b.addEventListener('click', () => openDefenses(reigns[+b.dataset.defenses])));
+  }
+
+  // Defenses dialog; the sample only has the defenses of the current reign
+  const dlg = document.getElementById('defenses');
+  let opener = null;
+  function openDefenses(reign) {
+    opener = document.activeElement;
+    const list = reign.end === 'ongoing' ? DEFENSES : DEFENSES.slice(0, reign.def).map((d, i) => ({ ...d, tick: reign.won + 2 + i * 2 }));
+    document.getElementById('def-head').innerHTML = `<span class="handle" aria-hidden="true"></span>
+      <div class="ph" aria-hidden="true">${reign.holders.map(h => `<img src="${R(h[1])}" alt="">`).join('')}</div>
+      <h2 id="def-title"><span>Successful defenses</span>${names(reign)}</h2>
+      <img class="belt" src="${IMG}titles/${TITLE.belt}" alt="">
+      <button type="button" class="x" data-close aria-label="Close">×</button>`;
+    document.getElementById('def-body').innerHTML = `<p class="d-sum">${pl(reign.def, 'defense')} in ${pl(weeks(reign), 'week')} · ${wk(reign.won)} – ${reign.lost ? wk(reign.lost) : 'now'}</p>` +
+      list.map(d => `<article class="defense">
+        <span class="kick">${wk(d.tick)} · ${esc(d.show)}</span>
+        <h3>vs ${esc(d.vs.map(v => v[0]).join(' & '))}</h3>
+        <span class="meta">${d.format}${d.stip ? ' · ' + d.stip : ''} · Retained</span>
+        <span class="faces" aria-hidden="true">${[...reign.holders, ...d.vs].map(h => `<img src="${R(h[1])}" alt="">`).join('')}</span>
+        <span class="rating"><b>${d.rating}★</b><small>Rating</small></span>
+      </article>`).join('');
+    dlg.showModal();
+    document.body.style.overflow = 'hidden';
+  }
+  dlg.addEventListener('click', (e) => {
+    const r = dlg.getBoundingClientRect();
+    const outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    if (outside || e.target.closest('[data-close]')) dlg.close();
+  });
+  dlg.addEventListener('close', () => { document.body.style.overflow = ''; opener?.focus(); });
+
+  const BRANDS = { raw: ['#E2231A', '#fff'], smackdown: ['#0078FF', '#fff'], nxt: ['#FFC72C', '#111'], ecw: ['#A259FF', '#fff'], wcw: ['#e08651', '#111'] };
+  document.querySelectorAll('[data-brand]').forEach(b => b.addEventListener('click', () => {
+    const key = b.dataset.brand, [c, on] = BRANDS[key];
+    document.querySelectorAll('[data-brand]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    document.documentElement.style.setProperty('--accent', c);
+    document.documentElement.style.setProperty('--accent-on', on);
+    document.querySelectorAll('[data-brand-logo]').forEach(img => { img.src = `${IMG}brand-logo/${key}.png`; img.alt = key; });
+  }));
+  function setState(s) {
+    state = s;
+    document.querySelectorAll('[data-state]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.state === s)));
+    render();
+  }
+  document.querySelectorAll('[data-state]').forEach(b => b.addEventListener('click', () => setState(b.dataset.state)));
+  document.querySelectorAll('[data-records]').forEach(b => b.addEventListener('click', () => {
+    showRecords = b.dataset.records === 'on';
+    document.querySelectorAll('[data-records]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    render();
+  }));
+
+  // ?state=vacant|briefcase|loading opens another state directly
+  setState(new URLSearchParams(location.search).get('state') || 'held');
+</script>
+</body>
+</html>

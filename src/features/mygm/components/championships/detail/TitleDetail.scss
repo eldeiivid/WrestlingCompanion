@@ -1,0 +1,710 @@
+@use "../../../../../styles/tokens" as t;
+@use "../../dashboard/dashboard";
+
+// Title detail (c-title-detail.html). The screen sets --champions-bg, the same background as Titles.
+
+@mixin stage {
+  background-color: var(--card);
+  background-image:
+    linear-gradient(var(--accent-tint), var(--accent-tint)), var(--champions-bg);
+  background-size: cover;
+  background-position: center top;
+  background-blend-mode: color, normal;
+}
+
+@mixin link-hover($offset: 4px) {
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: $offset;
+  }
+}
+
+.title-detail-head {
+  @include dashboard.shelf-head;
+}
+
+.title-detail-sr {
+  @include dashboard.sr-only;
+}
+
+// ── 1. The belt on display ──
+.title-exhibit {
+  @include stage;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-height: 560px;
+  margin-inline: -5.5556%;
+  padding: 26px 16px 48px;
+  text-align: center;
+
+  @media (min-width: t.$screen-md-min) {
+    min-height: 640px;
+    margin-inline: 0;
+    padding: 30px 24px 62px;
+    border-radius: t.$radius-card;
+  }
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background:
+      radial-gradient(50% 35% at 50% 100%, var(--accent-soft), transparent 70%),
+      linear-gradient(
+        0deg,
+        var(--card) 26%,
+        color-mix(in srgb, var(--card) 35%, transparent) 50%,
+        transparent 72%
+      );
+  }
+
+  &__kick {
+    @include dashboard.kick;
+    position: absolute;
+    top: 26px;
+    right: 0;
+    left: 0;
+  }
+
+  h1 {
+    position: absolute;
+    top: 44px;
+    right: 16px;
+    left: 16px;
+    margin: 0;
+    @include t.display;
+    font-size: 40px;
+    line-height: 0.9;
+    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.8);
+    overflow-wrap: anywhere;
+
+    @media (min-width: t.$screen-md-min) {
+      top: 48px;
+      right: 24px;
+      left: 24px;
+      font-size: 64px;
+    }
+  }
+
+  &__photos {
+    position: absolute;
+    z-index: -2;
+    inset: 90px 0 30%;
+    display: flex;
+    justify-content: center;
+
+    @media (min-width: t.$screen-md-min) {
+      inset: 70px 15% 26%;
+    }
+
+    @media (min-width: t.$screen-xl-min) {
+      inset: 70px 25% 26%;
+    }
+
+    img {
+      flex: 1;
+      min-width: 0;
+      max-width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+
+      @media (min-width: t.$screen-md-min) {
+        max-width: 70%;
+      }
+
+      + img {
+        margin-left: -10%;
+      }
+    }
+  }
+
+  &__belt {
+    display: grid;
+    grid-template: 100% / 100%;
+    place-items: center;
+    width: min(80%, 440px);
+    height: 110px;
+    margin-bottom: 10px;
+    color: var(--muted);
+
+    @media (min-width: t.$screen-md-min) {
+      height: 150px;
+    }
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.9));
+    }
+
+    .is-vacant & img {
+      filter: grayscale(1) drop-shadow(0 12px 28px rgba(0, 0, 0, 0.9));
+      opacity: 0.6;
+    }
+  }
+
+  &__role {
+    color: var(--muted);
+    @include t.display(700, false);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+  }
+
+  h2 {
+    margin: 0;
+    @include t.display;
+    font-size: 38px;
+    line-height: 0.92;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+    overflow-wrap: anywhere;
+
+    @media (min-width: t.$screen-md-min) {
+      font-size: 48px;
+    }
+
+    a {
+      @include link-hover(6px);
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  &.is-vacant h2 {
+    color: var(--muted);
+  }
+
+  &__since {
+    color: var(--muted);
+    font-size: 13px;
+
+    @media (min-width: t.$screen-md-min) {
+      font-size: 14px;
+    }
+
+    a {
+      @include link-hover;
+      color: var(--text);
+    }
+
+    b {
+      color: var(--text);
+      font-weight: 600;
+    }
+  }
+
+  &__facts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 10px;
+
+    > span {
+      display: grid;
+      gap: 4px;
+      min-width: 84px;
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: t.$radius-card;
+
+      @media (min-width: t.$screen-md-min) {
+        min-width: 96px;
+      }
+    }
+
+    b {
+      @include t.display;
+      font-size: 26px;
+      line-height: 1;
+    }
+
+    small {
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+  }
+
+  &__defenses {
+    flex-basis: 100%;
+    padding: 9px 16px;
+    border: 0;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+    @include t.display(800, false);
+    font-size: 15px;
+    cursor: pointer;
+
+    @media (min-width: t.$screen-md-min) {
+      flex-basis: auto;
+    }
+
+    &:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    &:disabled {
+      color: var(--muted);
+      cursor: default;
+    }
+  }
+
+  &__pill {
+    @include dashboard.pill(true);
+    align-self: center;
+    margin-top: 10px;
+  }
+}
+
+// The summary the API already returns, overlapping the exhibit's bottom edge
+.title-plaque {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  margin: -24px 0 0;
+  background: #0b0c11;
+  border-radius: t.$radius-card;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 16px 30px rgba(0, 0, 0, 0.5);
+
+  @media (min-width: t.$screen-md-min) {
+    width: max-content;
+    max-width: calc(100% - 32px);
+    margin: -34px auto 0;
+  }
+
+  > div {
+    display: grid;
+    flex: 1;
+    gap: 4px;
+    min-width: 0;
+    padding: 10px 8px;
+    text-align: center;
+
+    @media (min-width: t.$screen-md-min) {
+      flex: none;
+      min-width: 120px;
+      padding: 12px 18px;
+    }
+
+    + div {
+      box-shadow: -1px 0 0 rgba(255, 255, 255, 0.08);
+    }
+  }
+
+  dt {
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  dd {
+    margin: 0;
+    @include t.display;
+    font-size: 24px;
+    line-height: 1;
+
+    @media (min-width: t.$screen-md-min) {
+      font-size: 28px;
+    }
+  }
+}
+
+// ── 2. Title records ──
+.title-records__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: t.$screen-md-min) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+.title-record {
+  @include stage;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+  height: 112px;
+  padding: 12px 14px;
+  border-radius: t.$radius-card;
+
+  @media (min-width: t.$screen-md-min) {
+    height: 168px;
+    padding: 16px 18px;
+  }
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      var(--card) 38%,
+      color-mix(in srgb, var(--card) 40%, transparent) 70%,
+      transparent
+    );
+  }
+
+  &__photo {
+    position: absolute;
+    z-index: -2;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 45%;
+
+    @media (min-width: t.$screen-md-min) {
+      width: 55%;
+    }
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+    }
+  }
+
+  > small {
+    @include dashboard.kick;
+    margin-bottom: auto;
+    font-size: 12px;
+  }
+
+  &__value {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    @include t.display;
+    font-size: 40px;
+    line-height: 0.9;
+
+    @media (min-width: t.$screen-md-min) {
+      font-size: 56px;
+    }
+
+    span {
+      color: var(--muted);
+      @include t.display(700, false);
+      font-size: 13px;
+      letter-spacing: 0.04em;
+    }
+  }
+
+  &__name {
+    @include t.display;
+    font-size: 18px;
+    line-height: 1;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+    overflow-wrap: anywhere;
+
+    @media (min-width: t.$screen-md-min) {
+      font-size: 20px;
+    }
+  }
+}
+
+// ── 3. Lineage: a timeline, newest first ──
+.title-lineage__list {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  // The rail behind the nodes
+  &::before {
+    content: "";
+    position: absolute;
+    top: 28px;
+    bottom: 28px;
+    left: 21px;
+    width: 2px;
+    background: linear-gradient(var(--accent), rgba(255, 255, 255, 0.12) 35%);
+
+    @media (min-width: t.$screen-md-min) {
+      left: 27px;
+    }
+  }
+}
+
+.title-reign,
+.title-lineage__gap {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+
+  @media (min-width: t.$screen-md-min) {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+.title-reign {
+  position: relative;
+
+  &__node {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: #0b0c11;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.14);
+    color: var(--accent-text);
+    @include t.display;
+    font-size: 20px;
+    line-height: 1;
+
+    @media (min-width: t.$screen-md-min) {
+      width: 56px;
+      height: 56px;
+      font-size: 24px;
+    }
+
+    .is-current & {
+      background: var(--accent-fill);
+      color: var(--accent-on);
+      box-shadow: 0 0 0 6px var(--accent-soft);
+    }
+  }
+
+  &__card {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px 12px;
+    min-width: 0;
+    padding: 12px;
+    background: var(--card);
+    border-radius: t.$radius-card;
+
+    @media (min-width: t.$screen-md-min) {
+      grid-template-columns: 72px minmax(0, 1fr) auto;
+      gap: 8px 18px;
+      padding: 14px 18px;
+    }
+
+    .is-current & {
+      background:
+        radial-gradient(
+          70% 160% at 0% 50%,
+          color-mix(in srgb, var(--accent) 20%, transparent),
+          transparent 70%
+        ),
+        var(--card);
+    }
+  }
+
+  &__photo {
+    position: relative;
+    display: grid;
+    grid-template: 100% / 100%;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: t.$radius-card;
+    color: var(--muted);
+
+    @media (min-width: t.$screen-md-min) {
+      width: 72px;
+      height: 72px;
+    }
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top;
+      border-radius: t.$radius-card;
+
+      // The partner of a tag team, a small round photo on the corner
+      + img {
+        position: absolute;
+        right: -8px;
+        bottom: -8px;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        box-shadow: 0 0 0 3px var(--card);
+
+        @media (min-width: t.$screen-md-min) {
+          width: 40px;
+          height: 40px;
+        }
+      }
+    }
+  }
+
+  &__copy {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  h3 {
+    margin: 0;
+    @include t.display;
+    font-size: 20px;
+    line-height: 1;
+    overflow-wrap: anywhere;
+
+    @media (min-width: t.$screen-md-min) {
+      font-size: 24px;
+    }
+
+    a {
+      @include link-hover;
+    }
+  }
+
+  &__pill {
+    @include dashboard.pill(true);
+    display: inline-block;
+    margin-left: 6px;
+    vertical-align: 3px;
+
+    @media (min-width: t.$screen-md-min) {
+      margin-left: 8px;
+    }
+  }
+
+  &__path {
+    color: var(--muted);
+    font-size: 13px;
+
+    a {
+      @include link-hover;
+      color: var(--text);
+    }
+  }
+
+  &__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 4px;
+
+    @media (min-width: t.$screen-md-min) {
+      flex-wrap: nowrap;
+      gap: 12px;
+    }
+
+    small {
+      flex: none;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    b {
+      color: var(--text);
+      font-weight: 600;
+    }
+  }
+
+  &__track {
+    flex: 1 1 100%;
+    max-width: 360px;
+    height: 6px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+
+    @media (min-width: t.$screen-md-min) {
+      flex-basis: 0;
+    }
+
+    i {
+      display: block;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.4);
+      border-radius: inherit;
+
+      .is-current & {
+        background: var(--accent-fill);
+      }
+    }
+  }
+
+  &__defenses {
+    grid-column: 2;
+    justify-self: start;
+    padding: 2px 0 0;
+    border: 0;
+    background: none;
+    color: var(--accent-text);
+    @include t.display(700, false);
+    font-size: 15px;
+    white-space: nowrap;
+    cursor: pointer;
+
+    @media (min-width: t.$screen-md-min) {
+      grid-column: auto;
+      padding: 8px 0;
+    }
+
+    &:hover:not(:disabled) {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    &:disabled {
+      color: var(--muted);
+      opacity: 0.6;
+      cursor: default;
+    }
+  }
+}
+
+// A gap between reigns: the title sat vacant. A dashed node on the rail
+.title-lineage__gap {
+  color: var(--muted);
+  @include t.display(700, false);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+
+  &::before {
+    content: "";
+    position: relative;
+    z-index: 1;
+    justify-self: center;
+    width: 14px;
+    height: 14px;
+    background: #07080b;
+    border: 2px dashed rgba(255, 255, 255, 0.35);
+    border-radius: 50%;
+  }
+}
