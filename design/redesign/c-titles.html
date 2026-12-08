@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>C · Titles — Wrestling Book redesign</title>
+<link rel="stylesheet" href="./shared.css">
+<style>
+  /* Same accent system as c-dashboard.html: the show colour drives every highlight */
+  :root {
+    --accent: #0078FF; --accent-on: #fff;
+    --accent-text: color-mix(in srgb, var(--accent) 65%, #fff);
+    --accent-soft: color-mix(in srgb, var(--accent) 32%, transparent);
+    --accent-tint: color-mix(in srgb, var(--accent) 70%, transparent);
+    --card: #0d0e13;
+  }
+  body { padding-bottom: 64px; }
+  .wrap { width: 100%; max-width: 1600px; margin-inline: auto; padding-inline: 28px; }
+
+  /* Prototype-only switchers */
+  .proto { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 28px; background: #000; font-size: 12px; color: var(--muted); }
+  .proto + .proto { padding-top: 0; }
+  .proto button { padding: 3px 10px; border: 1px solid #2a2a2a; background: #111; color: var(--text); font: 700 12px var(--display); text-transform: uppercase; cursor: pointer; }
+  .proto button[aria-pressed="true"] { background: var(--accent); color: var(--accent-on); border-color: var(--accent); }
+
+  /* Top bar (same as the app) */
+  .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: stretch; gap: 20px; height: 68px; padding: 0 28px; background: radial-gradient(420px 140% at 0% 50%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%), rgba(7,8,11,.9); backdrop-filter: blur(10px); }
+  .top > * { display: flex; align-items: center; }
+  .top .career { gap: 12px; }
+  .top .career .logo { height: 36px; width: auto; }
+  .top nav { margin: 0 auto; }
+  .top nav a { position: relative; height: 100%; display: flex; align-items: center; padding: 0 13px; font: italic 800 18px var(--display); text-transform: uppercase; color: var(--muted); }
+  .top nav a[aria-current] { color: var(--text); }
+  .top nav a[aria-current]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 4px; transform: skewX(-20deg); background: var(--accent); }
+  .top .cta { align-self: center; padding: 10px 18px; font-size: 16px; background: var(--accent); color: var(--accent-on); }
+  .tabbar { display: none; }
+
+  .kick { font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); }
+  .pill { align-self: flex-start; padding: 3px 10px; border-radius: 999px; font: 700 12px var(--display); text-transform: uppercase; background: rgba(255,255,255,.1); color: var(--text); }
+  .pill.hot { background: var(--accent); color: var(--accent-on); }
+  .shelf-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 0 0 14px; }
+  .shelf-head h2 { margin: 0; font: italic 800 32px var(--display); text-transform: uppercase; }
+  .shelf-head > span { color: var(--muted); font-size: 13px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  a:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+
+  /* Stage light: a soft cone from the top, reused by the hall and the world titles */
+  .beam { position: absolute; z-index: -1; top: 0; left: 50%; width: 70%; height: 100%; transform: translateX(-50%); pointer-events: none;
+    background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.04) 55%, transparent 85%);
+    clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); filter: blur(6px); }
+
+  /* ── 1. The hall: title, one line, and the gold count as a plaque ── */
+  .hall { position: relative; isolation: isolate; overflow: hidden; display: grid; justify-items: center; gap: 10px; margin-top: 22px; padding: 44px 24px 30px; text-align: center; border-radius: 4px;
+    background: radial-gradient(70% 90% at 50% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%), var(--card); }
+  .hall .beam { width: 60%; }
+  .hall h1 { margin: 0; font: italic 800 80px/.9 var(--display); text-transform: uppercase; }
+  .hall p { margin: 0; max-width: 520px; color: var(--muted); font-size: 15px; line-height: 1.5; }
+  .plaque { display: flex; margin: 12px 0 0; padding: 0; border-radius: 4px; background: rgba(0,0,0,.45); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .plaque > div { display: grid; gap: 4px; min-width: 110px; padding: 12px 18px; }
+  .plaque > div + div { box-shadow: -1px 0 0 rgba(255,255,255,.08); }
+  .plaque dt { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .plaque dd { margin: 0; font: italic 800 30px/1 var(--display); }
+  .plaque .is-held dd { color: var(--accent-text); }
+
+  section.block { margin-top: 40px; }
+
+  /* ── 2. Main event: the world titles under the spotlight ── */
+  .crowns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .crown { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 520px; padding: 24px; text-align: center; border-radius: 4px;
+    background: radial-gradient(60% 50% at 50% 100%, var(--accent-soft), transparent 70%), var(--card); transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
+  .crown:hover { transform: translateY(-4px); box-shadow: 0 24px 50px -24px var(--accent-soft); }
+  .crown::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, var(--card) 30%, color-mix(in srgb, var(--card) 40%, transparent) 55%, transparent 75%); }
+  .crown .ph { position: absolute; z-index: -2; inset: 0 12% 30%; display: flex; justify-content: center; }
+  .crown .ph img { flex: 1; min-width: 0; height: 100%; object-fit: cover; object-position: top center; }
+  .crown .ph img + img { margin-left: -10%; }
+  .crown .belt { width: min(78%, 360px); height: 120px; object-fit: contain; margin-bottom: 6px; filter: drop-shadow(0 10px 24px rgba(0,0,0,.9)); -webkit-box-reflect: below 2px linear-gradient(transparent 70%, rgba(255,255,255,.12)); }
+  .crown h3 { margin: 0; font: italic 800 48px/.92 var(--display); text-transform: uppercase; text-shadow: 0 2px 14px rgba(0,0,0,.85); }
+  .crown h3 a::after { content: ""; position: absolute; inset: 0; z-index: 0; }
+  .crown .title-name { color: var(--muted); font-size: 13px; }
+  .crown .since { font: 700 14px var(--display); text-transform: uppercase; color: var(--accent-text); }
+  .facts { display: flex; gap: 6px; margin-top: 8px; }
+  .facts > span { display: grid; gap: 4px; min-width: 96px; padding: 8px 12px; background: rgba(255,255,255,.06); border-radius: 4px; }
+  .facts b { font: italic 800 26px/1 var(--display); }
+  .facts small { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  /* Derived from the data: the champion with the most weeks in the current reign */
+  .longest { position: absolute; top: 16px; left: 50%; transform: translateX(-50%) skewX(-14deg); padding: 4px 12px; background: var(--accent); color: var(--accent-on); font: italic 800 12px var(--display); text-transform: uppercase; white-space: nowrap; }
+  .longest span { display: inline-block; transform: skewX(14deg); }
+
+  /* Vacant: the belt alone, in grey, waiting for a match */
+  .vacant .belt { filter: grayscale(1) drop-shadow(0 10px 24px rgba(0,0,0,.9)); opacity: .55; }
+  .vacant h3 { color: var(--muted); }
+  .crown.vacant { justify-content: center; }
+
+  /* ── 3. Vitrines: midcard and tag team, each belt on a lit shelf ── */
+  .cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+  .shelf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .case { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; height: 360px; padding: 16px; border-radius: 4px; background: var(--card); transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
+  .case:hover { transform: translateY(-4px); box-shadow: 0 20px 40px -20px var(--accent-soft); }
+  .case::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, var(--card) 42%, color-mix(in srgb, var(--card) 50%, transparent) 60%, transparent 80%); }
+  .case .ph { position: absolute; z-index: -2; inset: 0 0 38%; display: flex; }
+  .case .ph img { flex: 1; min-width: 0; height: 100%; object-fit: cover; object-position: top center; opacity: .85; }
+  .case .ph img + img { margin-left: -14%; }
+  /* The shelf: a lit line with the belt standing on it */
+  .case .stand { position: relative; display: grid; place-items: center; height: 92px; margin-bottom: 6px; }
+  .case .stand::after { content: ""; position: absolute; left: 6%; right: 6%; bottom: 4px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--accent-text), transparent); box-shadow: 0 0 18px 2px var(--accent-soft); }
+  .case .belt { max-width: 92%; height: 76px; object-fit: contain; filter: drop-shadow(0 8px 16px rgba(0,0,0,.9)); }
+  .case h3 { margin: 0; font: italic 800 24px/.95 var(--display); text-transform: uppercase; text-shadow: 0 2px 12px rgba(0,0,0,.85); }
+  .case h3 a::after { content: ""; position: absolute; inset: 0; z-index: 0; }
+  .case .title-name { color: var(--muted); font-size: 12px; }
+  .case .facts > span { min-width: 0; flex: 1; padding: 6px 8px; }
+  .case .facts b { font-size: 20px; }
+  .case.vacant .stand { height: 120px; margin-bottom: auto; margin-top: 30px; }
+  .case.vacant .pill { position: relative; z-index: 1; margin-top: 8px; }
+
+  /* ── 4. Money in the Bank: who holds a briefcase ── */
+  .briefcases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .case-row { position: relative; display: flex; align-items: center; gap: 14px; min-height: 92px; padding: 12px 16px; background: var(--card); border-radius: 4px; }
+  .case-row .bag { width: 64px; height: 64px; object-fit: contain; flex: none; filter: drop-shadow(0 6px 12px rgba(0,0,0,.8)); }
+  .case-row.open .bag { filter: grayscale(1); opacity: .55; }
+  .case-row .who { width: 56px; height: 56px; flex: none; border-radius: 50%; object-fit: cover; object-position: top; background: rgba(255,255,255,.06); }
+  .case-row div { display: grid; gap: 2px; min-width: 0; }
+  .case-row h3 { margin: 0; font: italic 800 22px/1 var(--display); text-transform: uppercase; }
+  .case-row h3 a::after { content: ""; position: absolute; inset: 0; }
+  .case-row.open h3 { color: var(--muted); }
+  .case-row small { color: var(--muted); font-size: 12px; }
+  .case-row .weeks { margin-left: auto; text-align: right; }
+  .case-row .weeks b { font: italic 800 26px/1 var(--display); }
+
+  /* Championship texture (STYLE-GUIDE: chp-bg-1, center top), grayscale tinted with the show colour,
+     the same one the dashboard champions widget and the profile showcase use */
+  :root { --chp: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/chp-bg-1.webp"); }
+  :is(.crown, .case, .case-row):not(.skel) { background-color: var(--card); background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--chp); background-size: cover; background-position: center top; background-blend-mode: color, normal; }
+  .crown:not(.skel) { background-image: radial-gradient(60% 50% at 50% 100%, var(--accent-soft), transparent 70%), linear-gradient(var(--accent-tint), var(--accent-tint)), var(--chp); background-blend-mode: normal, color, normal; }
+  /* Rows are short: a dark veil keeps the names readable */
+  .case-row { isolation: isolate; overflow: hidden; }
+  .case-row::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, var(--card) 20%, color-mix(in srgb, var(--card) 55%, transparent)); }
+  .case.vacant::before { background: linear-gradient(0deg, var(--card) 30%, color-mix(in srgb, var(--card) 40%, transparent) 70%); }
+  /* Prototype switch: compare with the plain cards */
+  .no-tex :is(.crown, .case, .case-row):not(.skel) { background-image: none; }
+  .no-tex .crown:not(.skel) { background-image: radial-gradient(60% 50% at 50% 100%, var(--accent-soft), transparent 70%); }
+
+  /* AI background: its spotlight replaces the CSS beam on the cards, and the hall wears it too */
+  .tex-ai .crown .beam { display: none; }
+  .tex-ai .hall { background: radial-gradient(70% 90% at 50% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%), linear-gradient(var(--accent-tint), var(--accent-tint)), var(--chp) center / cover, var(--card); background-blend-mode: normal, color, normal; }
+  .tex-ai .hall .beam { display: none; }
+  .tex-ai .hall::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, var(--card), color-mix(in srgb, var(--card) 30%, transparent) 60%); }
+
+  /* Loading */
+  .skel { border-radius: 4px; background: linear-gradient(100deg, rgba(255,255,255,.04) 30%, rgba(255,255,255,.08) 50%, rgba(255,255,255,.04) 70%) 0 0 / 300% 100%; animation: shimmer 1.4s linear infinite; }
+  @keyframes shimmer { to { background-position: -300% 0; } }
+  .crown.skel { height: 520px; }
+  .case.skel { height: 360px; }
+  @media (prefers-reduced-motion: reduce) { .skel { animation: none; } .crown, .case { transition: none; } }
+
+  /* ── Tablet & phone ── */
+  @media (max-width: 1099px) {
+    .cases { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .crown { height: 460px; }
+    .crown h3 { font-size: 40px; }
+  }
+  @media (max-width: 760px) {
+    .wrap { padding-inline: 16px; }
+    .proto { padding-inline: 16px; }
+    .top { height: 56px; padding: 0 16px; }
+    .top nav, .top .cta { display: none; }
+    .tabbar { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(10,11,16,.98); }
+    .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; color: var(--muted); font: 700 11px var(--display); text-transform: uppercase; }
+    .tabbar a[aria-current] { color: var(--accent-text); }
+    .tabbar svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .tabbar .book { margin-top: -24px; color: var(--text); }
+    .tabbar .book .fab { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--accent-on); }
+    body { padding-bottom: 110px; }
+
+    .hall { margin: 0 -16px; padding: 34px 16px 22px; border-radius: 0; }
+    .hall h1 { font-size: 56px; }
+    .hall p { font-size: 14px; }
+    .plaque { width: 100%; }
+    .plaque > div { flex: 1; min-width: 0; padding: 10px 8px; }
+    .plaque dd { font-size: 24px; }
+
+    section.block { margin-top: 30px; }
+    .shelf-head h2 { font-size: 26px; }
+    .crowns { grid-template-columns: minmax(0, 1fr); }
+    .crown { height: 430px; padding: 18px; }
+    .crown h3 { font-size: 36px; }
+    .crown .belt { height: 96px; }
+    .facts > span { min-width: 84px; }
+    .shelf { gap: 10px; }
+    .case { height: 310px; padding: 10px; }
+    .case h3 { font-size: 19px; }
+    .case .stand { height: 70px; }
+    .case .belt { height: 58px; }
+    .case.vacant .stand { height: 90px; margin-top: 24px; }
+    .briefcases { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="proto" role="group" aria-label="Prototype brand preview">
+  <span>Show colour:</span>
+  <button type="button" data-brand="raw">Raw</button>
+  <button type="button" data-brand="smackdown" aria-pressed="true">SmackDown</button>
+  <button type="button" data-brand="nxt">NXT</button>
+  <button type="button" data-brand="ecw">ECW</button>
+  <button type="button" data-brand="wcw">WCW</button>
+</div>
+<div class="proto" role="group" aria-label="Prototype state preview">
+  <span>State:</span>
+  <button type="button" data-state="season" aria-pressed="true">Mid-season</button>
+  <button type="button" data-state="fresh">New career</button>
+  <button type="button" data-state="loading">Loading</button>
+</div>
+<div class="proto" role="group" aria-label="Prototype card background">
+  <span>Card background:</span>
+  <button type="button" data-tex="on">chp-bg-1</button>
+  <button type="button" data-tex="ai" aria-pressed="true">champions-bg (AI)</button>
+  <button type="button" data-tex="off">None</button>
+</div>
+
+<header class="top">
+  <div class="career">
+    <img src="../../src/assets/brand/symbol-satin-gold.svg" alt="Wrestling Book" width="30" height="30">
+    <img class="logo" data-brand-logo src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/brand-logo/smackdown.png" alt="SmackDown">
+  </div>
+  <nav aria-label="Career sections">
+    <a href="#">Home</a><a href="#">Roster</a><a href="#">Market</a><a href="#" aria-current="page">Titles</a><a href="#">Rivalries</a><a href="#">History</a><a href="#">Records</a>
+  </nav>
+  <a href="#" class="btn cut-s cta">Book show ›</a>
+</header>
+
+<nav class="tabbar" aria-label="Career sections">
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Home</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 010 8M22 21c0-3-2-6-5-7"/></svg>Roster</a>
+  <a href="#" class="book"><span class="fab"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17"/><path d="M3 9h18M8 2v4M16 2v4M12 12v6M9 15h6"/></svg></span>Book</a>
+  <a href="#" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M2 9h5M17 9h5M2 15h5M17 15h5"/></svg>Titles</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a>
+</nav>
+
+<main class="wrap" id="app"></main>
+
+<script>
+  const IMG = 'https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/';
+  const NOW = 8; // Season 1 · Week 8
+
+  // SmackDown titles from the real catalogue (supabase/exports/10_catalogos.csv).
+  // Champions are sample data, the same ones c-dashboard.html shows.
+  const TITLES = [
+    { cat: 'world', name: 'Undisputed WWE Champion', belt: 'smackdown-male-world.webp', holders: [['Aj Styles', 'aj_styles']], won: 1, def: 3 },
+    { cat: 'world', name: 'WWE Women’s Champion', belt: 'smackdown-female-world.webp', holders: [['Chelsea Green', 'chelsea_green']], won: 3, def: 1 },
+    { cat: 'midcard', name: 'United States Champion', belt: 'smackdown-male-midcard.webp', holders: [] },
+    { cat: 'midcard', name: 'Women’s United States Champion', belt: 'smackdown-female-midcard.webp', holders: [['Fallon Henley', 'fallon_henley']], won: 6, def: 0 },
+    { cat: 'tag_team', name: 'WWE Tag Team Champs', belt: 'smackdown-male-tagteam.webp', holders: [] },
+    { cat: 'tag_team', name: 'WWE Women’s Tag Team', belt: 'female-tagteam.webp', holders: [['Flammer', 'flammer'], ['Iyo Sky', 'iyo_sky']], won: 4, def: 2 },
+    { cat: 'mitb', name: 'Men’s MITB', belt: 'male-moneyinthebank.png', holders: [['Drew McIntyre', 'drew_mcintyre']], won: 5, def: 0 },
+    { cat: 'mitb', name: 'Women’s MITB', belt: 'female-moneyinthebank.png', holders: [] },
+  ];
+
+  const esc = (s) => s.replace(/&/g, '&amp;');
+  const photo = (slug) => `<img loading="lazy" decoding="async" src="${IMG}roster/${slug}.webp" alt="">`;
+  const belt = (t) => `<img class="belt" src="${IMG}titles/${t.belt}" alt="">`;
+  const names = (t) => esc(t.holders.map(h => h[0]).join(' & '));
+  const weeks = (t) => NOW - t.won;
+  const facts = (t) => `<div class="facts"><span><b>${weeks(t)}</b><small>${weeks(t) === 1 ? 'week' : 'weeks'}</small></span><span><b>${t.def}</b><small>${t.def === 1 ? 'defense' : 'defenses'}</small></span></div>`;
+
+  // A crown: world title under the spotlight
+  function crown(t, longest) {
+    if (!t.holders.length) return `<article class="crown vacant"><span class="beam" aria-hidden="true"></span>${belt(t)}<h3><a href="#">Vacant</a></h3><span class="title-name">${esc(t.name)}</span><span class="pill hot" style="margin-top:8px">Book a title match</span></article>`;
+    return `<article class="crown">
+      <span class="beam" aria-hidden="true"></span>
+      ${longest ? '<span class="longest"><span>Longest current reign</span></span>' : ''}
+      <div class="ph" aria-hidden="true">${t.holders.map(h => photo(h[1])).join('')}</div>
+      ${belt(t)}
+      <span class="since">Champion since S1 · W${t.won}</span>
+      <h3><a href="#">${names(t)}</a></h3>
+      <span class="title-name">${esc(t.name)}</span>
+      ${facts(t)}
+    </article>`;
+  }
+
+  // A case: midcard or tag team belt on a lit shelf
+  function vitrine(t, longest) {
+    if (!t.holders.length) return `<article class="case vacant"><div class="stand">${belt(t)}</div><h3><a href="#">Vacant</a></h3><span class="title-name">${esc(t.name)}</span><span class="pill hot">Book a title match</span></article>`;
+    return `<article class="case">
+      ${longest ? '<span class="longest"><span>Longest current reign</span></span>' : ''}
+      <div class="ph" aria-hidden="true">${t.holders.map(h => photo(h[1])).join('')}</div>
+      <div class="stand">${belt(t)}</div>
+      <span class="kick">Since S1 · W${t.won}</span>
+      <h3><a href="#">${names(t)}</a></h3>
+      <span class="title-name">${esc(t.name)}</span>
+      ${facts(t)}
+    </article>`;
+  }
+
+  function briefcase(t) {
+    if (!t.holders.length) return `<li class="case-row open"><img class="bag" src="${IMG}titles/${t.belt}" alt=""><div><h3><a href="#">Unclaimed</a></h3><small>${esc(t.name)} briefcase</small></div></li>`;
+    const h = t.holders[0];
+    return `<li class="case-row"><img class="bag" src="${IMG}titles/${t.belt}" alt=""><img class="who" src="${IMG}roster/${h[1]}.webp" alt=""><div><h3><a href="#">${esc(h[0])}</a></h3><small>${esc(t.name)} briefcase · can cash in any time</small></div><span class="weeks"><b>${weeks(t)}</b><br><small>weeks</small></span></li>`;
+  }
+
+  function render(state) {
+    const app = document.getElementById('app');
+    const list = state === 'fresh' ? TITLES.map(t => ({ ...t, holders: [] })) : TITLES;
+    const belts = list.filter(t => t.cat !== 'mitb');
+    const held = belts.filter(t => t.holders.length);
+    const bags = list.filter(t => t.cat === 'mitb');
+    // Longest current reign: derived from weeks held, only when there is one clear leader
+    const top = Math.max(0, ...held.map(weeks));
+    const leaders = held.filter(t => weeks(t) === top);
+    const longest = top > 0 && leaders.length === 1 ? leaders[0] : null;
+
+    const hall = `<header class="hall">
+      <span class="beam" aria-hidden="true"></span>
+      <span class="kick">Your brand’s gold</span>
+      <h1>Championships</h1>
+      <p>Every title on SmackDown, who holds it and for how long.</p>
+      <dl class="plaque">
+        <div><dt>Titles</dt><dd>${belts.length}</dd></div>
+        <div class="is-held"><dt>Held</dt><dd>${state === 'loading' ? '—' : held.length}</dd></div>
+        <div><dt>Vacant</dt><dd>${state === 'loading' ? '—' : belts.length - held.length}</dd></div>
+        <div><dt>Briefcases</dt><dd>${state === 'loading' ? '—' : bags.filter(t => t.holders.length).length}</dd></div>
+      </dl>
+    </header>`;
+
+    if (state === 'loading') {
+      app.innerHTML = hall + `<section class="block" aria-busy="true"><div class="shelf-head"><h2>Main event</h2></div><div class="crowns"><div class="crown skel"></div><div class="crown skel"></div></div></section>
+        <section class="block" aria-busy="true"><div class="cases"><div class="shelf"><div class="case skel"></div><div class="case skel"></div></div><div class="shelf"><div class="case skel"></div><div class="case skel"></div></div></div></section>`;
+      return;
+    }
+
+    const by = (cat) => list.filter(t => t.cat === cat);
+    const sub = (ts) => { const h = ts.filter(t => t.holders.length).length; return h === ts.length ? 'All held' : h === 0 ? 'All vacant' : `${h} held · ${ts.length - h} vacant`; };
+
+    app.innerHTML = hall + `
+      <section class="block" aria-labelledby="world-title">
+        <header class="shelf-head"><h2 id="world-title">Main event</h2><span>World titles · ${sub(by('world'))}</span></header>
+        <div class="crowns">${by('world').map(t => crown(t, t === longest)).join('')}</div>
+      </section>
+      <section class="block">
+        <div class="cases">
+          <section aria-labelledby="mid-title">
+            <header class="shelf-head"><h2 id="mid-title">Midcard</h2><span>${sub(by('midcard'))}</span></header>
+            <div class="shelf">${by('midcard').map(t => vitrine(t, t === longest)).join('')}</div>
+          </section>
+          <section aria-labelledby="tag-title" class="tag-block">
+            <header class="shelf-head"><h2 id="tag-title">Tag team</h2><span>${sub(by('tag_team'))}</span></header>
+            <div class="shelf">${by('tag_team').map(t => vitrine(t, t === longest)).join('')}</div>
+          </section>
+        </div>
+      </section>
+      <section class="block" aria-labelledby="mitb-title">
+        <header class="shelf-head"><h2 id="mitb-title">Money in the Bank</h2><span>A guaranteed title match, whenever they choose</span></header>
+        <ul class="briefcases">${bags.map(briefcase).join('')}</ul>
+      </section>`;
+  }
+
+  // On phones the tag team block sits under midcard with its own gap
+  const style = document.createElement('style');
+  style.textContent = '@media (max-width: 1099px) { .tag-block { margin-top: 30px; } }';
+  document.head.append(style);
+
+  const BRANDS = { raw: ['#E2231A', '#fff'], smackdown: ['#0078FF', '#fff'], nxt: ['#FFC72C', '#111'], ecw: ['#A259FF', '#fff'], wcw: ['#e08651', '#111'] };
+  document.querySelectorAll('[data-brand]').forEach(b => b.addEventListener('click', () => {
+    const key = b.dataset.brand, [c, on] = BRANDS[key];
+    document.querySelectorAll('[data-brand]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    document.documentElement.style.setProperty('--accent', c);
+    document.documentElement.style.setProperty('--accent-on', on);
+    document.querySelectorAll('[data-brand-logo]').forEach(img => { img.src = `${IMG}brand-logo/${key}.png`; img.alt = key; });
+  }));
+  document.querySelectorAll('[data-state]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-state]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    render(b.dataset.state);
+  }));
+
+  function setTex(key) {
+    document.querySelectorAll('[data-tex]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.tex === key)));
+    document.body.classList.toggle('no-tex', key === 'off');
+    document.body.classList.toggle('tex-ai', key === 'ai');
+    // Owner's AI background (src/assets/backgrounds/champions-bg.webp): it already has its own spotlight
+    if (key === 'ai') document.documentElement.style.setProperty('--chp', 'url("../../src/assets/backgrounds/champions-bg.webp")');
+    else document.documentElement.style.removeProperty('--chp');
+  }
+  document.querySelectorAll('[data-tex]').forEach(b => b.addEventListener('click', () => setTex(b.dataset.tex)));
+  setTex(new URLSearchParams(location.search).get("tex") || "ai");
+
+  // ?state=fresh|loading opens another state directly
+  const s = new URLSearchParams(location.search).get('state') || 'season';
+  document.querySelectorAll('[data-state]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.state === s)));
+  render(s);
+</script>
+</body>
+</html>

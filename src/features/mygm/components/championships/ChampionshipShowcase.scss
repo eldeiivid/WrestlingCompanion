@@ -1,0 +1,465 @@
+@use "../../../../styles/tokens" as t;
+@use "../dashboard/dashboard";
+
+// Titles trophy room (c-titles.html). The background comes from the screen as --champions-bg:
+// the owner's grayscale spotlight, tinted with the show colour. It brings its own light, so no CSS beam.
+@mixin stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-width: 0;
+  background-color: var(--card);
+  background-image:
+    linear-gradient(var(--accent-tint), var(--accent-tint)), var(--champions-bg);
+  background-size: cover;
+  background-position: center top;
+  background-blend-mode: color, normal;
+  border-radius: t.$radius-card;
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.25s;
+
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 22px 44px -22px var(--accent-soft);
+    }
+  }
+
+  &:has(h3 a:focus-visible) {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  h3 {
+    margin: 0;
+    @include t.display;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+    overflow-wrap: anywhere;
+
+    // The name opens the title; its ::after covers the card
+    a {
+      color: inherit;
+      text-decoration: none;
+      outline: none;
+
+      &::after {
+        content: "";
+        position: absolute;
+        z-index: 0;
+        inset: 0;
+      }
+    }
+  }
+
+  &.is-vacant h3 {
+    color: var(--muted);
+  }
+}
+
+@mixin photos($inset, $overlap) {
+  position: absolute;
+  z-index: -2;
+  inset: $inset;
+  display: flex;
+  justify-content: center;
+
+  img {
+    flex: 1;
+    min-width: 0;
+    max-width: 70%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+
+    + img {
+      margin-left: $overlap;
+    }
+  }
+}
+
+@mixin belt($height) {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+
+  img {
+    width: auto;
+    max-width: 100%;
+    height: $height;
+    object-fit: contain;
+    filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.9));
+  }
+}
+
+.title-pill {
+  @include dashboard.pill(true);
+  position: relative;
+  z-index: 1;
+  margin-top: 8px;
+}
+
+.title-facts {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+
+  > span {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    padding: 6px 10px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: t.$radius-card;
+  }
+
+  b {
+    @include t.display;
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  small {
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+}
+
+// Derived from the data: the one champion with the most weeks in the current reign
+.title-longest {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  left: 50%;
+  padding: 4px 12px;
+  background: var(--accent-fill);
+  color: var(--accent-on);
+  @include t.display;
+  font-size: 12px;
+  white-space: nowrap;
+  transform: translateX(-50%) skewX(-14deg);
+
+  span {
+    display: inline-block;
+    transform: skewX(14deg);
+  }
+}
+
+// Main event: world titles
+.title-crown {
+  @include stage;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  height: 430px;
+  padding: 18px;
+  text-align: center;
+
+  @media (min-width: t.$screen-md-min) {
+    height: 520px;
+    padding: 24px;
+  }
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background:
+      radial-gradient(60% 40% at 50% 100%, var(--accent-soft), transparent 70%),
+      linear-gradient(
+        0deg,
+        var(--card) 30%,
+        color-mix(in srgb, var(--card) 40%, transparent) 55%,
+        transparent 75%
+      );
+  }
+
+  &.is-vacant {
+    justify-content: center;
+  }
+
+  &__photos {
+    @include photos(0 12% 30%, -10%);
+
+    // Full width on phones and tablets; narrower on desktop, where the card is wide
+    img {
+      max-width: 100%;
+
+      @media (min-width: t.$screen-lg-min) {
+        max-width: 70%;
+      }
+    }
+  }
+
+  &__belt {
+    @include belt(96px);
+    width: min(80%, 360px);
+    margin-bottom: 6px;
+
+    @media (min-width: t.$screen-md-min) {
+      @include belt(120px);
+    }
+
+    .is-vacant & img {
+      filter: grayscale(1) drop-shadow(0 10px 22px rgba(0, 0, 0, 0.9));
+      opacity: 0.6;
+    }
+  }
+
+  &__since {
+    @include dashboard.kick;
+  }
+
+  h3 {
+    font-size: 36px;
+    line-height: 0.92;
+
+    @media (min-width: t.$screen-md-min) {
+      font-size: 48px;
+    }
+  }
+
+  &__name {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .title-facts > span {
+    min-width: 84px;
+
+    @media (min-width: t.$screen-md-min) {
+      min-width: 96px;
+      padding: 8px 12px;
+    }
+  }
+
+  .title-facts b {
+    font-size: 26px;
+  }
+}
+
+// Midcard, tag team and other titles
+.title-case {
+  @include stage;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 310px;
+  padding: 10px;
+
+  @media (min-width: t.$screen-md-min) {
+    height: 360px;
+    padding: 16px;
+  }
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(
+      0deg,
+      var(--card) 42%,
+      color-mix(in srgb, var(--card) 50%, transparent) 60%,
+      transparent 80%
+    );
+  }
+
+  &.is-vacant::before {
+    background: linear-gradient(
+      0deg,
+      var(--card) 30%,
+      color-mix(in srgb, var(--card) 40%, transparent) 70%
+    );
+  }
+
+  &__photos {
+    @include photos(0 0 38%, -14%);
+
+    img {
+      max-width: none;
+    }
+  }
+
+  // The shelf: a lit line with the belt standing on it
+  &__stand {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 70px;
+    margin-bottom: 6px;
+
+    @media (min-width: t.$screen-md-min) {
+      height: 92px;
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      right: 6%;
+      bottom: 4px;
+      left: 6%;
+      height: 2px;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        var(--accent-text),
+        transparent
+      );
+      border-radius: 2px;
+      box-shadow: 0 0 18px 2px var(--accent-soft);
+    }
+
+    .is-vacant & {
+      height: 90px;
+      margin-top: 24px;
+      margin-bottom: auto;
+
+      @media (min-width: t.$screen-md-min) {
+        height: 120px;
+        margin-top: 30px;
+      }
+    }
+  }
+
+  &__belt {
+    @include belt(58px);
+    max-width: 92%;
+
+    @media (min-width: t.$screen-md-min) {
+      @include belt(76px);
+    }
+
+    .is-vacant & img {
+      filter: grayscale(1) drop-shadow(0 8px 16px rgba(0, 0, 0, 0.9));
+      opacity: 0.6;
+    }
+  }
+
+  &__since {
+    @include dashboard.kick;
+    font-size: 12px;
+  }
+
+  h3 {
+    font-size: 19px;
+    line-height: 0.95;
+
+    @media (min-width: t.$screen-md-min) {
+      font-size: 24px;
+    }
+  }
+
+  &__name {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .title-pill {
+    align-self: flex-start;
+  }
+
+  .title-facts > span {
+    flex: 1;
+  }
+
+  .title-longest {
+    font-size: 11px;
+  }
+}
+
+// Money in the Bank
+.title-briefcase {
+  @include stage;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 92px;
+  padding: 12px 16px;
+
+  // A short row: a dark veil keeps the name readable
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      var(--card) 20%,
+      color-mix(in srgb, var(--card) 55%, transparent)
+    );
+  }
+
+  &__bag {
+    @include belt(64px);
+    flex: none;
+    width: 64px;
+
+    .is-vacant & img {
+      filter: grayscale(1);
+      opacity: 0.6;
+    }
+  }
+
+  &__who {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 50%;
+    color: var(--muted);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top;
+    }
+  }
+
+  &__copy {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+
+    small {
+      color: var(--muted);
+      font-size: 12px;
+    }
+  }
+
+  h3 {
+    font-size: 22px;
+    line-height: 1;
+  }
+
+  &__weeks {
+    display: grid;
+    margin-left: auto;
+    text-align: right;
+
+    b {
+      @include t.display;
+      font-size: 26px;
+      line-height: 1;
+    }
+
+    small {
+      color: var(--muted);
+      font-size: 12px;
+    }
+  }
+}

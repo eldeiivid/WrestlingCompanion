@@ -130,7 +130,8 @@ Repositorio: `eldeiivid/wwe-mymg-assets`, carpeta `wwe-logo/` (fijar commit, hoy
 | Cabecera del último show | `sp-match-2.webp` |
 | Combates del último show | `sp-match-1.webp` |
 | Rivalidades (tarjeta y modal) | `rivalry-bg-3.webp` |
-| Campeonatos | `chp-bg-1.webp` (posición `center top`) |
+| Campeonatos (widget del dashboard, vitrina del perfil) | `chp-bg-1.webp` (posición `center top`) |
+| Pantalla Titles (cabecera, títulos, vitrinas y maletines) | `champions-bg.webp`, local en `src/assets/backgrounds/` (generado con IA, en gris, trae su propio foco: no añadir el haz CSS encima) |
 | Presupuesto y Fans | `stk-bg-1.webp` |
 | Accesos directos, Record Book | `wwe_mask-3.jpg` |
 | "VS" | `sp-match-vs.webp` (brocha, nunca texto tecleado) |
