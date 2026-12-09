@@ -31,13 +31,18 @@ $phone: "(max-width: #{t.$screen-md-min - 1px})";
     outline-offset: 2px;
   }
 
+  // Phones: a bottom sheet across the whole width. [open] keeps it above the
+  // desktop sizes that .booking-editor and .booking-picker set further down.
   @media #{$phone} {
-    width: 100%;
-    max-width: none;
-    height: 94dvh;
-    max-height: none;
-    margin: auto 0 0;
-    border-radius: 14px 14px 0 0;
+    &[open] {
+      inset: auto 0 0;
+      width: 100%;
+      max-width: none;
+      height: 94dvh;
+      max-height: none;
+      margin: 0;
+      border-radius: 14px 14px 0 0;
+    }
 
     &::backdrop {
       backdrop-filter: none;
@@ -47,6 +52,11 @@ $phone: "(max-width: #{t.$screen-md-min - 1px})";
   @media (prefers-reduced-motion: no-preference) {
     &[open] {
       animation: booking-editor-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+      // Phones: the sheet rises from the bottom edge, like the contract dialogs
+      @media #{$phone} {
+        animation: booking-sheet-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
     }
   }
 }
@@ -1444,6 +1454,12 @@ $phone: "(max-width: #{t.$screen-md-min - 1px})";
   from {
     opacity: 0;
     transform: translateY(24px);
+  }
+}
+
+@keyframes booking-sheet-up {
+  from {
+    transform: translateY(100%);
   }
 }
 

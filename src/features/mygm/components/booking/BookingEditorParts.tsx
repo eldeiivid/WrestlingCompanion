@@ -291,6 +291,11 @@ export function WrestlerPickerDialog({
   const headingId = useId();
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
+  // Only jump to the search on mouse-and-keyboard devices: on a phone focusing
+  // it would pop the on-screen keyboard over the wrestlers.
+  const [focusSearch] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches,
+  );
   const bodyRef = useRef<HTMLDivElement>(null);
   const search = query.trim().toLocaleLowerCase();
 
@@ -333,7 +338,7 @@ export function WrestlerPickerDialog({
             // The picker may stay open for the next slot: start it fresh
             setQuery("");
             bodyRef.current?.scrollTo({ top: 0 });
-            searchRef.current?.focus({ preventScroll: true });
+            if (focusSearch) searchRef.current?.focus({ preventScroll: true });
             onPick(wrestler.id);
           }}
         >
@@ -359,7 +364,7 @@ export function WrestlerPickerDialog({
     <BookingDialog
       className="booking-picker"
       labelledBy={headingId}
-      initialFocus="input"
+      initialFocus={focusSearch ? "input" : undefined}
       onRequestClose={onClose}
     >
       <header className="booking-picker__head">
