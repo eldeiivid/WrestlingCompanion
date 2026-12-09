@@ -1,145 +1,32 @@
 @use "../../../../styles/tokens" as t;
+@use "../../components/dashboard/dashboard";
 
-.career-settings-screen {
-  --settings-accent: var(--career-accent, #{t.$accent});
-  --settings-ink: color-mix(in srgb, var(--settings-accent) 60%, #{t.$text});
+// Career settings (c-settings.html): head, the career card on its brand's stage, the rules and
+// the danger zone
 
-  container-type: inline-size;
+.settings-screen {
+  @include t.enter-children(4);
   display: grid;
-  gap: 28px;
-  width: 100%;
-  max-width: 1100px;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
+  width: 100%;
 
-  &__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    min-width: 0;
-
-    padding-bottom: 24px;
-    border-bottom: 1px solid rgba(t.$text, 0.12);
-
-    h1 {
-      margin: 0;
-      color: t.$text;
-      font-size: clamp(1.625rem, 4.5cqi, 2.625rem);
-      font-weight: 700;
-      line-height: 1.2;
-      letter-spacing: -0.045em;
-      overflow-wrap: anywhere;
-    }
+  :focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
   }
 
-  &__intro {
-    display: flex;
-    align-items: center;
-    gap: clamp(10px, 2.5cqi, 20px);
-    min-width: 0;
+  &__sr {
+    @include dashboard.sr-only;
   }
 
-  &__brand {
-    display: grid;
-    flex: 0 0 auto;
-    place-items: center;
-    box-sizing: border-box;
-    width: clamp(46px, 9cqi, 78px);
-    aspect-ratio: 1;
-    padding: 8px;
-    border: 1px solid color-mix(in srgb, var(--settings-ink) 20%, transparent);
-    border-radius: 15px;
-    background: color-mix(in srgb, var(--settings-accent) 9%, #{t.$surface});
-    color: var(--settings-ink);
+  &__shelf-head {
+    @include dashboard.shelf-head;
 
-    img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-  }
-
-  &__title {
-    min-width: 0;
-  }
-
-  &__eyebrow {
-    margin: 0 0 10px;
-    color: var(--settings-ink);
-    font-size: 0.625rem;
-    font-weight: 650;
-    line-height: 1.5;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-
-  &__identity {
-    margin: 6px 0 0;
-    color: t.$text-muted;
-    font-size: 0.75rem;
-    font-weight: 500;
-    line-height: 1.6;
-    overflow-wrap: anywhere;
-  }
-
-  &__body {
-    min-width: 0;
-  }
-
-  &__sections {
-    display: grid;
-    gap: 24px;
-    min-width: 0;
-
-    > * {
-      min-width: 0;
-    }
-  }
-
-  &__section {
-    display: grid;
-    align-items: start;
-    gap: 16px 32px;
-    min-width: 0;
-
-    + .career-settings-screen__section {
-      padding-top: 24px;
-      border-top: 1px solid rgba(t.$text, 0.1);
-    }
-  }
-
-  @container (min-width: 720px) {
-    &__section {
-      grid-template-columns: minmax(0, 0.6fr) minmax(0, 1.4fr);
-    }
-  }
-
-  &__state {
-    padding: 24px 20px;
-    background: t.$surface;
-    border: 1px solid rgba(t.$text, 0.08);
-    border-radius: 20px;
-    color: t.$text-muted;
-    font-size: 0.8125rem;
-    line-height: 1.65;
-    overflow-wrap: anywhere;
-
-    h2 {
-      margin: 0 0 10px;
-      color: t.$text;
-      font-size: 1rem;
-      font-weight: 600;
-      line-height: 1.4;
-      letter-spacing: -0.02em;
-    }
-
-    p {
-      margin: 0;
-    }
-
-    button {
-      margin-top: 20px;
+    > span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
   }
 
@@ -147,71 +34,736 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    box-sizing: border-box;
     gap: 8px;
-    min-height: 44px;
-    padding: 10px 14px;
-    background: rgba(t.$text, 0.025);
-    border: 1px solid rgba(t.$text, 0.1);
-    border-radius: 10px;
-    color: t.$text;
-    font: inherit;
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1.5;
-    text-align: center;
+    min-height: 46px;
+    padding: 10px 18px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 0;
+    color: var(--text);
+    @include t.cut-s;
+    @include t.display(800, false);
+    font-size: 16px;
     cursor: pointer;
+    transition:
+      transform 0.15s ease,
+      filter 0.15s ease;
 
-    svg {
-      flex-shrink: 0;
+    &.is-primary {
+      background: var(--accent-fill);
+      color: var(--accent-on);
     }
 
-    &:hover:not(:disabled) {
-      background: rgba(t.$text, 0.05);
-      border-color: var(--settings-ink);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--settings-ink);
-      outline-offset: 3px;
-    }
-
-    &:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-  }
-
-  &__refresh {
-    flex-shrink: 0;
-    width: 44px;
-    padding: 0;
-
-    > span {
-      display: none;
-    }
-  }
-
-  @container (min-width: 560px) {
-    &__refresh {
-      width: auto;
-      padding: 10px 14px;
-
-      > span {
-        display: inline;
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        filter: brightness(1.12);
+        transform: translateY(-2px);
       }
     }
 
-    &__state {
-      padding: 28px;
+    &:disabled {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    &:focus-visible {
+      clip-path: none;
     }
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    &__button {
-      transition:
-        background-color 160ms ease,
-        border-color 160ms ease;
+  &__icon-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    background: rgba(255, 255, 255, 0.06);
+    border: 0;
+    border-radius: 50%;
+    color: var(--text);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+
+  // ── 1. Head ──
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 6px 16px;
+    margin: 6px 0 18px;
+
+    h1 {
+      margin: 0;
+      @include t.display;
+      font-size: 44px;
+      line-height: 0.9;
+
+      @media (min-width: t.$screen-md-min) {
+        font-size: 56px;
+      }
+    }
+  }
+
+  &__sub {
+    order: 3;
+    flex-basis: 100%;
+    color: var(--muted);
+    font-size: 14px;
+
+    @media (min-width: t.$screen-md-min) {
+      order: 0;
+      flex-basis: auto;
+      padding-bottom: 4px;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+  }
+
+  &__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+    min-width: 0;
+  }
+
+  &__state {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    padding: 24px;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: t.$radius-card;
+
+    h2 {
+      margin: 0;
+      @include t.display;
+      font-size: 28px;
+    }
+
+    p {
+      margin: 0;
+      color: t.$error;
+    }
+  }
+
+  &__skeleton {
+    display: grid;
+    gap: 8px;
+
+    span {
+      @include t.skeleton;
+      height: 70px;
+    }
+
+    .is-card {
+      height: 340px;
+      margin-bottom: 32px;
+    }
+
+    .is-title {
+      width: 220px;
+      height: 32px;
+      margin-bottom: 6px;
+    }
+
+    > div {
+      display: grid;
+      gap: 8px;
+
+      @media (min-width: t.$screen-md-min) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .is-track span {
+      height: 120px;
+    }
+  }
+}
+
+// ── 2. Career card: the brand's stage, the GM and the name you can rename ──
+.settings-card {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  background: var(--card);
+  border-radius: t.$radius-card;
+
+  &.has-gm {
+    grid-template-rows: 190px auto;
+  }
+
+  @media (min-width: t.$screen-md-min) {
+    min-height: 340px;
+
+    &.has-gm {
+      grid-template-columns: minmax(0, 1fr) 220px;
+      grid-template-rows: none;
+    }
+  }
+
+  @media (min-width: t.$screen-xl-min) {
+    &.has-gm {
+      grid-template-columns: minmax(0, 1fr) 300px;
+    }
+  }
+
+  &__bg {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    background: var(--settings-stage) 70% center / cover no-repeat;
+
+    @media (min-width: t.$screen-md-min) {
+      background-position: center;
+    }
+  }
+
+  // Shade the stage so the copy reads; on phones the GM sits on top, the copy under him
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background:
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--card) 15%, transparent) 0,
+        color-mix(in srgb, var(--card) 70%, transparent) 150px,
+        var(--card) 230px
+      ),
+      radial-gradient(70% 50% at 50% 20%, var(--accent-soft), transparent 70%);
+
+    @media (min-width: t.$screen-md-min) {
+      background:
+        linear-gradient(
+          90deg,
+          var(--card) 10%,
+          color-mix(in srgb, var(--card) 70%, transparent) 55%,
+          color-mix(in srgb, var(--card) 20%, transparent)
+        ),
+        radial-gradient(60% 90% at 88% 30%, var(--accent-soft), transparent 70%);
+    }
+  }
+
+  &__sr {
+    @include dashboard.sr-only;
+  }
+
+  &__main {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 14px;
+    min-width: 0;
+    padding: 20px 16px;
+
+    .has-gm & {
+      padding-top: 4px;
+    }
+
+    @media (min-width: t.$screen-md-min) {
+      padding: 30px;
+
+      .has-gm & {
+        padding-top: 30px;
+      }
+    }
+  }
+
+  &__brand img {
+    width: auto;
+    height: 36px;
+    filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.6));
+
+    @media (min-width: t.$screen-md-min) {
+      height: 46px;
+    }
+  }
+
+  // On phones the logo floats over the stage, above the GM
+  .has-gm &__brand {
+    @media (max-width: #{t.$screen-md-min - 1px}) {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+    }
+  }
+
+  &__name-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+  }
+
+  &__name {
+    min-width: 0;
+    margin: 0;
+    @include t.display;
+    font-size: 38px;
+    line-height: 0.92;
+    overflow-wrap: anywhere;
+    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
+
+    @media (min-width: t.$screen-md-min) {
+      font-size: clamp(44px, 5vw, 68px);
+    }
+  }
+
+  // Rename: the name turns into a field in the same type, no capitals so the exact name shows
+  &__rename {
+    display: grid;
+    gap: 8px;
+    max-width: 720px;
+  }
+
+  &__label {
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  &__field {
+    position: relative;
+    display: block;
+
+    &::after {
+      content: "";
+      position: absolute;
+      right: 8px;
+      bottom: 0;
+      left: 8px;
+      height: 3px;
+      background: var(--accent);
+      transform: skewX(-20deg) scaleX(0);
+      transform-origin: left;
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+
+    &:focus-within::after {
+      transform: skewX(-20deg) scaleX(1);
+    }
+
+    &:has(input[aria-invalid="true"])::after {
+      background: t.$error;
+      transform: skewX(-20deg) scaleX(1);
+    }
+
+    input {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 10px 14px;
+      background: rgba(7, 8, 11, 0.7);
+      border: 0;
+      border-radius: t.$radius-card;
+      color: var(--text);
+      @include t.display;
+      font-size: clamp(30px, 3.6vw, 44px);
+      line-height: 1;
+      text-transform: none;
+
+      &:focus-visible {
+        outline: none;
+      }
+
+      &:disabled {
+        opacity: 0.6;
+      }
+    }
+  }
+
+  &__rename-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+
+    @media (max-width: #{t.$screen-md-min - 1px}) {
+      .settings-screen__button {
+        flex: 1;
+      }
+    }
+  }
+
+  &__count {
+    margin-right: auto;
+    color: var(--muted);
+    font-size: 12px;
+
+    @media (max-width: #{t.$screen-md-min - 1px}) {
+      flex-basis: 100%;
+    }
+
+    &.is-bad {
+      color: t.$error;
+    }
+  }
+
+  &__error {
+    margin: 0;
+    color: t.$error;
+    font-size: 13px;
+  }
+
+  &__saved {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: var(--green);
+    font-size: 13px;
+
+    &:empty {
+      margin-top: -14px;
+    }
+  }
+
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+
+    b {
+      color: var(--text);
+      font-weight: 600;
+    }
+  }
+
+  // Season progress: one skewed slab per week
+  &__season {
+    display: grid;
+    gap: 8px;
+    max-width: 720px;
+    padding-top: 4px;
+
+    p {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px 12px;
+      margin: 0;
+    }
+
+    b {
+      @include t.display;
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+  }
+
+  &__weeks {
+    display: grid;
+    grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));
+    gap: 2px;
+    height: 12px;
+
+    @media (min-width: t.$screen-md-min) {
+      gap: 3px;
+      height: 14px;
+    }
+
+    i {
+      background: rgba(255, 255, 255, 0.12);
+      transform: skewX(-20deg);
+
+      &.is-done {
+        background: var(--accent-fill);
+      }
+
+      &.is-now {
+        background: var(--text);
+      }
+    }
+  }
+
+  &__gm {
+    position: relative;
+    grid-row: 1;
+    overflow: hidden;
+
+    @media (min-width: t.$screen-md-min) {
+      grid-row: auto;
+    }
+
+    img {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      width: auto;
+      max-width: none;
+      height: 200px;
+      margin-inline: auto;
+      object-fit: contain;
+      object-position: bottom center;
+      filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.5));
+      mask-image: linear-gradient(to top, transparent 0, #000 30%);
+
+      // From md the photo fills its own column and never runs under the name
+      @media (min-width: t.$screen-md-min) {
+        top: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center top;
+      }
+    }
+  }
+}
+
+// ── 3. The rules: tiles, then what the app tracks ──
+.settings-rules {
+  min-width: 0;
+
+  &__tiles {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin: 0;
+
+    @media (min-width: t.$screen-md-min) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    > div {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+      padding: 14px 16px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: t.$radius-card;
+
+      @media (min-width: t.$screen-md-min) {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+      }
+    }
+
+    dt {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    dd {
+      margin: 0;
+      @include t.display;
+      font-size: 22px;
+      line-height: 1;
+
+      @media (min-width: t.$screen-md-min) {
+        font-size: 26px;
+      }
+    }
+  }
+
+  &__track {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+
+    @media (min-width: t.$screen-xl-min) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    li {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr);
+      grid-template-rows: auto 1fr auto;
+      gap: 4px 14px;
+      padding: 16px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: t.$radius-card;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .is-off b {
+      color: var(--muted);
+    }
+  }
+
+  &__glyph {
+    @include dashboard.textured("stk-bg-1.webp");
+    grid-row: 1 / 4;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    overflow: hidden;
+    border-radius: t.$radius-card;
+    color: var(--text);
+
+    &::before {
+      display: none;
+    }
+
+    .is-off & {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+    }
+  }
+
+  &__title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    b {
+      @include t.display;
+      font-size: 22px;
+      line-height: 1;
+    }
+  }
+
+  &__pill {
+    @include dashboard.pill;
+    white-space: nowrap;
+
+    &.is-on {
+      background: color-mix(in srgb, var(--green) 18%, transparent);
+      color: var(--green);
+
+      &::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        margin-right: 5px;
+        background: currentColor;
+        border-radius: 50%;
+      }
+    }
+  }
+
+  &__link {
+    justify-self: start;
+    color: var(--accent-text);
+    @include t.display(700, false);
+    font-size: 14px;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+  }
+}
+
+// ── 4. Danger zone ──
+.settings-danger {
+  min-width: 0;
+
+  &__box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 24px;
+    padding: 18px 16px;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, #{t.$error} 9%, transparent),
+      rgba(255, 255, 255, 0.02)
+    );
+    border-radius: t.$radius-card;
+    box-shadow: inset 3px 0 0 t.$error;
+
+    @media (min-width: t.$screen-md-min) {
+      padding: 20px 22px;
+    }
+  }
+
+  &__text {
+    display: grid;
+    flex: 1 1 380px;
+    gap: 4px;
+
+    b {
+      color: t.$error;
+      @include t.display;
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+  }
+
+  &__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 20px;
+    background: none;
+    border: 0;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, #{t.$error} 55%, transparent);
+    color: t.$error;
+    @include t.cut-s;
+    @include t.display(800, false);
+    font-size: 16px;
+    cursor: pointer;
+
+    @media (min-width: t.$screen-md-min) {
+      width: auto;
+    }
+
+    &:hover {
+      background: color-mix(in srgb, #{t.$error} 12%, transparent);
+    }
+
+    &:focus-visible {
+      clip-path: none;
     }
   }
 }

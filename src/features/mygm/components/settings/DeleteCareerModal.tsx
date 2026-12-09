@@ -1,19 +1,31 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Trash2, X } from "lucide-react";
+import { LoaderCircle, X } from "lucide-react";
 
+import CareerSetupArtwork from "../career-setup/CareerSetupArtwork";
 import { useDeleteCareer } from "../../hooks/settings/useDeleteCareer";
-
 import type { DeleteCareerResult } from "../../types/settings/careerSettings.types";
 
+import "../market/ContractModal.scss";
 import "./DeleteCareerModal.scss";
 
-interface DeleteCareerModalProps {
+interface Props {
   careerId: string;
   careerName: string;
+  brandLogoUrl: string | null;
   onClose: () => void;
   onDeleted: (result: DeleteCareerResult) => void;
 }
+
+const LOST_WITH_CAREER = [
+  "Roster",
+  "Contracts",
+  "Shows and results",
+  "Title history",
+  "Rivalries",
+  "News",
+  "Budget and fans",
+];
 
 function isOutsideDialog(
   dialog: HTMLDialogElement,
@@ -21,7 +33,6 @@ function isOutsideDialog(
   clientY: number,
 ): boolean {
   const rect = dialog.getBoundingClientRect();
-
   return (
     clientX < rect.left ||
     clientX > rect.right ||
@@ -30,33 +41,27 @@ function isOutsideDialog(
   );
 }
 
+// Delete career (c-settings.html §5) in the danger frame of the contract dialogs: the save, what
+// goes with it, and the name typed exactly to confirm
 export default function DeleteCareerModal({
   careerId,
   careerName,
+  brandLogoUrl,
   onClose,
   onDeleted,
-}: DeleteCareerModalProps) {
+}: Props) {
   const headingId = useId();
   const descriptionId = useId();
   const hintId = useId();
-
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const animationRef = useRef<Animation | null>(null);
-  const submittingRef = useRef(false);
-  const closingRef = useRef(false);
-  const mountedRef = useRef(false);
   const backdropPointerRef = useRef(false);
+  const submittingRef = useRef(false);
+  const mountedRef = useRef(false);
   const callbacksRef = useRef({ onClose, onDeleted });
-
   const [confirmationName, setConfirmationName] = useState("");
-  const [isClosing, setIsClosing] = useState(false);
-
   const { isDeleting, errorMessage, deleteCareer, clearError } =
     useDeleteCareer();
-
   const isConfirmed = careerName.length > 0 && confirmationName === careerName;
-
-  const isBusy = isDeleting || isClosing;
 
   useEffect(() => {
     callbacksRef.current = { onClose, onDeleted };
@@ -64,168 +69,43 @@ export default function DeleteCareerModal({
 
   useEffect(() => {
     const dialog = dialogRef.current;
-
-    if (!dialog) {
-      return;
-    }
-
-    mountedRef.current = true;
-    closingRef.current = false;
-
     const previousFocus =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
+    const content = dialog?.closest<HTMLElement>(".mygm-layout__content");
+    const overflow = document.body.style.overflow;
+    const contentOverflow = content?.style.overflowY;
 
-    const scrollContainer = dialog.closest<HTMLElement>(
-      ".mygm-layout__content",
-    );
-
-    const previousBodyOverflow = document.body.style.overflow;
-    const previousContentOverflow = scrollContainer?.style.overflowY;
-
+    mountedRef.current = true;
     document.body.style.overflow = "hidden";
-
-    if (scrollContainer) {
-      scrollContainer.style.overflowY = "hidden";
-    }
-
-    if (!dialog.open) {
-      dialog.showModal();
-    }
-
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const isMobile = window.matchMedia("(max-width: 575px)").matches;
-
-      animationRef.current = dialog.animate(
-        [
-          {
-            opacity: 0,
-            transform: isMobile
-              ? "translateY(40px)"
-              : "translateY(16px) scale(0.98)",
-          },
-          {
-            opacity: 1,
-            transform: "translateY(0) scale(1)",
-          },
-        ],
-        {
-          duration: 240,
-          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-        },
-      );
-    }
+    if (content) content.style.overflowY = "hidden";
+    if (dialog && !dialog.open) dialog.showModal();
+    // showModal() focuses the close button; start on the safe choice instead
+    dialog?.querySelector<HTMLButtonElement>("[data-safe-choice]")?.focus();
 
     return () => {
       mountedRef.current = false;
-      animationRef.current?.cancel();
-      animationRef.current = null;
-
-      if (dialog.open) {
-        dialog.close();
-      }
-
-      document.body.style.overflow = previousBodyOverflow;
-
-      if (scrollContainer) {
-        scrollContainer.style.overflowY = previousContentOverflow ?? "";
-      }
-
-      if (previousFocus?.isConnected) {
+      if (dialog?.open) dialog.close();
+      document.body.style.overflow = overflow;
+      if (content) content.style.overflowY = contentOverflow ?? "";
+      if (previousFocus?.isConnected)
         previousFocus.focus({ preventScroll: true });
-      }
     };
   }, []);
 
-  function requestClose() {
-    if (
-      submittingRef.current ||
-      isDeleting ||
-      closingRef.current ||
-      !mountedRef.current
-    ) {
-      return;
-    }
-
-    closingRef.current = true;
-    setIsClosing(true);
-
-    const dialog = dialogRef.current;
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-
-    if (!dialog || reduceMotion) {
-      callbacksRef.current.onClose();
-      return;
-    }
-
-    const currentStyle = window.getComputedStyle(dialog);
-    const initialOpacity = currentStyle.opacity;
-    const initialTransform = currentStyle.transform;
-
-    animationRef.current?.cancel();
-
-    const isMobile = window.matchMedia("(max-width: 575px)").matches;
-
-    const animation = dialog.animate(
-      [
-        {
-          opacity: initialOpacity,
-          transform: initialTransform,
-        },
-        {
-          opacity: 0,
-          transform: isMobile
-            ? "translateY(32px)"
-            : "translateY(12px) scale(0.98)",
-        },
-      ],
-      {
-        duration: 160,
-        easing: "ease-in",
-        fill: "forwards",
-      },
-    );
-
-    animationRef.current = animation;
-
-    void animation.finished.then(
-      () => {
-        if (mountedRef.current && animationRef.current === animation) {
-          callbacksRef.current.onClose();
-        }
-      },
-      () => {
-        // Unmounting cancels the animation.
-      },
-    );
+  function close() {
+    if (!submittingRef.current && !isDeleting) callbacksRef.current.onClose();
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    if (
-      !isConfirmed ||
-      submittingRef.current ||
-      isDeleting ||
-      closingRef.current
-    ) {
-      return;
-    }
+    if (!isConfirmed || submittingRef.current || isDeleting) return;
 
     submittingRef.current = true;
-
     try {
-      const result = await deleteCareer({
-        careerId,
-        confirmationName,
-      });
-
-      if (result && mountedRef.current) {
-        callbacksRef.current.onDeleted(result);
-      }
+      const result = await deleteCareer({ careerId, confirmationName });
+      if (result && mountedRef.current) callbacksRef.current.onDeleted(result);
     } finally {
       submittingRef.current = false;
     }
@@ -234,13 +114,12 @@ export default function DeleteCareerModal({
   return (
     <dialog
       ref={dialogRef}
-      className="delete-career-modal"
-      data-closing={isClosing ? "true" : undefined}
+      className="contract-modal is-danger delete-career"
       aria-labelledby={headingId}
       aria-describedby={descriptionId}
       onCancel={(event) => {
         event.preventDefault();
-        requestClose();
+        close();
       }}
       onPointerDown={(event) => {
         backdropPointerRef.current =
@@ -255,104 +134,113 @@ export default function DeleteCareerModal({
           backdropPointerRef.current &&
           event.target === event.currentTarget &&
           isOutsideDialog(event.currentTarget, event.clientX, event.clientY);
-
         backdropPointerRef.current = false;
-
-        if (clickedBackdrop) {
-          requestClose();
-        }
+        if (clickedBackdrop) close();
       }}
     >
-      <header className="delete-career-modal__header">
-        <div className="delete-career-modal__heading">
-          <span className="delete-career-modal__icon" aria-hidden="true">
-            <Trash2 size={20} strokeWidth={1.75} />
-          </span>
-
-          <h2 id={headingId}>Delete career</h2>
-        </div>
-
+      <header className="contract-modal__head delete-career__head">
+        <span className="contract-modal__handle" aria-hidden="true" />
+        <h2 id={headingId}>
+          <span>Danger zone</span>
+          Delete career
+        </h2>
         <button
-          className="delete-career-modal__close"
+          className="contract-modal__close"
           type="button"
           aria-label="Close deletion form"
-          disabled={isBusy}
-          onClick={requestClose}
+          disabled={isDeleting}
+          onClick={close}
         >
           <X size={20} aria-hidden="true" />
         </button>
       </header>
 
       <form
-        className="delete-career-modal__form"
-        onSubmit={handleSubmit}
+        className="contract-modal__form"
+        onSubmit={submit}
         aria-busy={isDeleting}
       >
-        <div className="delete-career-modal__content">
-          <p id={descriptionId} className="delete-career-modal__warning">
-            This permanently deletes the career and its roster, contracts,
-            shows, results, championship history, rivalries and news. This
-            action cannot be undone.
-          </p>
-
-          <div className="delete-career-modal__confirmation">
-            <p>Career to delete</p>
-
-            <strong className="delete-career-modal__name">{careerName}</strong>
+        <div className="contract-modal__scroll">
+          <div className="delete-career__target">
+            {brandLogoUrl && (
+              <CareerSetupArtwork src={brandLogoUrl} fallback={null} />
+            )}
+            <b>{careerName}</b>
           </div>
 
-          <label className="delete-career-modal__field">
-            <span>Type the career name to confirm</span>
+          <p id={descriptionId} className="contract-modal__intro">
+            This deletes the career for good, with everything on its record:
+          </p>
 
-            <input
-              type="text"
-              value={confirmationName}
-              required
-              disabled={isBusy}
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              aria-describedby={hintId}
-              onChange={(event) => {
-                setConfirmationName(event.target.value);
-                clearError();
-              }}
-            />
+          <ul className="delete-career__lost">
+            {LOST_WITH_CAREER.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+
+          <label className="contract-modal__field">
+            <span>Type the career name to confirm</span>
+            <span className="contract-modal__input">
+              <input
+                type="text"
+                value={confirmationName}
+                required
+                disabled={isDeleting}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                aria-describedby={hintId}
+                onChange={(event) => {
+                  setConfirmationName(event.target.value);
+                  clearError();
+                }}
+              />
+            </span>
           </label>
 
-          <p id={hintId} className="delete-career-modal__hint">
-            Enter the name exactly as shown, including capitalization and
-            spaces.
+          <p
+            id={hintId}
+            className={`contract-modal__hint${isConfirmed ? " delete-career__match" : ""}`}
+          >
+            {isConfirmed
+              ? "Name matches."
+              : "Exactly as shown, with the same capitals and spaces."}
           </p>
 
           {errorMessage && (
-            <p className="delete-career-modal__error" role="alert">
+            <p className="contract-modal__error" role="alert">
               {errorMessage}
             </p>
           )}
 
-          <p className="delete-career-modal__status" role="status">
+          <p className="contract-modal__sr" role="status">
             {isDeleting ? "Deleting career. Please wait…" : ""}
           </p>
         </div>
 
-        <footer className="delete-career-modal__actions">
+        <footer className="contract-modal__actions">
           <button
-            className="delete-career-modal__button"
+            className="contract-modal__button"
             type="button"
-            disabled={isBusy}
-            autoFocus
-            onClick={requestClose}
+            disabled={isDeleting}
+            data-safe-choice
+            onClick={close}
           >
-            Cancel
+            Keep career
           </button>
-
           <button
-            className="delete-career-modal__button delete-career-modal__button--danger"
+            className="contract-modal__button is-danger"
             type="submit"
-            disabled={!isConfirmed || isBusy}
+            disabled={!isConfirmed || isDeleting}
           >
-            {isDeleting ? "Deleting…" : "Delete career permanently"}
+            {isDeleting && (
+              <LoaderCircle
+                className="contract-modal__spinner"
+                size={17}
+                aria-hidden="true"
+              />
+            )}
+            {isDeleting ? "Deleting…" : "Delete permanently"}
           </button>
         </footer>
       </form>
