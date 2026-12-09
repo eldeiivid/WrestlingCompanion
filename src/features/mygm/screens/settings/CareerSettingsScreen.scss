@@ -710,7 +710,6 @@
       rgba(255, 255, 255, 0.02)
     );
     border-radius: t.$radius-card;
-    box-shadow: inset 3px 0 0 t.$error;
 
     @media (min-width: t.$screen-md-min) {
       padding: 20px 22px;

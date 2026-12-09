@@ -1,35 +1,44 @@
-import { useMyGmCareerPath } from "../../hooks/useMyGmCareerPath";
 import { useId, useState } from "react";
+import type { CSSProperties } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import {
   ArrowRight,
   Check,
-  ChevronDown,
   CircleAlert,
   LoaderCircle,
+  Lock,
   Mic2,
   Plus,
   RefreshCw,
-  ShieldCheck,
   Swords,
+  Unlock,
 } from "lucide-react";
 
-import BookingEditorModal from "../../components/booking/BookingEditorModal";
+import {
+  DeleteSegmentDialog,
+  LockCardDialog,
+} from "../../components/booking/BookingCardDialogs";
+import BookingSegmentCard from "../../components/booking/BookingSegmentCard";
 import MatchEditor from "../../components/booking/MatchEditor";
 import PromoEditor from "../../components/booking/PromoEditor";
-
+import {
+  formatMoney,
+  formatPeriod,
+  mainEventId,
+  showTypeLabels,
+} from "../../components/booking/bookingPresentation";
 import { useBookingConfirmation } from "../../hooks/booking/useBookingConfirmation";
 import { useDeleteBookingSegment } from "../../hooks/booking/useDeleteBookingSegment";
 import { useMoveBookingSegment } from "../../hooks/booking/useMoveBookingSegment";
 import { useMyGmBooking } from "../../hooks/booking/useMyGmBooking";
+import { useMyGmCareerPath } from "../../hooks/useMyGmCareerPath";
 import { getBookingCardIssues } from "../../rules/booking/bookingRules";
-
 import type {
   BookingEventStatus,
   BookingSegmentSummary,
+  MyGmBookingData,
 } from "../../types/booking/booking.types";
 import type { MyGmOutletContext } from "../../types/mygm.types";
-import BookingSegmentCard from "../../components/booking/BookingSegmentCard";
 
 import "./BookingScreen.scss";
 
@@ -38,11 +47,11 @@ interface BookingEditorState {
   segmentId?: string;
 }
 
-const showTypeLabels = {
-  weekly: "Weekly show",
-  go_home: "Go Home show",
-  ple: "PLE",
-};
+interface ChecklistLine {
+  id: string;
+  ok: boolean;
+  label: string;
+}
 
 const statusLabels: Record<BookingEventStatus, string> = {
   draft: "Draft",
@@ -50,80 +59,130 @@ const statusLabels: Record<BookingEventStatus, string> = {
   completed: "Completed",
 };
 
-const currencyFormatter = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
+// The rules of bookingRules.ts as a checklist: each line passes or says what to fix. Like the rules,
+// when the promos don't fit, that one line replaces the closing and spacing checks.
+function getChecklist(data: MyGmBookingData, matchCount: number): ChecklistLine[] {
+  const issues = getBookingCardIssues(data);
+  const issue = (code: string) => issues.find((item) => item.code === code);
+  const { limits } = data;
+  const hasSegments = data.segments.length > 0;
+  const missing = limits.min_matches - matchCount;
+  const lines: ChecklistLine[] = [
+    {
+      id: "minimum",
+      ok: missing <= 0,
+      label:
+        missing <= 0
+          ? `At least ${limits.min_matches} matches`
+          : `Book ${missing} more ${missing === 1 ? "match" : "matches"}`,
+    },
+  ];
 
-function formatSegmentCost(value: string): string {
-  return currencyFormatter.format(BigInt(value));
-}
-
-function formatPeriod(tick: number): string {
-  const season = Math.floor((tick - 1) / 50) + 1;
-  const week = ((tick - 1) % 50) + 1;
-
-  return `Season ${season} · Week ${week}`;
-}
-
-function getSegmentParticipantsLabel(segment: BookingSegmentSummary): string {
-  if (segment.kind === "match") {
-    const teams = new Map<number, string[]>();
-
-    for (const participant of segment.participants) {
-      const team = teams.get(participant.side) ?? [];
-
-      team.push(participant.name);
-      teams.set(participant.side, team);
-    }
-
-    return (
-      [...teams.entries()]
-        .sort(([firstSide], [secondSide]) => firstSide - secondSide)
-        .map(([, names]) => names.join(" & "))
-        .join(" vs ") || "Participants unavailable"
-    );
+  for (const code of ["maximum_matches", "maximum_promos"]) {
+    const found = issue(code);
+    if (found) lines.push({ id: code, ok: false, label: found.message });
   }
 
-  const initiators = segment.participants
-    .filter((participant) => participant.role === "initiator")
-    .map((participant) => participant.name)
-    .join(" & ");
+  if (limits.must_start_with_match) {
+    lines.push({
+      id: "opening",
+      ok: hasSegments && !issue("opening_match"),
+      label: issue("opening_match")?.message ?? "Opens with a match",
+    });
+  }
 
-  const targets = segment.participants
-    .filter((participant) => participant.role === "target")
-    .map((participant) => participant.name)
-    .join(" & ");
+  const slots = issue("promo_slots");
 
+  if (slots) {
+    lines.push({ id: "slots", ok: false, label: slots.message });
+  } else {
+    if (limits.must_end_with_match) {
+      lines.push({
+        id: "closing",
+        ok: hasSegments && !issue("closing_match"),
+        label: issue("closing_match")?.message ?? "Closes with a match",
+      });
+    }
+
+    lines.push({
+      id: "spacing",
+      ok: !issue("consecutive_promos"),
+      label: issue("consecutive_promos")?.message ?? "Promos sit between matches",
+    });
+  }
+
+  return lines;
+}
+
+function nextHint(data: MyGmBookingData, matchCount: number): string {
+  const last = data.segments[data.segments.length - 1];
+  const missing = data.limits.min_matches - matchCount;
+
+  if (!last) return "Open the show with a match.";
+  if (last.kind === "promo") return "Next: a match. Promos have to sit between matches.";
+  if (missing > 0) {
+    return `Book ${missing} more ${missing === 1 ? "match" : "matches"} to reach the minimum.`;
+  }
+  return "Add another segment, or review and confirm the card.";
+}
+
+function Slots({
+  count,
+  max,
+  required,
+  isPromo = false,
+}: {
+  count: number;
+  max: number;
+  required?: number;
+  isPromo?: boolean;
+}) {
   return (
-    [initiators, targets].filter(Boolean).join(" → ") ||
-    "Participants unavailable"
+    <span className={`booking-sheet__slots${isPromo ? " is-promo" : ""}`} aria-hidden="true">
+      {Array.from({ length: max }, (_, index) => (
+        <i
+          key={index}
+          className={[
+            index < count && "is-on",
+            required !== undefined && index === required - 1 && "is-required",
+          ]
+            .filter(Boolean)
+            .join(" ") || undefined}
+        />
+      ))}
+    </span>
+  );
+}
+
+function BookingSkeleton() {
+  return (
+    <div className="booking-screen__board" aria-hidden="true">
+      <div className="booking-sheet">
+        <span className="booking-screen__bone is-show" />
+        <span className="booking-screen__bone" />
+      </div>
+      <div className="booking-order">
+        <span className="booking-screen__bone is-title" />
+        <span className="booking-screen__bone is-card" />
+        <span className="booking-screen__bone is-card" />
+      </div>
+    </div>
   );
 }
 
 export default function BookingScreen() {
   const careerPath = useMyGmCareerPath();
   const { career } = useOutletContext<MyGmOutletContext>();
-
   const headingId = useId();
+  const orderHeadingId = useId();
   const readinessId = useId();
-  const matchAvailabilityId = useId();
-  const promoAvailabilityId = useId();
 
-  const {
-    data,
-    isLoading,
-    isRefreshing,
-    errorMessage,
-    refreshError,
-    refreshBooking,
-  } = useMyGmBooking(career.id);
+  const { data, isLoading, isRefreshing, errorMessage, refreshError, refreshBooking } =
+    useMyGmBooking(career.id);
 
   const [editor, setEditor] = useState<BookingEditorState | null>(null);
   const [isEditorSaving, setIsEditorSaving] = useState(false);
-  const [segmentToDelete, setSegmentToDelete] =
-    useState<BookingSegmentSummary | null>(null);
+  const [segmentToDelete, setSegmentToDelete] = useState<BookingSegmentSummary | null>(null);
   const [isConfirmationOpen, setIsConfirmationOpen] = useState(false);
 
   const {
@@ -150,40 +209,24 @@ export default function BookingScreen() {
     clearError: clearConfirmationError,
   } = useBookingConfirmation();
 
-  const matchCount =
-    data?.segments.filter((segment) => segment.kind === "match").length ?? 0;
-
-  const promoCount =
-    data?.segments.filter((segment) => segment.kind === "promo").length ?? 0;
-
-  const exceedsBudget =
-    data !== null &&
-    data.finances_enabled &&
-    BigInt(data.total_cost) > BigInt(data.budget_available);
-
+  const matchCount = data?.segments.filter((s) => s.kind === "match").length ?? 0;
+  const promoCount = data?.segments.filter((s) => s.kind === "promo").length ?? 0;
+  const totalCost = data ? BigInt(data.total_cost) : 0n;
+  const budget = data ? BigInt(data.budget_available) : 0n;
+  const exceedsBudget = data !== null && data.finances_enabled && totalCost > budget;
   const cardIssues = data ? getBookingCardIssues(data) : [];
-  const pendingRequirementCount = cardIssues.length + (exceedsBudget ? 1 : 0);
+  const checklist = data ? getChecklist(data, matchCount) : [];
+  const pendingCount =
+    checklist.filter((line) => !line.ok).length + (exceedsBudget ? 1 : 0);
 
   const isBookingBusy =
-    isMoving ||
-    isRefreshing ||
-    isDeleting ||
-    isEditorSaving ||
-    isUpdatingStatus;
+    isMoving || isRefreshing || isDeleting || isEditorSaving || isUpdatingStatus;
 
+  const status = data?.event.status;
+  const isDraft = status === "draft";
   const canConfirm =
-    data?.event.status === "draft" &&
-    cardIssues.length === 0 &&
-    !exceedsBudget &&
-    !isBookingBusy;
-
-  const readinessMessage = isBookingBusy
-    ? "Please wait while your card is updated."
-    : exceedsBudget
-      ? "Reduce the card cost to fit your available budget."
-      : cardIssues.length > 0
-        ? "Resolve the requirements below before confirming."
-        : "Your card is ready to confirm.";
+    isDraft && cardIssues.length === 0 && !exceedsBudget && !isBookingBusy;
+  const mainId = data ? mainEventId(data.segments) : null;
 
   function closeEditor() {
     if (isEditorSaving) return;
@@ -191,25 +234,14 @@ export default function BookingScreen() {
   }
 
   function openNewSegment(kind: "match" | "promo") {
-    if (!data || data.event.status !== "draft" || isBookingBusy) return;
+    if (!data || !isDraft || isBookingBusy) return;
 
     const limitReached =
       kind === "match"
         ? matchCount >= data.limits.max_matches
         : promoCount >= data.limits.max_promos;
 
-    if (limitReached) return;
-
-    setEditor({ kind });
-  }
-
-  function openSegmentEditor(segment: BookingSegmentSummary) {
-    if (isBookingBusy) return;
-
-    setEditor({
-      kind: segment.kind,
-      segmentId: segment.id,
-    });
+    if (!limitReached) setEditor({ kind });
   }
 
   function handleSegmentSaved() {
@@ -220,14 +252,12 @@ export default function BookingScreen() {
 
   function requestSegmentDeletion(segment: BookingSegmentSummary) {
     if (isBookingBusy) return;
-
     clearDeleteError();
     setSegmentToDelete(segment);
   }
 
   function closeDeleteConfirmation() {
     if (isDeleting) return;
-
     setSegmentToDelete(null);
     clearDeleteError();
   }
@@ -235,11 +265,7 @@ export default function BookingScreen() {
   async function confirmSegmentDeletion() {
     if (!data || !segmentToDelete || isBookingBusy) return;
 
-    const wasDeleted = await removeSegment(
-      career.id,
-      data.event.id,
-      segmentToDelete.id,
-    );
+    const wasDeleted = await removeSegment(career.id, data.event.id, segmentToDelete.id);
 
     if (wasDeleted) {
       setSegmentToDelete(null);
@@ -247,34 +273,22 @@ export default function BookingScreen() {
     }
   }
 
-  async function handleSegmentMove(
-    segmentId: string,
-    direction: "up" | "down",
-  ) {
-    if (!data || data.event.status !== "draft" || isBookingBusy) return;
+  async function handleSegmentMove(segmentId: string, direction: "up" | "down") {
+    if (!data || !isDraft || isBookingBusy) return;
 
-    const wasMoved = await moveBookingSegment(
-      career.id,
-      data.event.id,
-      segmentId,
-      direction,
-    );
+    const wasMoved = await moveBookingSegment(career.id, data.event.id, segmentId, direction);
 
-    if (wasMoved) {
-      refreshBooking();
-    }
+    if (wasMoved) refreshBooking();
   }
 
   function openCardConfirmation() {
     if (!canConfirm) return;
-
     clearConfirmationError();
     setIsConfirmationOpen(true);
   }
 
   function closeCardConfirmation() {
     if (isUpdatingStatus) return;
-
     setIsConfirmationOpen(false);
     clearConfirmationError();
   }
@@ -291,31 +305,61 @@ export default function BookingScreen() {
   }
 
   async function handleReopenCard() {
-    if (!data || data.event.status !== "confirmed" || isBookingBusy) return;
+    if (!data || status !== "confirmed" || isBookingBusy) return;
 
     const wasReopened = await reopenCard(career.id, data.event.id);
 
-    if (wasReopened) {
-      refreshBooking();
-    }
+    if (wasReopened) refreshBooking();
   }
+
+  const period = data ? formatPeriod(data.event.tick) : null;
+  const resultsPath = `${careerPath}/booking/results`;
+
+  const reviewButton = (
+    <button
+      className="booking-screen__cta"
+      type="button"
+      disabled={!canConfirm}
+      aria-describedby={readinessId}
+      onClick={openCardConfirmation}
+    >
+      Review & confirm
+      <ArrowRight size={17} aria-hidden="true" />
+    </button>
+  );
+
+  const resultsLink = (
+    <Link
+      className="booking-screen__cta"
+      to={resultsPath}
+      aria-disabled={isBookingBusy}
+      onClick={(event) => {
+        if (isBookingBusy) event.preventDefault();
+      }}
+    >
+      Record results
+      <ArrowRight size={17} aria-hidden="true" />
+    </Link>
+  );
 
   return (
     <section className="booking-screen" aria-labelledby={headingId}>
-      <header className="booking-screen__header">
-        <div className="booking-screen__heading-copy">
-          <p className="booking-screen__eyebrow">Show management</p>
-
-          <h1 id={headingId}>Booking</h1>
-
-          <p className="booking-screen__description">
-            Build your card, confirm it and record the results.
-          </p>
-        </div>
-
+      <header className="booking-screen__head">
+        <h1 id={headingId}>Booking</h1>
+        {data && period && (
+          <span className="booking-screen__sub">
+            <span className={`booking-screen__status is-${data.event.status}`}>
+              {statusLabels[data.event.status]}
+            </span>
+            <span>
+              Season {period.season} · <b>Week {period.week}</b> ·{" "}
+              {showTypeLabels[data.show_type]}
+            </span>
+          </span>
+        )}
         {data && (
           <button
-            className="booking-screen__button booking-screen__refresh"
+            className="booking-screen__refresh"
             type="button"
             disabled={isBookingBusy || isLoading}
             aria-label="Refresh booking"
@@ -323,647 +367,414 @@ export default function BookingScreen() {
             onClick={refreshBooking}
           >
             <RefreshCw
-              className={isRefreshing ? "booking-screen__spinner" : undefined}
-              size={17}
+              className={isRefreshing ? "booking-screen__spin" : undefined}
+              size={19}
               aria-hidden="true"
             />
-            <span>Refresh</span>
           </button>
         )}
       </header>
 
       {isLoading && (
-        <p
-          className="booking-screen__state booking-screen__loading"
-          role="status"
-        >
-          <LoaderCircle
-            className="booking-screen__spinner"
-            size={20}
-            aria-hidden="true"
-          />
-          Opening your show…
-        </p>
+        <>
+          <p className="booking-screen__sr" role="status">
+            Opening your show…
+          </p>
+          <BookingSkeleton />
+        </>
       )}
 
       {errorMessage && (
-        <section className="booking-screen__state">
+        <div className="booking-screen__problem">
+          <CircleAlert size={22} aria-hidden="true" />
           <p role="alert">{errorMessage}</p>
-
-          <button
-            className="booking-screen__button"
-            type="button"
-            onClick={refreshBooking}
-          >
+          <button className="booking-screen__ghost" type="button" onClick={refreshBooking}>
             Try again
           </button>
-        </section>
+        </div>
       )}
 
-      {!isLoading && !errorMessage && data && (
+      {!isLoading && !errorMessage && data && period && (
         <>
-          <section
-            className="booking-screen__summary"
-            aria-label="Show overview"
-          >
-            <div className="booking-screen__show-heading">
-              <div className="booking-screen__show-copy">
-                <p className="booking-screen__show-type">
-                  {showTypeLabels[data.show_type]}
-                </p>
+          <div className="booking-screen__board">
+            <aside className="booking-sheet" aria-label="Show overview">
+              <div className="booking-sheet__show">
+                <span className="booking-sheet__pill">{showTypeLabels[data.show_type]}</span>
                 <h2>{data.event.name}</h2>
-                <p className="booking-screen__period">
-                  {formatPeriod(data.event.tick)}
-                </p>
+                <span className="booking-sheet__when">
+                  Season {period.season} · Week {period.week} · {data.segments.length}{" "}
+                  {data.segments.length === 1 ? "segment" : "segments"}
+                </span>
               </div>
 
-              <span
-                className={`booking-screen__status booking-screen__status--${data.event.status}`}
-              >
-                {statusLabels[data.event.status]}
-              </span>
-            </div>
-
-            <dl className={`booking-screen__metrics${data.finances_enabled ? " booking-screen__metrics--finances" : ""}`}>
-              <div>
-                <dt>Matches</dt>
-                <dd>
-                  {matchCount}
-                  <span> / {data.limits.max_matches}</span>
-                </dd>
-              </div>
-
-              <div>
-                <dt>Promos</dt>
-                <dd>
-                  {promoCount}
-                  <span> / {data.limits.max_promos}</span>
-                </dd>
-              </div>
+              <section className="booking-sheet__panel" aria-label="The card">
+                <h3>The card</h3>
+                <div className="booking-sheet__meter">
+                  <span>Matches</span>
+                  <Slots
+                    count={matchCount}
+                    max={data.limits.max_matches}
+                    required={data.limits.min_matches}
+                  />
+                  <b>
+                    {matchCount}
+                    <small> / {data.limits.max_matches}</small>
+                  </b>
+                </div>
+                <div className="booking-sheet__meter">
+                  <span>Promos</span>
+                  <Slots count={promoCount} max={data.limits.max_promos} isPromo />
+                  <b>
+                    {promoCount}
+                    <small> / {data.limits.max_promos}</small>
+                  </b>
+                </div>
+              </section>
 
               {data.finances_enabled && (
-                <>
-                  <div>
-                    <dt>Card cost</dt>
-                    <dd
-                      className={
-                        exceedsBudget
-                          ? "booking-screen__over-budget"
-                          : undefined
-                      }
-                    >
-                      {formatSegmentCost(data.total_cost)}
-                    </dd>
+                <section
+                  className={`booking-sheet__panel${exceedsBudget ? " is-over" : ""}`}
+                  aria-label="Card cost"
+                >
+                  <h3>Card cost</h3>
+                  <div className="booking-sheet__money">
+                    <b>{formatMoney(totalCost)}</b>
+                    <span>of {formatMoney(budget)} budget</span>
                   </div>
-
-                  <div>
-                    <dt>Available budget</dt>
-                    <dd>{formatSegmentCost(data.budget_available)}</dd>
-                  </div>
-                </>
+                  <span
+                    className="booking-sheet__bar"
+                    style={
+                      {
+                        "--fill": `${budget > 0n ? Math.min(100, Number((totalCost * 100n) / budget)) : totalCost > 0n ? 100 : 0}%`,
+                      } as CSSProperties
+                    }
+                    aria-hidden="true"
+                  />
+                  <span className="booking-sheet__left">
+                    {exceedsBudget ? (
+                      <>
+                        <b>{formatMoney(totalCost - budget)}</b> over the budget
+                      </>
+                    ) : (
+                      <>
+                        <b>{formatMoney(budget - totalCost)}</b> left after this card
+                      </>
+                    )}
+                  </span>
+                </section>
               )}
-            </dl>
 
-            <details className="booking-screen__rules">
-              <summary>
-                Show requirements
-                <ChevronDown size={15} aria-hidden="true" />
-              </summary>
+              {isDraft && (
+                <section
+                  className={`booking-sheet__panel booking-sheet__checks${pendingCount === 0 ? " is-all-ok" : ""}`}
+                  aria-label="Before you confirm"
+                >
+                  <h3>Before you confirm</h3>
+                  <ul>
+                    {checklist.map((line) => (
+                      <li key={line.id} className={line.ok ? "is-ok" : "is-bad"}>
+                        {line.ok ? (
+                          <Check size={16} aria-hidden="true" />
+                        ) : (
+                          <CircleAlert size={16} aria-hidden="true" />
+                        )}
+                        <span className="booking-screen__sr">
+                          {line.ok ? "Done: " : "To fix: "}
+                        </span>
+                        {line.label}
+                      </li>
+                    ))}
+                    {data.finances_enabled && (
+                      <li className={exceedsBudget ? "is-bad" : "is-ok"}>
+                        {exceedsBudget ? (
+                          <CircleAlert size={16} aria-hidden="true" />
+                        ) : (
+                          <Check size={16} aria-hidden="true" />
+                        )}
+                        {exceedsBudget
+                          ? "Bring the card under the budget"
+                          : "Fits the budget"}
+                      </li>
+                    )}
+                  </ul>
+                </section>
+              )}
 
-              <ul>
-                <li>
-                  {data.limits.min_matches === data.limits.max_matches
-                    ? `Exactly ${data.limits.min_matches} matches.`
-                    : `${data.limits.min_matches}–${data.limits.max_matches} matches.`}
-                </li>
-                <li>Up to {data.limits.max_promos} optional promos.</li>
-                <li>
-                  {data.limits.must_start_with_match
-                    ? "The opening segment must be a match."
-                    : "The opening segment can be a match or promo."}
-                </li>
-                <li>
-                  {data.limits.must_end_with_match
-                    ? "The final segment must be a match."
-                    : "The final segment can be a match or promo."}
-                </li>
-              </ul>
-            </details>
-          </section>
+              {isDraft && (
+                <div className="booking-sheet__cta">
+                  {reviewButton}
+                  <p id={readinessId}>
+                    {isBookingBusy
+                      ? "Updating the card…"
+                      : pendingCount > 0
+                        ? `${pendingCount} ${pendingCount === 1 ? "thing" : "things"} to fix first.`
+                        : "You can reopen a confirmed card to make changes."}
+                  </p>
+                </div>
+              )}
 
-          {data.event.status !== "draft" && (
-            <div className="booking-screen__notice">
-              <ShieldCheck size={19} aria-hidden="true" />
-              <p>
-                {data.event.status === "confirmed"
-                  ? "Your card is confirmed. Record the results after playing your show, or reopen the card to make changes."
-                  : "This show is completed. Its card can no longer be edited."}
-              </p>
+              {status === "confirmed" && (
+                <div className="booking-sheet__locked">
+                  <span className="booking-sheet__locked-title">
+                    <Lock size={18} aria-hidden="true" />
+                    Card locked
+                  </span>
+                  <p>Play the show in the game, then record what happened.</p>
+                  {resultsLink}
+                  <button
+                    className="booking-screen__ghost"
+                    type="button"
+                    disabled={isBookingBusy}
+                    onClick={handleReopenCard}
+                  >
+                    <Unlock size={16} aria-hidden="true" />
+                    {pendingAction === "reopen" ? "Reopening…" : "Reopen card"}
+                  </button>
+                </div>
+              )}
+
+              {status === "completed" && (
+                <div className="booking-sheet__locked">
+                  <span className="booking-sheet__locked-title">
+                    <Check size={18} aria-hidden="true" />
+                    Show completed
+                  </span>
+                  <Link
+                    className="booking-screen__cta"
+                    to={`${careerPath}/history/${data.event.id}`}
+                  >
+                    View show results
+                    <ArrowRight size={17} aria-hidden="true" />
+                  </Link>
+                </div>
+              )}
+            </aside>
+
+            <section className="booking-order" aria-labelledby={orderHeadingId}>
+              <header className="booking-order__head">
+                <h2 id={orderHeadingId}>Running order</h2>
+                <span>
+                  {isDraft
+                    ? "Top to bottom, as the show will air"
+                    : "Your show, as it will air"}
+                </span>
+              </header>
+
+              {(isMoving || isRefreshing) && (
+                <p className="booking-order__note" role="status">
+                  <LoaderCircle className="booking-screen__spin" size={16} aria-hidden="true" />
+                  Updating card…
+                </p>
+              )}
+
+              {refreshError && (
+                <div className="booking-order__alert">
+                  <p role="alert">{refreshError}</p>
+                  <button
+                    className="booking-screen__ghost"
+                    type="button"
+                    disabled={isBookingBusy}
+                    onClick={refreshBooking}
+                  >
+                    Refresh card
+                  </button>
+                </div>
+              )}
+
+              {moveError && (
+                <p className="booking-order__alert" role="alert">
+                  {moveError}
+                </p>
+              )}
+
+              {confirmationError && !isConfirmationOpen && (
+                <p className="booking-order__alert" role="alert">
+                  {confirmationError}
+                </p>
+              )}
+
+              {data.segments.length === 0 && !isDraft ? (
+                <p className="booking-order__note">No segments are recorded for this show.</p>
+              ) : (
+                <ol
+                  className="booking-order__list"
+                  aria-label="Segments in running order"
+                  aria-busy={isMoving || isRefreshing}
+                >
+                  {data.segments.map((segment, index) => (
+                    <li key={segment.id}>
+                      <span className="booking-order__pos" aria-hidden="true">
+                        {String(segment.position).padStart(2, "0")}
+                      </span>
+                      <BookingSegmentCard
+                        segment={segment}
+                        role={
+                          segment.id === mainId
+                            ? "Main event"
+                            : index === 0 && segment.kind === "match" && data.segments.length > 1
+                              ? "Opener"
+                              : null
+                        }
+                        financesEnabled={data.finances_enabled}
+                        editable={isDraft}
+                        isBusy={isBookingBusy}
+                        isFirst={index === 0}
+                        isLast={index === data.segments.length - 1}
+                        movingDirection={movingSegmentId === segment.id ? movingDirection : null}
+                        onMove={(direction) => handleSegmentMove(segment.id, direction)}
+                        onEdit={() => {
+                          if (!isBookingBusy) setEditor({ kind: segment.kind, segmentId: segment.id });
+                        }}
+                        onDelete={() => requestSegmentDeletion(segment)}
+                      />
+                    </li>
+                  ))}
+
+                  {isDraft && (
+                    <li className="booking-order__add">
+                      <span className="booking-order__pos" aria-hidden="true">
+                        {String(data.segments.length + 1).padStart(2, "0")}
+                      </span>
+                      <div className="booking-order__ghost">
+                        <p>{nextHint(data, matchCount)}</p>
+                        <div className="booking-order__buttons">
+                          <button
+                            type="button"
+                            disabled={isBookingBusy || matchCount >= data.limits.max_matches}
+                            onClick={() => openNewSegment("match")}
+                          >
+                            <Swords size={20} aria-hidden="true" />
+                            <span>
+                              <b>Add match</b>
+                              <small>
+                                {matchCount >= data.limits.max_matches
+                                  ? "Match limit reached"
+                                  : `${data.limits.max_matches - matchCount} left`}
+                              </small>
+                            </span>
+                            <Plus size={18} aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isBookingBusy || promoCount >= data.limits.max_promos}
+                            onClick={() => openNewSegment("promo")}
+                          >
+                            <Mic2 size={20} aria-hidden="true" />
+                            <span>
+                              <b>Add promo</b>
+                              <small>
+                                {promoCount >= data.limits.max_promos
+                                  ? "Promo limit reached"
+                                  : `${data.limits.max_promos - promoCount} left`}
+                              </small>
+                            </span>
+                            <Plus size={18} aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                    </li>
+                  )}
+                </ol>
+              )}
+            </section>
+          </div>
+
+          {status !== "completed" && (
+            <div className="booking-dock">
+              <span className="booking-dock__state">
+                <b>
+                  {isDraft
+                    ? data.finances_enabled
+                      ? formatMoney(totalCost)
+                      : `${data.segments.length} ${data.segments.length === 1 ? "segment" : "segments"}`
+                    : "Card locked"}
+                </b>
+                {isDraft
+                  ? pendingCount > 0
+                    ? `${pendingCount} to fix`
+                    : "Ready to confirm"
+                  : "Play it, then record it"}
+              </span>
+              {isDraft ? (
+                <button
+                  className="booking-screen__cta"
+                  type="button"
+                  disabled={!canConfirm}
+                  onClick={openCardConfirmation}
+                >
+                  Review
+                  <ArrowRight size={17} aria-hidden="true" />
+                </button>
+              ) : (
+                <Link className="booking-screen__cta" to={resultsPath}>
+                  Results
+                  <ArrowRight size={17} aria-hidden="true" />
+                </Link>
+              )}
             </div>
           )}
 
-          <section
-            className="booking-screen__workspace"
-            aria-label="Match card"
-          >
-            <header className="booking-screen__card-heading">
-              <div>
-                <div className="booking-screen__card-title">
-                  <h2>Match card</h2>
-                  <span className="booking-screen__segment-count">
-                    {data.segments.length}{" "}
-                    {data.segments.length === 1 ? "segment" : "segments"}
-                  </span>
-                </div>
-                <p>
-                  {data.event.status === "draft"
-                    ? "Arrange your matches and promos in running order."
-                    : "Your show, in running order."}
-                </p>
-              </div>
-            </header>
-
-            {data.event.status === "draft" && (
-              <div className="booking-screen__add-controls">
-                <div>
-                  <button
-                    className="booking-screen__add-segment booking-screen__add-segment--match"
-                    type="button"
-                    aria-describedby={matchAvailabilityId}
-                    disabled={
-                      isBookingBusy || matchCount >= data.limits.max_matches
-                    }
-                    onClick={() => openNewSegment("match")}
-                  >
-                    <span className="booking-screen__add-icon">
-                      <Swords size={20} strokeWidth={1.6} aria-hidden="true" />
-                    </span>
-                    <span className="booking-screen__add-copy">
-                      <span className="booking-screen__add-title">Add match</span>
-                      <span className="booking-screen__add-description">
-                        Build the in-ring action
-                      </span>
-                    </span>
-                    <Plus size={18} aria-hidden="true" />
-                  </button>
-
-                  <span
-                    className="booking-screen__availability"
-                    id={matchAvailabilityId}
-                  >
-                    {matchCount >= data.limits.max_matches
-                      ? "Match limit reached"
-                      : `${data.limits.max_matches - matchCount} available`}
-                  </span>
-                </div>
-
-                <div>
-                  <button
-                    className="booking-screen__add-segment"
-                    type="button"
-                    aria-describedby={promoAvailabilityId}
-                    disabled={
-                      isBookingBusy || promoCount >= data.limits.max_promos
-                    }
-                    onClick={() => openNewSegment("promo")}
-                  >
-                    <span className="booking-screen__add-icon">
-                      <Mic2 size={20} strokeWidth={1.6} aria-hidden="true" />
-                    </span>
-                    <span className="booking-screen__add-copy">
-                      <span className="booking-screen__add-title">Add promo</span>
-                      <span className="booking-screen__add-description">
-                        Move the story forward
-                      </span>
-                    </span>
-                    <Plus size={18} aria-hidden="true" />
-                  </button>
-
-                  <span
-                    className="booking-screen__availability"
-                    id={promoAvailabilityId}
-                  >
-                    {promoCount >= data.limits.max_promos
-                      ? "Promo limit reached"
-                      : `${data.limits.max_promos - promoCount} available`}
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {(isMoving || isRefreshing) && (
-              <p className="booking-screen__updating" role="status">
-                <LoaderCircle
-                  className="booking-screen__spinner"
-                  size={16}
-                  aria-hidden="true"
-                />
-                Updating card…
-              </p>
-            )}
-
-            {refreshError && (
-              <div className="booking-screen__error">
-                <p role="alert">{refreshError}</p>
-                <button
-                  className="booking-screen__button"
-                  type="button"
-                  disabled={isBookingBusy}
-                  onClick={refreshBooking}
-                >
-                  Refresh card
-                </button>
-              </div>
-            )}
-
-            {moveError && (
-              <p className="booking-screen__error" role="alert">
-                {moveError}
-              </p>
-            )}
-
-            {confirmationError && !isConfirmationOpen && (
-              <p className="booking-screen__error" role="alert">
-                {confirmationError}
-              </p>
-            )}
-
-            {data.segments.length === 0 ? (
-              <div className="booking-screen__empty">
-                <span className="booking-screen__empty-icon">
-                  <Swords size={28} strokeWidth={1.25} aria-hidden="true" />
-                </span>
-                <h3>
-                  {data.event.status === "draft"
-                    ? "Every great show starts with a match"
-                    : "No segments recorded"}
-                </h3>
-                <p>
-                  {data.event.status === "draft"
-                    ? "Add your opening match, then build the rest of the card."
-                    : "No segments are recorded for this show."}
-                </p>
-              </div>
+          {editor && isDraft && (
+            editor.kind === "match" ? (
+              <MatchEditor
+                key={`match:${editor.segmentId ?? "new"}`}
+                careerId={career.id}
+                eventId={data.event.id}
+                segmentId={editor.segmentId}
+                position={
+                  editor.segmentId
+                    ? (data.segments.find((s) => s.id === editor.segmentId)?.position ??
+                      data.segments.length + 1)
+                    : data.segments.length + 1
+                }
+                financesEnabled={data.finances_enabled}
+                budgetAvailable={data.budget_available}
+                currentCardCost={data.total_cost}
+                onCancel={closeEditor}
+                onSavingChange={setIsEditorSaving}
+                onSaved={handleSegmentSaved}
+              />
             ) : (
-              <ol
-                className="booking-screen__segment-list"
-                aria-label="Segments in running order"
-                aria-busy={isMoving || isRefreshing}
-              >
-                {data.segments.map((segment, index) => (
-                  <li key={segment.id}>
-                    <BookingSegmentCard
-                      segment={segment}
-                      financesEnabled={data.finances_enabled}
-                      editable={data.event.status === "draft"}
-                      isBusy={isBookingBusy}
-                      isFirst={index === 0}
-                      isLast={index === data.segments.length - 1}
-                      movingDirection={
-                        movingSegmentId === segment.id ? movingDirection : null
-                      }
-                      onMove={(direction) =>
-                        handleSegmentMove(segment.id, direction)
-                      }
-                      onEdit={() => openSegmentEditor(segment)}
-                      onDelete={() => requestSegmentDeletion(segment)}
-                    />
-                  </li>
-                ))}
-              </ol>
-            )}
-
-            {data.event.status === "draft" && (
-              <footer className="booking-screen__review">
-                <header className="booking-screen__review-heading">
-                  <h2>Review your show</h2>
-                  <p>
-                    Check the running order and requirements before locking your card.
-                  </p>
-                </header>
-                <div
-                  className={`booking-screen__readiness${
-                    cardIssues.length === 0 && !exceedsBudget
-                      ? " booking-screen__readiness--ready"
-                      : ""
-                  }`}
-                >
-                  <div className="booking-screen__readiness-heading">
-                    {cardIssues.length === 0 && !exceedsBudget ? (
-                      <Check size={18} aria-hidden="true" />
-                    ) : (
-                      <CircleAlert size={18} aria-hidden="true" />
-                    )}
-
-                    <h3>
-                      {cardIssues.length === 0 && !exceedsBudget
-                        ? "Ready for your show"
-                        : "Before you confirm"}
-                    </h3>
-                    {pendingRequirementCount > 0 && (
-                      <span className="booking-screen__pending-count">
-                        {pendingRequirementCount} pending
-                      </span>
-                    )}
-                  </div>
-
-                  <p id={readinessId}>{readinessMessage}</p>
-
-                  {(cardIssues.length > 0 || exceedsBudget) && (
-                    <ul>
-                      {cardIssues.map((issue) => (
-                        <li key={issue.code}>{issue.message}</li>
-                      ))}
-
-                      {exceedsBudget && (
-                        <li>The card exceeds your available budget.</li>
-                      )}
-                    </ul>
-                  )}
-                </div>
-
-                <div className="booking-screen__finish">
-                  <p>
-                    Review the final summary next. You can reopen a confirmed
-                    card to make changes.
-                  </p>
-
-                  <button
-                    className="booking-screen__button booking-screen__button--accent"
-                    type="button"
-                    disabled={!canConfirm}
-                    aria-describedby={readinessId}
-                    onClick={openCardConfirmation}
-                  >
-                    Review & confirm
-                    <ArrowRight size={17} aria-hidden="true" />
-                  </button>
-                </div>
-              </footer>
-            )}
-
-            {data.event.status === "confirmed" && (
-              <footer className="booking-screen__finish booking-screen__finish--confirmed">
-                <button
-                  className="booking-screen__button"
-                  type="button"
-                  disabled={isBookingBusy}
-                  onClick={handleReopenCard}
-                >
-                  <RefreshCw size={16} aria-hidden="true" />
-                  {pendingAction === "reopen" ? "Reopening…" : "Reopen card"}
-                </button>
-
-                <Link
-                  className="booking-screen__button booking-screen__button--accent"
-                  to={`${careerPath}/booking/results`}
-                  aria-disabled={isBookingBusy}
-                  onClick={(event) => {
-                    if (isBookingBusy) {
-                      event.preventDefault();
-                    }
-                  }}
-                >
-                  Record results
-                  <ArrowRight size={17} aria-hidden="true" />
-                </Link>
-              </footer>
-            )}
-
-            {data.event.status === "completed" && (
-              <footer className="booking-screen__finish">
-                <Link
-                  className="booking-screen__button"
-                  to={`${careerPath}/history/${data.event.id}`}
-                >
-                  View show results
-                  <ArrowRight size={17} aria-hidden="true" />
-                </Link>
-              </footer>
-            )}
-          </section>
-
-          {editor && data.event.status === "draft" && (
-            <BookingEditorModal
-              title={
-                editor.kind === "match"
-                  ? editor.segmentId
-                    ? "Edit match"
-                    : "Add match"
-                  : editor.segmentId
-                    ? "Edit promo"
-                    : "Add promo"
-              }
-              isBusy={isEditorSaving}
-              onRequestClose={closeEditor}
-            >
-              {editor.kind === "match" ? (
-                <MatchEditor
-                  key={`match:${editor.segmentId ?? "new"}`}
-                  careerId={career.id}
-                  eventId={data.event.id}
-                  segmentId={editor.segmentId}
-                  financesEnabled={data.finances_enabled}
-                  budgetAvailable={data.budget_available}
-                  currentCardCost={data.total_cost}
-                  onCancel={closeEditor}
-                  onSavingChange={setIsEditorSaving}
-                  onSaved={handleSegmentSaved}
-                />
-              ) : (
-                <PromoEditor
-                  key={`promo:${editor.segmentId ?? "new"}`}
-                  careerId={career.id}
-                  eventId={data.event.id}
-                  segmentId={editor.segmentId}
-                  financesEnabled={data.finances_enabled}
-                  budgetAvailable={data.budget_available}
-                  currentCardCost={data.total_cost}
-                  onCancel={closeEditor}
-                  onSavingChange={setIsEditorSaving}
-                  onSaved={handleSegmentSaved}
-                />
-              )}
-            </BookingEditorModal>
+              <PromoEditor
+                key={`promo:${editor.segmentId ?? "new"}`}
+                careerId={career.id}
+                eventId={data.event.id}
+                segmentId={editor.segmentId}
+                position={
+                  editor.segmentId
+                    ? (data.segments.find((s) => s.id === editor.segmentId)?.position ??
+                      data.segments.length + 1)
+                    : data.segments.length + 1
+                }
+                financesEnabled={data.finances_enabled}
+                budgetAvailable={data.budget_available}
+                currentCardCost={data.total_cost}
+                onCancel={closeEditor}
+                onSavingChange={setIsEditorSaving}
+                onSaved={handleSegmentSaved}
+              />
+            )
           )}
 
-          {segmentToDelete && data.event.status === "draft" && (
-            <BookingEditorModal
-              title="Delete segment"
-              isBusy={isDeleting}
-              onRequestClose={closeDeleteConfirmation}
-            >
-              <div className="booking-screen__delete-confirmation">
-                <p>
-                  Delete segment {segmentToDelete.position}:{" "}
-                  <strong>
-                    {getSegmentParticipantsLabel(segmentToDelete)}
-                  </strong>
-                  ?
-                </p>
-
-                <p className="booking-screen__delete-description">
-                  Its participants will become available again, and the card
-                  cost will be updated. This action cannot be undone.
-                </p>
-
-                {deleteError && (
-                  <p className="booking-screen__error" role="alert">
-                    {deleteError}
-                  </p>
-                )}
-
-                <div className="booking-screen__confirmation-actions">
-                  <button
-                    className="booking-screen__button"
-                    type="button"
-                    disabled={isDeleting}
-                    onClick={closeDeleteConfirmation}
-                  >
-                    Cancel
-                  </button>
-
-                  <button
-                    className="booking-screen__button booking-screen__button--danger"
-                    type="button"
-                    disabled={isDeleting}
-                    onClick={confirmSegmentDeletion}
-                  >
-                    {isDeleting ? "Deleting…" : "Delete segment"}
-                  </button>
-                </div>
-              </div>
-            </BookingEditorModal>
+          {segmentToDelete && isDraft && (
+            <DeleteSegmentDialog
+              segment={segmentToDelete}
+              isDeleting={isDeleting}
+              errorMessage={deleteError}
+              onClose={closeDeleteConfirmation}
+              onConfirm={confirmSegmentDeletion}
+            />
           )}
 
-          {isConfirmationOpen && data.event.status === "draft" && (
-            <BookingEditorModal
-              title="Confirm card"
-              isBusy={isUpdatingStatus}
-              onRequestClose={closeCardConfirmation}
-            >
-              <div className="booking-screen__confirmation-content">
-                <div className="booking-screen__confirmation-show">
-                  <p>{formatPeriod(data.event.tick)}</p>
-                  <h3>{data.event.name}</h3>
-                </div>
-                <p className="booking-screen__hint">
-                  Review your card before confirming. Editing will be locked
-                  until you reopen it.
-                </p>
-
-                <dl className="booking-screen__overview">
-                  <div>
-                    <dt>Show type</dt>
-                    <dd>{showTypeLabels[data.show_type]}</dd>
-                  </div>
-                  <div>
-                    <dt>Matches</dt>
-                    <dd>{matchCount}</dd>
-                  </div>
-                  <div>
-                    <dt>Promos</dt>
-                    <dd>{promoCount}</dd>
-                  </div>
-
-                  {data.finances_enabled && (
-                    <>
-                      <div>
-                        <dt>Card cost</dt>
-                        <dd>{formatSegmentCost(data.total_cost)}</dd>
-                      </div>
-                      <div>
-                        <dt>Available budget</dt>
-                        <dd>{formatSegmentCost(data.budget_available)}</dd>
-                      </div>
-                    </>
-                  )}
-                </dl>
-
-                <section
-                  className="booking-screen__final-card"
-                  aria-label="Final running order"
-                >
-                  <h3>Running order</h3>
-                  <ol tabIndex={0} aria-label="Scroll through the final card">
-                    {data.segments.map((segment) => (
-                      <li key={segment.id}>
-                        <span
-                          className="booking-screen__final-position"
-                          aria-label={`Segment ${segment.position}`}
-                        >
-                          {segment.position}
-                        </span>
-                        <div>
-                          <p>
-                            {segment.kind === "match" ? "Match" : "Promo"} · {segment.label}
-                            {segment.kind === "match" && segment.stipulation_name
-                              ? ` · ${segment.stipulation_name}`
-                              : ""}
-                          </p>
-                          <strong>{getSegmentParticipantsLabel(segment)}</strong>
-                          {segment.kind === "match" && segment.title && (
-                            <p className="booking-screen__final-detail">
-                              Championship: {segment.title.name}
-                            </p>
-                          )}
-                          {segment.kind === "match" && segment.interference && (
-                            <p>
-                              Interference: {segment.interference.wrestler_name}
-                              {" → "}{segment.interference.target_wrestler_name}
-                            </p>
-                          )}
-                        </div>
-                      </li>
-                    ))}
-                  </ol>
-                </section>
-
-                <p className="booking-screen__confirmation-note">
-                  <ShieldCheck size={18} aria-hidden="true" />
-                  <span>
-                    Confirming does not charge the card cost or advance the week.
-                  </span>
-                </p>
-
-                {confirmationError && (
-                  <p className="booking-screen__error" role="alert">
-                    {confirmationError}
-                  </p>
-                )}
-
-                <div className="booking-screen__confirmation-actions">
-                  <button
-                    className="booking-screen__button"
-                    type="button"
-                    disabled={isUpdatingStatus}
-                    onClick={closeCardConfirmation}
-                  >
-                    Back to editing
-                  </button>
-
-                  <button
-                    className="booking-screen__button booking-screen__button--accent"
-                    type="button"
-                    disabled={!canConfirm}
-                    onClick={handleConfirmCard}
-                  >
-                    {pendingAction === "confirm"
-                      ? "Confirming…"
-                      : "Confirm card"}
-                    {pendingAction === "confirm" ? (
-                      <LoaderCircle
-                        className="booking-screen__spinner"
-                        size={17}
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <Check size={17} aria-hidden="true" />
-                    )}
-                  </button>
-                </div>
-              </div>
-            </BookingEditorModal>
+          {isConfirmationOpen && isDraft && (
+            <LockCardDialog
+              data={data}
+              isConfirming={pendingAction === "confirm"}
+              canConfirm={canConfirm || pendingAction === "confirm"}
+              errorMessage={confirmationError}
+              onClose={closeCardConfirmation}
+              onConfirm={handleConfirmCard}
+            />
           )}
         </>
       )}

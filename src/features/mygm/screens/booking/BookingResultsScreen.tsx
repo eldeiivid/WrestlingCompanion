@@ -1,18 +1,40 @@
-import { useMyGmCareerPath } from "../../hooks/useMyGmCareerPath";
-import { useState } from "react";
+import { useId, useState } from "react";
+import { Link, Navigate, useNavigate, useOutletContext } from "react-router-dom";
 import {
-  Link,
-  Navigate,
-  useNavigate,
-  useOutletContext,
-} from "react-router-dom";
-import { ArrowLeft, ArrowRight, HardDrive, LoaderCircle } from "lucide-react";
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronLeft,
+  CircleAlert,
+  HardDrive,
+  LoaderCircle,
+  Lock,
+  X,
+} from "lucide-react";
+
+import BookingDialog from "../../components/booking/BookingDialog";
 import BookingResultsReview from "../../components/booking/BookingResultsReview";
 import BookingResultsStepper from "../../components/booking/BookingResultsStepper";
+import {
+  MatchResultForm,
+  MiniStars,
+  PromoResultForm,
+  ResultSceneHead,
+} from "../../components/booking/BookingResultForms";
 import FeudResultsEditor from "../../components/booking/FeudResultsEditor";
-import MatchResultsEditor from "../../components/booking/MatchResultsEditor";
-import PromoResultsEditor from "../../components/booking/PromoResultsEditor";
 import ShowResultsEditor from "../../components/booking/ShowResultsEditor";
+import {
+  formatMoney,
+  formatPeriod,
+  mainEventId,
+  matchSides,
+  segmentPeople,
+  segmentTitle,
+  showTypeLabels,
+  sideNames,
+  sortPromoRatings,
+} from "../../components/booking/bookingPresentation";
+import CareerSetupArtwork from "../../components/career-setup/CareerSetupArtwork";
 import { useBookingActiveFeuds } from "../../hooks/booking/useBookingActiveFeuds";
 import { useBookingMatchRatings } from "../../hooks/booking/useBookingMatchRatings";
 import { useBookingPromoRatings } from "../../hooks/booking/useBookingPromoRatings";
@@ -20,6 +42,8 @@ import { useBookingPromoWrestlerStates } from "../../hooks/booking/useBookingPro
 import { useBookingResultsDraft } from "../../hooks/booking/useBookingResultsDraft";
 import { useCloseBookingShow } from "../../hooks/booking/useCloseBookingShow";
 import { useMyGmBooking } from "../../hooks/booking/useMyGmBooking";
+import { useChampionshipShowcase } from "../../hooks/championships/useChampionshipShowcase";
+import { useMyGmCareerPath } from "../../hooks/useMyGmCareerPath";
 import {
   getBookingFeudContexts,
   getBookingFeudResultsError,
@@ -29,17 +53,17 @@ import {
   getPromoEffectField,
   isValidPromoEffectAmount,
 } from "../../rules/booking/promoResultsRules";
-import type {
-  BookingSegmentSummary,
-  MyGmBookingData,
-} from "../../types/booking/booking.types";
+import { getShowFinalBalance, getShowFinances } from "../../rules/booking/showResultsRules";
+import type { BookingSegmentSummary, MyGmBookingData } from "../../types/booking/booking.types";
 import type {
   BookingResultsStep,
   BookingResultsStepId,
 } from "../../types/booking/bookingResults.types";
 import type { MyGmOutletContext } from "../../types/mygm.types";
+
+import "../../components/market/ContractModal.scss";
+import "../../components/booking/BookingCardDialogs.scss";
 import "./BookingResultsScreen.scss";
-import { getShowFinalBalance, getShowFinances } from "../../rules/booking/showResultsRules";
 
 interface BookingResultsFlowProps {
   careerId: string;
@@ -50,16 +74,6 @@ interface BookingResultsFlowProps {
   refreshError: string;
 }
 
-function getSegmentNavigationLabel(segment: BookingSegmentSummary): string {
-  const label = segment.kind === "match" ? "Match" : segment.label;
-
-  const participants = segment.participants
-    .map((participant) => participant.name)
-    .join(" / ");
-
-  return `${segment.position}. ${label} — ${participants}`;
-}
-
 function BookingResultsFlow({
   careerId,
   booking,
@@ -68,16 +82,13 @@ function BookingResultsFlow({
   isRefreshing,
   refreshError,
 }: BookingResultsFlowProps) {
-  const orderedSegments = [...booking.segments].sort(
-    (first, second) => first.position - second.position,
-  );
+  const closeHeadingId = useId();
+  const orderedSegments = [...booking.segments].sort((first, second) => first.position - second.position);
+  const mainId = mainEventId(orderedSegments);
+  const { season, week } = formatPeriod(booking.event.tick);
 
-  const [currentStep, setCurrentStep] =
-    useState<BookingResultsStepId>("segments");
-
-  const [currentSegmentId, setCurrentSegmentId] = useState(
-    () => orderedSegments[0]?.id ?? "",
-  );
+  const [currentStep, setCurrentStep] = useState<BookingResultsStepId>("segments");
+  const [isClosePromptOpen, setIsClosePromptOpen] = useState(false);
 
   const {
     ratings: matchRatings,
@@ -85,14 +96,13 @@ function BookingResultsFlow({
     errorMessage: matchRatingsError,
     retry: retryMatchRatings,
   } = useBookingMatchRatings();
-
   const {
-    ratings: promoRatings,
+    ratings: unsortedPromoRatings,
     isLoading: isLoadingPromoRatings,
     errorMessage: promoRatingsError,
     retry: retryPromoRatings,
   } = useBookingPromoRatings();
-
+  const promoRatings = sortPromoRatings(unsortedPromoRatings);
   const {
     draft,
     isLoadingDraft,
@@ -103,34 +113,29 @@ function BookingResultsFlow({
     updateFeudResult,
     clearDraft,
   } = useBookingResultsDraft(careerId, booking.event.id, booking.segments);
-
   const {
     feuds,
     isLoading: isLoadingFeuds,
     errorMessage: feudsError,
     retry: retryFeuds,
   } = useBookingActiveFeuds(careerId, booking.event.id);
-
   const {
     wrestlers: promoWrestlers,
     isLoading: isLoadingPromoWrestlers,
     errorMessage: promoWrestlersError,
     retry: retryPromoWrestlers,
   } = useBookingPromoWrestlerStates(careerId, booking.segments);
+  const { isClosing, errorMessage: closeError, closeShow } = useCloseBookingShow();
 
-  const {
-    isClosing,
-    errorMessage: closeError,
-    closeShow,
-  } = useCloseBookingShow();
+  // Who holds each title on the line, for "Retained" / "New champion". Optional: on a failure the
+  // outcome line just names the title.
+  const championships = useChampionshipShowcase(careerId);
+  const titleHolders =
+    championships.isLoading || championships.errorMessage
+      ? null
+      : new Map(championships.items.map((title) => [title.id, title.holders.map((holder) => holder.id)]));
 
-  const feudContexts = getBookingFeudContexts(
-    orderedSegments,
-    draft.feuds,
-    feuds,
-    booking.current_tick,
-  );
-
+  const feudContexts = getBookingFeudContexts(orderedSegments, draft.feuds, feuds, booking.current_tick);
   const hasPromos = orderedSegments.some((segment) => segment.kind === "promo");
 
   const isLoading =
@@ -142,39 +147,25 @@ function BookingResultsFlow({
     isLoadingPromoWrestlers;
 
   const resultsError =
-    matchRatingsError ||
-    (hasPromos ? promoRatingsError : "") ||
-    feudsError ||
-    promoWrestlersError;
+    matchRatingsError || (hasPromos ? promoRatingsError : "") || feudsError || promoWrestlersError;
 
   function isSegmentComplete(segment: BookingSegmentSummary): boolean {
     const segmentFeuds = feudContexts.get(segment.id) ?? feuds;
 
-    const feudError = getBookingFeudResultsError(
-      segment,
-      draft.feuds[segment.id],
-      segmentFeuds,
-    );
-
-    if (feudError !== null) {
+    if (getBookingFeudResultsError(segment, draft.feuds[segment.id], segmentFeuds) !== null) {
       return false;
     }
 
     if (segment.kind === "promo") {
       const result = draft.promos[segment.id];
-
       const hasRating =
-        result?.ratingId != null &&
-        promoRatings.some((rating) => rating.id === result.ratingId);
-
+        result?.ratingId != null && promoRatings.some((rating) => rating.id === result.ratingId);
       const automaticEffect = getPromoAutomaticEffect(segment, promoWrestlers);
-
       const effectField = getPromoEffectField(
         segment.promo_type_id,
         booking.finances_enabled,
         booking.fans_enabled,
       );
-
       const hasRequiredEffect =
         effectField === null ||
         isValidPromoEffectAmount(
@@ -182,9 +173,7 @@ function BookingResultsFlow({
           segment.promo_type_id !== "invasion",
         );
 
-      return (
-        hasRating && hasRequiredEffect && automaticEffect.status !== "invalid"
-      );
+      return hasRating && hasRequiredEffect && automaticEffect.status !== "invalid";
     }
 
     const result = draft.matches[segment.id];
@@ -192,159 +181,91 @@ function BookingResultsFlow({
     return (
       result?.winningSide != null &&
       result.ratingStars != null &&
-      segment.participants.some(
-        (participant) => participant.side === result.winningSide,
-      ) &&
+      segment.participants.some((participant) => participant.side === result.winningSide) &&
       matchRatings.some((rating) => rating.stars === result.ratingStars)
     );
   }
 
   const completedCount = orderedSegments.filter(isSegmentComplete).length;
-
-  const allSegmentsComplete =
-    orderedSegments.length > 0 && completedCount === orderedSegments.length;
-
-  const matches = orderedSegments.filter((segment) => segment.kind === "match");
-
-  const allMatchRatingsComplete =
-    matches.length > 0 &&
-    matches.every((segment) => {
-      const stars = draft.matches[segment.id]?.ratingStars;
-
-      return (
-        stars != null && matchRatings.some((rating) => rating.stars === stars)
-      );
-    });
-
+  const leftCount = orderedSegments.length - completedCount;
+  const allSegmentsComplete = orderedSegments.length > 0 && leftCount === 0;
+  const matches = orderedSegments.filter(
+    (segment): segment is Extract<BookingSegmentSummary, { kind: "match" }> => segment.kind === "match",
+  );
+  const ratedMatches = matches.flatMap((segment) => {
+    const stars = draft.matches[segment.id]?.ratingStars;
+    return stars != null && matchRatings.some((rating) => rating.stars === stars)
+      ? [{ id: segment.id, title: matchSides(segment.participants).map(sideNames).join(" vs "), stars }]
+      : [];
+  });
+  const allMatchRatingsComplete = matches.length > 0 && ratedMatches.length === matches.length;
   const showRating = allMatchRatingsComplete
-    ? matches.reduce(
-        (total, segment) =>
-          total + (draft.matches[segment.id]?.ratingStars ?? 0),
-        0,
-      ) / matches.length
+    ? ratedMatches.reduce((total, match) => total + match.stars, 0) / matches.length
     : null;
 
   const finances = getShowFinances(booking.budget_available, booking.total_cost, draft.show.moneyIncome);
   const finalMoney = finances?.finalMoney ?? null;
-
-  const finalFans = getShowFinalBalance(
-    booking.fans_available,
-    draft.show.fansChange,
-  );
-
-  const isMoneyComplete = !booking.finances_enabled || (finalMoney !== null && !draft.show.incomeNeedsReentry);
-
+  const finalFans = getShowFinalBalance(booking.fans_available, draft.show.fansChange);
+  const isMoneyComplete =
+    !booking.finances_enabled || (finalMoney !== null && !draft.show.incomeNeedsReentry);
   const isFansComplete = !booking.fans_enabled || finalFans !== null;
+  const isShowComplete = showRating !== null && isMoneyComplete && isFansComplete;
+  const canClose = allSegmentsComplete && isShowComplete;
 
-  const isShowComplete =
-    showRating !== null && isMoneyComplete && isFansComplete;
-
-  const hasInvalidMoney =
-    booking.finances_enabled &&
-    draft.show.moneyIncome !== "" &&
-    finalMoney === null;
-
-  const hasInvalidFans =
-    booking.fans_enabled && draft.show.fansChange !== "" && finalFans === null;
+  const promoMoney = booking.finances_enabled
+    ? orderedSegments.reduce((total, segment) => {
+        if (segment.kind !== "promo" || segment.promo_type_id !== "ad_break") return total;
+        const value = draft.promos[segment.id]?.effects?.moneyChange ?? "";
+        return /^-?\d+$/.test(value) ? total + BigInt(value) : total;
+      }, 0n)
+    : 0n;
 
   const steps: BookingResultsStep[] = [
-    {
-      id: "segments",
-      label: "Segment results",
-      isComplete: allSegmentsComplete,
-      isAvailable: true,
-    },
-    {
-      id: "show",
-      label: "Show results",
-      isComplete: isShowComplete,
-      isAvailable: allSegmentsComplete,
-    },
-    {
-      id: "review",
-      label: "Review & close",
-      isComplete: false,
-      isAvailable: allSegmentsComplete && isShowComplete,
-    },
+    { id: "segments", label: "Segments", isComplete: allSegmentsComplete, isAvailable: true },
+    { id: "show", label: "Show totals", isComplete: isShowComplete, isAvailable: allSegmentsComplete },
+    { id: "review", label: "Review & close", isComplete: false, isAvailable: canClose },
   ];
+  const stepDetails: Record<BookingResultsStepId, string> = {
+    segments: `${completedCount} of ${orderedSegments.length} recorded`,
+    show: allSegmentsComplete
+      ? isShowComplete
+        ? "Totals ready"
+        : booking.finances_enabled || booking.fans_enabled
+          ? "Money and fans"
+          : "Show rating"
+      : "After the segments",
+    review: canClose ? "Check and close" : "After the totals",
+  };
 
-  const selectedIndex = orderedSegments.findIndex(
-    (segment) => segment.id === currentSegmentId,
-  );
+  const isBlocked = isLoading || isClosing || Boolean(resultsError);
 
-  const currentIndex = selectedIndex >= 0 ? selectedIndex : 0;
-  const currentSegment = orderedSegments[currentIndex];
-
-  const previousSegment =
-    currentIndex > 0 ? orderedSegments[currentIndex - 1] : undefined;
-
-  const nextSegment = orderedSegments[currentIndex + 1];
-
-  const isCurrentSegmentComplete = currentSegment
-    ? isSegmentComplete(currentSegment)
-    : false;
-
-  function handleStepChange(stepId: BookingResultsStepId) {
+  function goToStep(stepId: BookingResultsStepId) {
     const step = steps.find((item) => item.id === stepId);
-
-    if (isLoading || isClosing || resultsError || !step?.isAvailable) {
-      return;
-    }
-
+    if (isBlocked || !step?.isAvailable) return;
     setCurrentStep(stepId);
+    document.querySelector(".mygm-layout__content")?.scrollTo({ top: 0 });
   }
 
-  function handleSegmentChange(segmentId: string) {
-    if (
-      isLoading ||
-      isClosing ||
-      resultsError ||
-      !orderedSegments.some((segment) => segment.id === segmentId)
-    ) {
-      return;
-    }
-
-    setCurrentSegmentId(segmentId);
-  }
-
-  function handleEditSegment(segmentId: string) {
-    if (
-      isLoading ||
-      isClosing ||
-      resultsError ||
-      !orderedSegments.some((segment) => segment.id === segmentId)
-    ) {
-      return;
-    }
-
-    setCurrentSegmentId(segmentId);
+  function jumpToSegment(segmentId: string) {
+    if (isBlocked) return;
     setCurrentStep("segments");
+    requestAnimationFrame(() => {
+      const card = document.getElementById(`result-${segmentId}`);
+      card?.scrollIntoView({ block: "start" });
+      card?.querySelector<HTMLElement>("button, input")?.focus({ preventScroll: true });
+    });
   }
 
-  function retryRatings() {
-    if (isClosing) {
-      return;
-    }
-
+  function retryAll() {
+    if (isClosing) return;
     retryMatchRatings();
     retryFeuds();
     retryPromoWrestlers();
-
-    if (hasPromos) {
-      retryPromoRatings();
-    }
+    if (hasPromos) retryPromoRatings();
   }
 
   async function handleCloseShow() {
-    if (
-      isLoading ||
-      isClosing ||
-      resultsError ||
-      !allSegmentsComplete ||
-      !isShowComplete
-    ) {
-      return;
-    }
+    if (isBlocked || !canClose) return;
 
     const success = await closeShow({
       careerId,
@@ -358,6 +279,7 @@ function BookingResultsFlow({
     });
 
     if (!success) {
+      setIsClosePromptOpen(false);
       return;
     }
 
@@ -365,414 +287,491 @@ function BookingResultsFlow({
     onShowClosed();
   }
 
+  const rounded = showRating === null ? null : Math.round(showRating * 2) / 2;
+
+  const sheet = (
+    <aside className="results-sheet" aria-label="Show progress">
+      <div className="results-sheet__show">
+        <span className="results-sheet__pill">Confirmed</span>
+        <h2>{booking.event.name}</h2>
+        <span className="results-sheet__when">
+          Season {season} · {showTypeLabels[booking.show_type]} · {orderedSegments.length} segments
+        </span>
+      </div>
+      <section className="results-sheet__panel" aria-label="Segments">
+        <h3>
+          Segments · {completedCount} of {orderedSegments.length}
+        </h3>
+        <ol className="results-sheet__progress">
+          {orderedSegments.map((segment) => {
+            const done = isSegmentComplete(segment);
+            const person = segmentPeople(segment).lead[0];
+            return (
+              <li key={segment.id}>
+                <button type="button" disabled={isBlocked} onClick={() => jumpToSegment(segment.id)}>
+                  <span className="results-sheet__p" aria-hidden="true">
+                    {segment.position}
+                  </span>
+                  <span className="results-sheet__thumb" aria-hidden="true">
+                    <CareerSetupArtwork src={person?.image_url ?? null} fallback={null} />
+                  </span>
+                  <span className="results-sheet__name">
+                    {segment.kind === "promo" ? `${segment.label} · ` : ""}
+                    {segmentTitle(segment)}
+                  </span>
+                  <span className={`results-sheet__st${done ? " is-ok" : ""}`}>
+                    {done ? <Check size={16} aria-label="Recorded" /> : <span aria-label="To record">·</span>}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+      <section className="results-sheet__panel" aria-label="Show rating so far">
+        <h3>Show rating so far</h3>
+        <div className="results-sheet__so-far">
+          <b>{showRating === null ? "—" : showRating.toFixed(2)}</b>
+          {rounded !== null ? <MiniStars value={rounded} /> : <span>Rate every match to see it</span>}
+        </div>
+      </section>
+      <span className="results-sheet__saved">
+        <HardDrive size={15} aria-hidden="true" />
+        {isLoadingDraft
+          ? "Loading your draft…"
+          : storageError
+            ? "The draft couldn't be saved on this device."
+            : "Draft saved on this device. Nothing changes until you close the show."}
+      </span>
+    </aside>
+  );
+
   return (
-    <fieldset
-      className="booking-results-screen__flow"
-      disabled={isClosing || isRefreshing}
-      aria-label="Show results"
-      aria-busy={isClosing}
-    >
+    <>
       <BookingResultsStepper
         steps={steps}
+        details={stepDetails}
         currentStep={currentStep}
-        disabled={isLoading || isClosing || Boolean(resultsError)}
-        onStepChange={handleStepChange}
+        disabled={isBlocked}
+        onStepChange={goToStep}
       />
 
-      <p className="booking-results-screen__draft-notice">
-        <HardDrive size={17} aria-hidden="true" />
-        <span>
-          {isLoadingDraft
-            ? "Loading your results draft…"
-            : storageError
-              ? "Results are applied when you close the show. Check the draft storage warning below."
-              : "Your draft is saved on this device. Results are applied when you close the show."}
-        </span>
-      </p>
+      <div className="results-board">
+        <div className="results-board__main" aria-busy={isLoading || isClosing}>
+          {booking.finances_enabled && draft.show.incomeNeedsReentry && (
+            <p className="results-alert" role="alert">
+              <CircleAlert size={18} aria-hidden="true" />
+              This draft used a net money change. Enter the show income again before closing. Segment
+              results, rivalries and fan changes are kept.
+            </p>
+          )}
+          {refreshError && (
+            <div className="results-alert" role="alert">
+              <p>{refreshError}</p>
+              <button className="results-button" type="button" onClick={onReloadBooking}>
+                Reload booking
+              </button>
+            </div>
+          )}
+          {storageError && (
+            <p className="results-alert" role="alert">
+              <CircleAlert size={18} aria-hidden="true" />
+              {storageError}
+            </p>
+          )}
 
-      <section
-        className="booking-results-screen__panel"
-        aria-busy={isLoading || isClosing}
-      >
-        {booking.finances_enabled && draft.show.incomeNeedsReentry && (
-          <p className="booking-results-screen__warning" role="alert">This draft used a net money change. Re-enter Show income before closing. Segment results, rivalries and fan changes have been preserved.</p>
-        )}
-        {refreshError && <div role="alert"><p className="booking-results-screen__error">{refreshError}</p><button className="booking-results-screen__button" type="button" onClick={onReloadBooking}>Reload booking</button></div>}
-        {storageError && (
-          <p className="booking-results-screen__warning" role="alert">
-            {storageError}
-          </p>
-        )}
+          {isLoading && (
+            <>
+              <p className="results-sr" role="status">
+                Loading results…
+              </p>
+              <div className="results-skeleton" aria-hidden="true">
+                <span />
+                <span />
+              </div>
+            </>
+          )}
 
-        {isLoading && (
-          <p className="booking-results-screen__message" role="status">
-            <LoaderCircle
-              className="booking-results-screen__spinner"
-              size={18}
-              aria-hidden="true"
-            />
-            Loading results…
-          </p>
-        )}
+          {!isLoading && resultsError && (
+            <div className="results-alert" role="alert">
+              <p>{resultsError}</p>
+              <button className="results-button" type="button" onClick={retryAll}>
+                Try again
+              </button>
+            </div>
+          )}
 
-        {!isLoading && resultsError && (
-          <div role="alert">
-            <p className="booking-results-screen__error">{resultsError}</p>
-
-            <button
-              className="booking-results-screen__button"
-              type="button"
-              onClick={retryRatings}
-            >
-              Try again
-            </button>
-          </div>
-        )}
-
-        {!isLoading && !resultsError && currentStep === "segments" && (
-          <>
-            {currentSegment ? (
-              <>
-                <div className="booking-results-screen__segment-toolbar">
-                  <div className="booking-results-screen__segment-navigation">
-                    <label className="booking-results-screen__segment-picker">
-                      <span>Segment</span>
-
-                      <select
-                        value={currentSegment.id}
-                        onChange={(event) =>
-                          handleSegmentChange(event.target.value)
-                        }
+          {!isLoading && !resultsError && currentStep === "segments" && (
+            <fieldset className="results-fields" disabled={isClosing || isRefreshing}>
+              <legend className="results-sr">Segment results</legend>
+              {orderedSegments.length === 0 ? (
+                <p className="results-empty">No segments are available for this show.</p>
+              ) : (
+                <ol className="results-list">
+                  {orderedSegments.map((segment) => {
+                    const headingId = `result-${segment.id}-title`;
+                    const done = isSegmentComplete(segment);
+                    return (
+                      <li
+                        key={segment.id}
+                        id={`result-${segment.id}`}
+                        className="results-card"
+                        aria-labelledby={headingId}
                       >
-                        {orderedSegments.map((segment) => (
-                          <option key={segment.id} value={segment.id}>
-                            {getSegmentNavigationLabel(segment)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                        <ResultSceneHead
+                          segment={segment}
+                          isMain={segment.id === mainId}
+                          isComplete={done}
+                          headingId={headingId}
+                        />
+                        <div className="results-card__form">
+                          {segment.kind === "match" ? (
+                            <MatchResultForm
+                              segment={segment}
+                              ratings={matchRatings}
+                              result={draft.matches[segment.id] ?? { winningSide: null, ratingStars: null }}
+                              titleHolderIds={
+                                segment.title && titleHolders ? (titleHolders.get(segment.title.id) ?? []) : null
+                              }
+                              onChange={(changes) => updateMatchResult(segment.id, changes)}
+                            />
+                          ) : (
+                            <PromoResultForm
+                              segment={segment}
+                              ratings={promoRatings}
+                              result={draft.promos[segment.id]}
+                              wrestlers={promoWrestlers}
+                              financesEnabled={booking.finances_enabled}
+                              fansEnabled={booking.fans_enabled}
+                              onChange={(changes) => updatePromoResult(segment.id, changes)}
+                            />
+                          )}
+                          <FeudResultsEditor
+                            segment={segment}
+                            feuds={feudContexts.get(segment.id) ?? feuds}
+                            result={draft.feuds[segment.id]}
+                            disabled={isClosing}
+                            onResultChange={(result) => updateFeudResult(segment.id, result)}
+                          />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+              <div className="results-foot">
+                <span>
+                  {leftCount
+                    ? `${leftCount} ${leftCount === 1 ? "segment" : "segments"} left to record`
+                    : "Every segment is recorded"}
+                </span>
+                <button
+                  className="results-button is-primary"
+                  type="button"
+                  disabled={!allSegmentsComplete}
+                  onClick={() => goToStep("show")}
+                >
+                  Show totals
+                  <ArrowRight size={17} aria-hidden="true" />
+                </button>
+              </div>
+            </fieldset>
+          )}
 
-                    <p className="booking-results-screen__segment-count">
-                      Segment {currentIndex + 1} of {orderedSegments.length}
-                    </p>
-                  </div>
+          {!isLoading && !resultsError && currentStep === "show" && (
+            <>
+              <ShowResultsEditor
+                showRating={showRating}
+                ratedMatches={ratedMatches}
+                result={draft.show}
+                currentMoney={booking.budget_available}
+                cardCost={booking.total_cost}
+                currentFans={booking.fans_available}
+                promoMoney={promoMoney}
+                financesEnabled={booking.finances_enabled}
+                fansEnabled={booking.fans_enabled}
+                disabled={isClosing}
+                onResultChange={updateShowResult}
+              />
+              <div className="results-foot">
+                <button className="results-button" type="button" onClick={() => goToStep("segments")}>
+                  <ChevronLeft size={17} aria-hidden="true" />
+                  Segments
+                </button>
+                <span>
+                  {isShowComplete
+                    ? "Totals ready"
+                    : "Enter the income and the fan change. Zero is allowed."}
+                </span>
+                <button
+                  className="results-button is-primary"
+                  type="button"
+                  disabled={!canClose}
+                  onClick={() => goToStep("review")}
+                >
+                  Review
+                  <ArrowRight size={17} aria-hidden="true" />
+                </button>
+              </div>
+            </>
+          )}
 
-                  <div className="booking-results-screen__progress">
-                    <div role="status">
-                      <span>Segment results complete</span>
-                      <strong>
-                        {completedCount} / {orderedSegments.length}
-                      </strong>
-                    </div>
+          {!isLoading && !resultsError && currentStep === "review" && (
+            <>
+              <BookingResultsReview
+                booking={booking}
+                draft={draft}
+                showRating={showRating}
+                matchRatings={matchRatings}
+                promoRatings={promoRatings}
+                feuds={feuds}
+                wrestlers={promoWrestlers}
+                titleHolders={titleHolders}
+                onEditSegment={jumpToSegment}
+              />
 
-                    <progress
-                      value={completedCount}
-                      max={Math.max(1, orderedSegments.length)}
-                      aria-label="Completed segment results"
-                    />
-                  </div>
-                </div>
-
-                {currentSegment.kind === "match" ? (
-                  <MatchResultsEditor
-                    segments={[currentSegment]}
-                    ratings={matchRatings}
-                    results={draft.matches}
-                    disabled={isClosing}
-                    onResultChange={updateMatchResult}
-                  />
-                ) : (
-                  <PromoResultsEditor
-                    segments={[currentSegment]}
-                    ratings={promoRatings}
-                    results={draft.promos}
-                    wrestlers={promoWrestlers}
-                    financesEnabled={booking.finances_enabled}
-                    fansEnabled={booking.fans_enabled}
-                    disabled={isClosing}
-                    onResultChange={updatePromoResult}
-                  />
-                )}
-
-                <FeudResultsEditor
-                  segment={currentSegment}
-                  feuds={feudContexts.get(currentSegment.id) ?? feuds}
-                  result={draft.feuds[currentSegment.id]}
-                  disabled={isClosing}
-                  onResultChange={(result) =>
-                    updateFeudResult(currentSegment.id, result)
-                  }
-                />
-
-                {!isCurrentSegmentComplete ? (
-                  <p className="booking-results-screen__navigation-hint">
-                    Complete this segment’s result and rivalry settings to
-                    continue.
-                  </p>
-                ) : !nextSegment && !allSegmentsComplete ? (
-                  <p className="booking-results-screen__navigation-hint">
-                    Some earlier segments still need attention. Use the segment
-                    selector to return to them.
-                  </p>
-                ) : null}
-
-                <div className="booking-results-screen__navigation">
+              {closeError && (
+                <div className="results-alert" role="alert">
+                  <p>{closeError}</p>
                   <button
-                    className="booking-results-screen__button"
+                    className="results-button"
                     type="button"
-                    disabled={isClosing || !previousSegment}
+                    disabled={isClosing || isRefreshing}
                     onClick={() => {
-                      if (previousSegment) {
-                        handleSegmentChange(previousSegment.id);
-                      }
+                      setCurrentStep("show");
+                      onReloadBooking();
                     }}
                   >
-                    <ArrowLeft size={16} aria-hidden="true" />
-                    Previous segment
+                    Reload booking & review totals
                   </button>
-
-                  {nextSegment ? (
-                    <button
-                      className="booking-results-screen__button booking-results-screen__button--primary"
-                      type="button"
-                      disabled={isClosing || !isCurrentSegmentComplete}
-                      onClick={() => handleSegmentChange(nextSegment.id)}
-                    >
-                      Next segment
-                      <ArrowRight size={16} aria-hidden="true" />
-                    </button>
-                  ) : (
-                    <button
-                      className="booking-results-screen__button booking-results-screen__button--primary"
-                      type="button"
-                      disabled={isClosing || !allSegmentsComplete}
-                      onClick={() => handleStepChange("show")}
-                    >
-                      Continue to show results
-                      <ArrowRight size={16} aria-hidden="true" />
-                    </button>
-                  )}
                 </div>
+              )}
 
-                {allSegmentsComplete && (
-                  <p className="booking-results-screen__message" role="status">
-                    All segment results are complete.
-                  </p>
-                )}
-              </>
-            ) : (
-              <p className="booking-results-screen__message">
-                No segments are available for this show.
-              </p>
-            )}
-          </>
-        )}
+              <div className="results-foot is-close" id="booking-results-close-notice">
+                <p>
+                  <b>Closing the show</b> saves these results, updates champions, rivalries
+                  {booking.finances_enabled ? ", budget" : ""}
+                  {booking.fans_enabled ? " and fans" : ""}, and moves the career on{" "}
+                  <b>one week</b>. It can't be undone.
+                </p>
+                <button className="results-button" type="button" onClick={() => goToStep("show")}>
+                  <ChevronLeft size={17} aria-hidden="true" />
+                  Totals
+                </button>
+                <button
+                  className="results-button is-primary"
+                  type="button"
+                  disabled={!canClose || isClosing}
+                  aria-describedby="booking-results-close-notice"
+                  onClick={() => setIsClosePromptOpen(true)}
+                >
+                  <Lock size={17} aria-hidden="true" />
+                  Close Week {week}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
 
-        {!isLoading && !resultsError && currentStep === "show" && (
-          <>
-            <ShowResultsEditor
-              showRating={showRating}
-              result={draft.show}
-              currentMoney={booking.budget_available}
-              cardCost={booking.total_cost}
-              currentFans={booking.fans_available}
-              financesEnabled={booking.finances_enabled}
-              fansEnabled={booking.fans_enabled}
+        {sheet}
+      </div>
+
+      {!isLoading && !resultsError && (
+        <div className="results-dock">
+          {currentStep === "segments" ? (
+            <>
+              <span className="results-dock__state">
+                <b>
+                  {completedCount} of {orderedSegments.length}
+                </b>
+                {leftCount ? `${leftCount} to record` : "All recorded"}
+              </span>
+              <button
+                className="results-button is-primary"
+                type="button"
+                disabled={!allSegmentsComplete}
+                onClick={() => goToStep("show")}
+              >
+                Totals
+                <ArrowRight size={17} aria-hidden="true" />
+              </button>
+            </>
+          ) : currentStep === "show" ? (
+            <>
+              <span className="results-dock__state">
+                <b>{booking.finances_enabled ? (finalMoney ? formatMoney(finalMoney) : "—") : showRating?.toFixed(2)}</b>
+                {booking.finances_enabled ? "Final budget" : "Show rating"}
+              </span>
+              <button
+                className="results-button is-primary"
+                type="button"
+                disabled={!canClose}
+                onClick={() => goToStep("review")}
+              >
+                Review
+                <ArrowRight size={17} aria-hidden="true" />
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="results-dock__state">
+                <b>{showRating?.toFixed(2)} ★</b>
+                Ready to close
+              </span>
+              <button
+                className="results-button is-primary"
+                type="button"
+                disabled={!canClose || isClosing}
+                onClick={() => setIsClosePromptOpen(true)}
+              >
+                Close Week {week}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      {isClosePromptOpen && (
+        <BookingDialog
+          className="contract-modal booking-dialog is-small"
+          labelledBy={closeHeadingId}
+          isBusy={isClosing}
+          initialFocus="[data-safe-choice]"
+          onRequestClose={() => setIsClosePromptOpen(false)}
+        >
+          <header className="booking-dialog__head">
+            <span className="contract-modal__handle" aria-hidden="true" />
+            <h2 id={closeHeadingId}>
+              <span>
+                Season {season} · {showTypeLabels[booking.show_type]}
+              </span>{" "}
+              Close Week {week}?
+            </h2>
+            <button
+              className="contract-modal__close"
+              type="button"
+              aria-label="Not yet"
               disabled={isClosing}
-              onResultChange={updateShowResult}
-            />
-
-            {hasInvalidMoney && (
-              <p className="booking-results-screen__error" role="alert">
-                Enter valid non-negative Show income. The opening budget must cover the card cost and the final budget must fit the supported range.
-              </p>
-            )}
-
-            {hasInvalidFans && (
-              <p className="booking-results-screen__error" role="alert">
-                Enter a valid whole-number change. The resulting fan total must
-                remain within the supported range and cannot be negative.
-              </p>
-            )}
-
-            <div className="booking-results-screen__navigation">
-              <button
-                className="booking-results-screen__button"
-                type="button"
-                disabled={isClosing}
-                onClick={() => handleStepChange("segments")}
-              >
-                <ArrowLeft size={16} aria-hidden="true" />
-                Back to segment results
-              </button>
-
-              <button
-                className="booking-results-screen__button booking-results-screen__button--primary"
-                type="button"
-                disabled={isClosing || !allSegmentsComplete || !isShowComplete}
-                onClick={() => handleStepChange("review")}
-              >
-                Review results
-                <ArrowRight size={16} aria-hidden="true" />
-              </button>
-            </div>
-
-            {!isShowComplete && (
-              <p className="booking-results-screen__navigation-hint">
-                Complete the required show results before reviewing.
-              </p>
-            )}
-          </>
-        )}
-
-        {!isLoading && !resultsError && currentStep === "review" && (
-          <>
-            <BookingResultsReview
-              booking={booking}
-              draft={draft}
-              showRating={showRating}
-              matchRatings={matchRatings}
-              promoRatings={promoRatings}
-              feuds={feuds}
-              wrestlers={promoWrestlers}
-              onEditSegment={handleEditSegment}
-              onEditShow={() => handleStepChange("show")}
-            />
-
-            {closeError && (
-              <p className="booking-results-screen__error" role="alert">
-                {closeError}
-              </p>
-            )}
-
-            {closeError && (
-              <button className="booking-results-screen__button" type="button" disabled={isClosing || isRefreshing} onClick={() => { setCurrentStep("show"); onReloadBooking(); }}>
-                Reload booking & review totals
-              </button>
-            )}
-            {isClosing && (
-              <p className="booking-results-screen__message" role="status">
-                Closing show and updating your career…
-              </p>
-            )}
-
-            <div className="booking-results-screen__closing-notice" id="booking-results-close-notice">
-              <strong>Close this show and advance one week</strong>
-              <p>
-                This applies the results to your career. Completed results
-                cannot be edited.
-              </p>
-            </div>
-
-            <div className="booking-results-screen__navigation">
-              <button
-                className="booking-results-screen__button"
-                type="button"
-                disabled={isClosing || !allSegmentsComplete}
-                onClick={() => handleStepChange("show")}
-              >
-                Back to show results
-              </button>
-
-              <button
-                className="booking-results-screen__button booking-results-screen__button--primary"
-                type="button"
-                disabled={isClosing || !allSegmentsComplete || !isShowComplete}
-                onClick={() => void handleCloseShow()}
-                aria-describedby="booking-results-close-notice"
-              >
-                {isClosing ? (
-                  <LoaderCircle className="booking-results-screen__spinner" size={17} aria-hidden="true" />
-                ) : null}
-                {isClosing ? "Closing show…" : "Close show & advance week"}
-                {!isClosing && <ArrowRight size={17} aria-hidden="true" />}
-              </button>
-            </div>
-          </>
-        )}
-      </section>
-    </fieldset>
+              onClick={() => setIsClosePromptOpen(false)}
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          </header>
+          <div className="contract-modal__scroll">
+            <p className="contract-modal__intro">
+              The results become part of your career's history and the week moves on. You can't edit
+              them afterwards.
+            </p>
+            <ul className="results-close-list">
+              <li>
+                <Check size={16} aria-hidden="true" />
+                {orderedSegments.length} segments recorded
+              </li>
+              {showRating !== null && (
+                <li>
+                  <Check size={16} aria-hidden="true" />
+                  Show rating {showRating.toFixed(2)}
+                </li>
+              )}
+              {booking.finances_enabled && finalMoney !== null && (
+                <li>
+                  <Check size={16} aria-hidden="true" />
+                  Final budget {formatMoney(finalMoney)}
+                </li>
+              )}
+            </ul>
+          </div>
+          <div className="contract-modal__actions">
+            <button
+              className="contract-modal__button"
+              type="button"
+              data-safe-choice
+              disabled={isClosing}
+              onClick={() => setIsClosePromptOpen(false)}
+            >
+              Not yet
+            </button>
+            <button
+              className="contract-modal__button is-primary"
+              type="button"
+              disabled={isClosing || !canClose}
+              onClick={() => void handleCloseShow()}
+            >
+              {isClosing ? (
+                <LoaderCircle className="contract-modal__spinner" size={17} aria-hidden="true" />
+              ) : (
+                <Lock size={17} aria-hidden="true" />
+              )}
+              {isClosing ? "Closing show…" : `Close Week ${week}`}
+            </button>
+          </div>
+        </BookingDialog>
+      )}
+    </>
   );
 }
 
 export default function BookingResultsScreen() {
   const careerPath = useMyGmCareerPath();
   const { career, refreshCareer } = useOutletContext<MyGmOutletContext>();
-
   const navigate = useNavigate();
+  const headingId = useId();
 
-  const {
-    data: booking,
-    isLoading,
-    errorMessage,
-    refreshBooking,
-    isRefreshing,
-    refreshError,
-  } = useMyGmBooking(career.id);
+  const { data: booking, isLoading, errorMessage, refreshBooking, isRefreshing, refreshError } =
+    useMyGmBooking(career.id);
 
   const bookingPath = `${careerPath}/booking`;
 
   function handleShowClosed() {
     refreshCareer();
-
-    navigate(`${careerPath}`, {
-      replace: true,
-    });
+    navigate(`${careerPath}`, { replace: true });
   }
 
   if (!isLoading && !errorMessage && booking?.event.status === "draft") {
     return <Navigate to={bookingPath} replace />;
   }
 
+  const period = booking ? formatPeriod(booking.event.tick) : null;
+
   return (
-    <section
-      className="booking-results-screen"
-      aria-label="Record show results"
-    >
-      <header className="booking-results-screen__header">
-        <Link className="booking-results-screen__back-link" to={bookingPath}>
+    <section className="results-screen" aria-labelledby={headingId}>
+      <header className="results-screen__head">
+        <h1 id={headingId}>Results</h1>
+        {booking && period && (
+          <span className="results-screen__sub">
+            <span className={`results-screen__status is-${booking.event.status}`}>
+              {booking.event.status === "completed" ? "Completed" : "Confirmed"}
+            </span>
+            <span>
+              Season {period.season} · <b>Week {period.week}</b> · {showTypeLabels[booking.show_type]}
+            </span>
+          </span>
+        )}
+        <Link className="results-screen__back" to={bookingPath}>
           <ArrowLeft size={17} aria-hidden="true" />
-          Back to booking
+          Booking
         </Link>
-
-        {booking && (
-          <p className="booking-results-screen__eyebrow">
-            {booking.event.name}
-          </p>
-        )}
-
-        <h1>Record results</h1>
-
-        <p className="booking-results-screen__description">
-          Record segment results, review your show and close the week.
-        </p>
-        {booking && (
-          <p className="booking-results-screen__event-meta">
-            Season {Math.floor((booking.event.tick - 1) / 50) + 1}
-            {" · "}Week {((booking.event.tick - 1) % 50) + 1}
-            {" · "}{booking.segments.length} segments
-          </p>
-        )}
       </header>
 
       {isLoading && (
-        <p className="booking-results-screen__message" role="status">
-          Loading show…
-        </p>
+        <>
+          <p className="results-sr" role="status">
+            Loading show…
+          </p>
+          <div className="results-skeleton" aria-hidden="true">
+            <span />
+            <span />
+          </div>
+        </>
       )}
 
       {!isLoading && errorMessage && (
-        <section className="booking-results-screen__panel" role="alert">
-          <p className="booking-results-screen__error">{errorMessage}</p>
-
-          <button
-            className="booking-results-screen__button"
-            type="button"
-            onClick={() => refreshBooking()}
-          >
+        <div className="results-alert" role="alert">
+          <p>{errorMessage}</p>
+          <button className="results-button" type="button" onClick={() => refreshBooking()}>
             Try again
           </button>
-        </section>
+        </div>
       )}
 
       {!isLoading && !errorMessage && booking?.event.status === "confirmed" && (
@@ -788,11 +787,13 @@ export default function BookingResultsScreen() {
       )}
 
       {!isLoading && !errorMessage && booking?.event.status === "completed" && (
-        <section className="booking-results-screen__panel">
-          <p className="booking-results-screen__message">
-            This show has already been completed. Its results cannot be edited.
-          </p>
-        </section>
+        <div className="results-alert is-calm">
+          <p>This show is already closed. Its results can't be edited.</p>
+          <Link className="results-button" to={`${careerPath}/history/${booking.event.id}`}>
+            View show results
+            <ArrowRight size={17} aria-hidden="true" />
+          </Link>
+        </div>
       )}
     </section>
   );

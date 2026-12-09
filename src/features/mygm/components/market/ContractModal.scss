@@ -440,9 +440,8 @@ $danger: #e5484d;
   &__warning {
     display: grid;
     gap: 8px;
-    padding: 14px 16px 14px 18px;
+    padding: 14px 16px;
     background: color-mix(in srgb, #{$danger} 12%, transparent);
-    border-left: 3px solid $danger;
     border-radius: t.$radius-card;
 
     h3 {

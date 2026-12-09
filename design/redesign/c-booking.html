@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>C · Booking — Wrestling Book redesign</title>
+<link rel="stylesheet" href="./shared.css">
+<style>
+  /* Same accent system as c-dashboard.html: the show colour drives every highlight */
+  :root {
+    --accent: #0078FF; --accent-on: #fff;
+    --accent-text: color-mix(in srgb, var(--accent) 65%, #fff);
+    --accent-soft: color-mix(in srgb, var(--accent) 32%, transparent);
+    --accent-tint: color-mix(in srgb, var(--accent) 70%, transparent);
+    --card: #0d0e13;
+    --danger: #ffb4ab;
+    --tex-show: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-2.webp");
+    --tex-match: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-1.webp");
+    --tex-ring: url("../../src/assets/backgrounds/news-arena-destkop.webp");
+    --tex-stat: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/stk-bg-1.webp");
+    --vs: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-vs.webp");
+  }
+  body { padding-bottom: 64px; }
+  .wrap { width: 100%; max-width: 1600px; margin-inline: auto; padding-inline: 28px; }
+
+  /* Prototype-only switchers */
+  .proto { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 28px; background: #000; font-size: 12px; color: var(--muted); }
+  .proto + .proto { padding-top: 0; }
+  .proto button { padding: 3px 10px; border: 1px solid #2a2a2a; background: #111; color: var(--text); font: 700 12px var(--display); text-transform: uppercase; cursor: pointer; }
+  .proto button[aria-pressed="true"] { background: var(--accent); color: var(--accent-on); border-color: var(--accent); }
+
+  /* Top bar (same as the app) */
+  .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: stretch; gap: 20px; height: 68px; padding: 0 28px; background: radial-gradient(420px 140% at 0% 50%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%), rgba(7,8,11,.9); backdrop-filter: blur(10px); }
+  .top > * { display: flex; align-items: center; }
+  .top .career { gap: 12px; }
+  .top .career .logo { height: 36px; width: auto; }
+  .top nav { margin: 0 auto; }
+  .top nav a { position: relative; height: 100%; display: flex; align-items: center; padding: 0 13px; font: italic 800 18px var(--display); text-transform: uppercase; color: var(--muted); }
+  .top .cta { align-self: center; padding: 10px 18px; font-size: 16px; background: var(--accent); color: var(--accent-on); }
+  .tabbar { display: none; }
+
+  :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .kick { display: inline-flex; align-items: center; gap: 6px; font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); }
+  .kick .ico { width: 15px; height: 15px; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font: 700 12px var(--display); text-transform: uppercase; background: rgba(255,255,255,.12); color: var(--text); white-space: nowrap; }
+  .pill.hot { background: var(--accent); color: var(--accent-on); }
+  .pill.ok { background: color-mix(in srgb, var(--green) 18%, transparent); color: var(--green); }
+  .ico { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .up { color: var(--green); }
+  .bad { color: var(--danger); }
+  [hidden] { display: none !important; }
+  /* Review aid: ?part=end shows only the end of the running order */
+  .part-end :is(.proto, .top, .head, .sheet, .order > li:nth-child(-n+2)) { display: none !important; }
+  .btn-acc { background: var(--accent); color: var(--accent-on); border: 0; cursor: pointer; font-size: 16px; padding: 12px 20px; }
+  .btn-acc:disabled { background: rgba(255,255,255,.08); color: var(--muted); cursor: not-allowed; transform: none; filter: none; }
+  .btn-ghost { border: 0; cursor: pointer; font-size: 16px; padding: 12px 20px; }
+  .btn-danger { background: #e5484d; color: #fff; border: 0; cursor: pointer; font-size: 16px; padding: 12px 20px; }
+  .icon-btn { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border: 0; border-radius: 50%; background: rgba(255,255,255,.08); color: var(--text); cursor: pointer; backdrop-filter: blur(6px); }
+  .icon-btn:hover:not(:disabled) { background: rgba(255,255,255,.16); }
+  .icon-btn:disabled { opacity: .35; cursor: default; }
+  .icon-btn.big { width: 46px; height: 46px; background: rgba(255,255,255,.06); }
+
+  /* ── 1. Head ── */
+  .head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin: 26px 0 18px; }
+  .head h1 { margin: 0; font: italic 800 56px/.9 var(--display); text-transform: uppercase; }
+  .head .sub { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; padding-bottom: 4px; }
+  .head .sub b { color: var(--text); font-weight: 600; }
+  .head .actions { display: flex; gap: 10px; margin-left: auto; align-items: center; }
+
+  /* ── 2. Layout: running order on the left, the show sheet on the right ── */
+  .board { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 28px; align-items: start; }
+  .sheet { position: sticky; top: 88px; display: grid; gap: 10px; }
+
+  /* Show sheet: the show on the ring texture, the meters, the money, the checklist and the CTA */
+  .show { position: relative; isolation: isolate; overflow: hidden; display: grid; gap: 4px; padding: 22px 20px 18px; border-radius: 4px; background-color: var(--card); background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex-ring); background-size: cover; background-position: center; background-blend-mode: color, normal; }
+  .show::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, color-mix(in srgb, var(--card) 25%, transparent), var(--card) 92%); }
+  .show .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+  .show h2 { margin: 0; font: italic 800 46px/.9 var(--display); text-transform: uppercase; }
+  .show .when { color: var(--muted); font-size: 13px; }
+  .panel { padding: 16px 18px; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .panel h3 { margin: 0 0 10px; font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .meter { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+  .meter + .meter { margin-top: 10px; }
+  .meter > span { font: 700 14px var(--display); text-transform: uppercase; }
+  .meter b { font: italic 800 22px/1 var(--display); }
+  .meter b small { font-size: 14px; color: var(--muted); }
+  .slots { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; height: 12px; }
+  .slots i { position: relative; transform: skewX(-20deg); background: rgba(255,255,255,.12); }
+  .slots i.on { background: var(--accent); }
+  .slots i.req::after { content: ""; position: absolute; inset: -3px 0 auto; height: 2px; background: var(--text); opacity: .6; }
+  .slots.talk i.on { background: var(--text); }
+  .money { display: grid; gap: 8px; align-content: start; }
+  .money .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .money .row span { color: var(--muted); font-size: 13px; }
+  .money .row b { font: italic 800 22px/1 var(--display); }
+  .money .bar { position: relative; height: 10px; border-radius: 2px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .money .bar i { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+  .money .bar.over i { background: #e5484d; }
+  .money .left { font-size: 13px; color: var(--muted); }
+  .money .left b { color: var(--text); font-weight: 600; }
+  .checks { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .checks li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.35; }
+  .checks li .ico { width: 18px; height: 18px; margin-top: 1px; }
+  .checks li.ok { color: var(--muted); }
+  .checks li.ok .ico { color: var(--green); }
+  .checks li.no .ico { color: var(--danger); }
+  .cta-box { display: grid; gap: 8px; }
+  .cta-box .btn { justify-content: center; width: 100%; }
+  .cta-box small { color: var(--muted); font-size: 12px; text-align: center; }
+  .locked { display: grid; gap: 10px; padding: 16px 18px; border-radius: 4px; background: color-mix(in srgb, var(--green) 10%, transparent); }
+  .locked p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+  .locked b { display: flex; align-items: center; gap: 8px; font: italic 800 22px var(--display); text-transform: uppercase; color: var(--text); }
+  .locked b .ico { color: var(--green); }
+
+  /* ── 3. Running order: positions and scene cards ── */
+  .shelf-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 0 0 14px; }
+  .shelf-head h2 { margin: 0; font: italic 800 32px/1 var(--display); text-transform: uppercase; }
+  .shelf-head span { color: var(--muted); font-size: 13px; }
+  .order { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .order > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 14px; align-items: start; }
+  .pos { padding-top: 14px; font: italic 800 44px/.9 var(--display); color: rgba(255,255,255,.22); text-align: right; }
+  .pos small { display: block; margin-top: 6px; font-size: 11px; font-style: normal; letter-spacing: .06em; color: var(--muted); }
+
+  .sc { position: relative; isolation: isolate; overflow: hidden; border-radius: 4px; background-color: var(--card); background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex-match); background-size: cover; background-position: center; background-blend-mode: color, normal; }
+  .sc::before { content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none; }
+  .photos { position: absolute; z-index: -2; display: flex; }
+  .photos .side { position: relative; flex: 1; min-width: 0; display: flex; }
+  .photos .side + .side { margin-left: -8%; }
+  .photos img { flex: 1; min-width: 0; height: 100%; object-fit: cover; object-position: top center; -webkit-mask-image: linear-gradient(to top, transparent 0, #000 35%); mask-image: linear-gradient(to top, transparent 0, #000 35%); }
+  .photos img + img { margin-left: -38%; }
+  .vs-art { position: absolute; z-index: -1; background: var(--vs) center / contain no-repeat; filter: drop-shadow(0 6px 18px #000); transform: translate(-50%, -50%); pointer-events: none; }
+
+  .match { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; min-height: 210px; padding: 18px 20px; }
+  .match::before { background: linear-gradient(90deg, var(--card) 32%, color-mix(in srgb, var(--card) 55%, transparent) 42%, transparent 50%), linear-gradient(0deg, color-mix(in srgb, var(--card) 70%, transparent), transparent 30%); }
+  .match .photos { inset: 0 0 0 50%; }
+  .match .vs-art { left: 75%; top: 42%; width: 84px; height: 102px; }
+  .copy { display: flex; flex-direction: column; gap: 8px; max-width: 48%; text-shadow: 0 2px 12px rgba(0,0,0,.85); }
+  .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .sc h3 { margin: 0; font: italic 800 28px/.92 var(--display); text-transform: uppercase; }
+  .sc h3 .l { color: var(--muted); }
+  .match.main { min-height: 280px; padding: 24px; background-image: radial-gradient(55% 95% at 72% 0%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%), linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex-match); background-blend-mode: normal, color, normal; }
+  .match.main h3 { font-size: 40px; }
+  .match.main .vs-art { width: 120px; height: 146px; }
+  .match.multi .photos { inset: 0 0 0 48%; }
+  .match.multi .photos .side + .side { margin-left: -10%; }
+  .label { align-self: flex-start; padding: 5px 12px; background: var(--accent); color: var(--accent-on); font: 800 13px var(--display); text-transform: uppercase; }
+
+  .promo { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; min-height: 170px; padding: 18px 20px; background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex-show); }
+  .promo::before { background: linear-gradient(90deg, var(--card) 45%, color-mix(in srgb, var(--card) 55%, transparent) 58%, transparent 68%); }
+  .promo .photos { inset: 0 2% 0 auto; aspect-ratio: 1000 / 707; }
+  .promo .photos.duo { aspect-ratio: 1.75; }
+  .promo .photos img { -webkit-mask-image: linear-gradient(to top, transparent 0, #000 25%), linear-gradient(90deg, transparent 0, #000 22%, #000 88%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to top, transparent 0, #000 25%), linear-gradient(90deg, transparent 0, #000 22%, #000 88%, transparent); mask-composite: intersect; }
+  .promo .copy { max-width: 62%; }
+  .promo h3 { font-size: 24px; }
+  .promo h3 .l { font-size: 18px; }
+
+  .facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .fact { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 5px 12px; border-radius: 4px; background: rgba(255,255,255,.08); backdrop-filter: blur(6px); font-size: 13px; color: var(--muted); }
+  .fact b { color: var(--text); font-weight: 600; }
+  .fact .belt { height: 22px; width: auto; filter: drop-shadow(0 2px 6px #000); }
+  .fact.hot { background: var(--accent-soft); color: var(--text); }
+
+  /* Actions sit on the top right of each card */
+  .tools { position: absolute; top: 12px; right: 12px; z-index: 2; display: flex; gap: 6px; }
+  .tools .icon-btn { background: rgba(7,8,11,.6); }
+  .tools .icon-btn.del:hover { color: var(--danger); }
+  .sc.edit { cursor: pointer; }
+  .sc.edit:hover { box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+  .sc.just { box-shadow: inset 0 0 0 2px var(--accent); }
+
+  /* Empty slots: what the next segment must be, and the two add buttons */
+  .slot { display: grid; gap: 12px; padding: 18px; border-radius: 4px; border: 1px dashed rgba(255,255,255,.16); }
+  .slot p { margin: 0; color: var(--muted); font-size: 14px; }
+  .slot p b { color: var(--text); font-weight: 600; }
+  .add { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .add button { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 76px; padding: 12px 16px; border: 0; border-radius: 4px; color: var(--text); text-align: left; cursor: pointer; background-color: var(--card); background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex-match); background-size: cover; background-blend-mode: color, normal; transition: transform .15s, filter .15s; }
+  .add button.p { background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex-show); }
+  .add button::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--card) 30%, color-mix(in srgb, var(--card) 40%, transparent)); }
+  .add button:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.1); }
+  .add button:disabled { cursor: not-allowed; filter: grayscale(1); opacity: .5; }
+  .add .g { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: var(--accent-on); }
+  .add .g .ico { width: 22px; height: 22px; }
+  .add b { display: block; font: italic 800 22px/1 var(--display); text-transform: uppercase; }
+  .add small { color: var(--muted); font-size: 13px; }
+  .add .n { font: 700 13px var(--display); text-transform: uppercase; color: var(--muted); }
+  .ghost { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 14px; }
+  .ghost .need { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 16px; border-radius: 4px; border: 1px dashed rgba(255,255,255,.12); color: var(--muted); font-size: 14px; }
+  .ghost .need b { font: italic 800 20px var(--display); text-transform: uppercase; color: var(--text); }
+  .ghost .pos { padding-top: 10px; font-size: 34px; color: rgba(255,255,255,.12); }
+
+  /* Status line while saving a change */
+  .toast { position: fixed; z-index: 40; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 999px; background: #1b1d25; box-shadow: 0 10px 30px rgba(0,0,0,.6); font-size: 14px; }
+  .toast .ico { color: var(--green); }
+
+  /* Mobile bar: the CTA follows the thumb above the tab bar */
+  .dock { display: none; }
+
+  /* ── 4. Dialogs (§9 of the guide) ── */
+  dialog { width: min(640px, 100% - 32px); max-height: min(88dvh, 860px); padding: 0; border: 0; border-radius: 6px; background: var(--card); color: var(--text); box-shadow: 0 30px 80px rgba(0,0,0,.7); }
+  dialog[open] { display: flex; flex-direction: column; }
+  dialog.small { width: min(460px, 100% - 32px); }
+  dialog::backdrop { background: rgba(4,5,8,.72); backdrop-filter: blur(6px); }
+  .dlg-head { position: relative; isolation: isolate; flex: none; padding: 26px 24px 18px; background-color: var(--card); background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex-ring); background-size: cover; background-position: center; background-blend-mode: color, normal; }
+  .dlg-head::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, color-mix(in srgb, var(--card) 45%, transparent), var(--card)); }
+  .dlg-head h2 { margin: 4px 0 0; font: italic 800 36px/.95 var(--display); text-transform: uppercase; }
+  .dlg-head .icon-btn { position: absolute; top: 14px; right: 14px; width: 38px; height: 38px; }
+  .dlg-head.danger { background-image: none; }
+  .dlg-head.danger .kick { color: var(--danger); }
+  .dlg-body { display: grid; gap: 16px; padding: 6px 24px 24px; overflow: auto; overscroll-behavior: contain; }
+  .dlg-body p { margin: 0; color: var(--muted); line-height: 1.5; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
+  .tiles > div { display: grid; gap: 4px; padding: 12px 14px; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .tiles dt { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .tiles dd { margin: 0; font: italic 800 22px/1 var(--display); white-space: nowrap; }
+  .final { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; counter-reset: f; }
+  .final li { display: grid; grid-template-columns: 34px 52px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 6px 12px 6px 6px; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .final .n { font: italic 800 26px var(--display); color: rgba(255,255,255,.3); text-align: center; }
+  .final .th { position: relative; width: 52px; height: 52px; overflow: hidden; border-radius: 4px; display: grid; place-items: center; background: rgba(255,255,255,.05); color: var(--accent-text); }
+  .final .th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; -webkit-mask-image: linear-gradient(to top, transparent 0, #000 40%); mask-image: linear-gradient(to top, transparent 0, #000 40%); }
+  .final .w { display: grid; gap: 2px; min-width: 0; }
+  .final .w b { font: italic 800 18px/1.05 var(--display); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .final .w small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .final .c { font: 700 15px var(--display); color: var(--muted); }
+  .final li.main { background: var(--accent-soft); }
+  .dlg-foot { flex: none; display: flex; justify-content: flex-end; gap: 10px; padding: 16px 24px calc(16px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.03); }
+
+  .sk { border-radius: 4px; background: linear-gradient(90deg, rgba(255,255,255,.04), rgba(255,255,255,.09), rgba(255,255,255,.04)); background-size: 200% 100%; animation: sk 1.4s linear infinite; }
+  @keyframes sk { to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .sk { animation: none; } .add button { transition: none; } }
+
+  @media (max-width: 1199px) {
+    .board { grid-template-columns: minmax(0, 1fr); }
+    .sheet { position: static; order: -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sheet .show { grid-column: 1 / -1; }
+    .sheet .cta-box, .sheet .locked, .sheet .panel.req { grid-column: 1 / -1; }
+    .checks { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  }
+  @media (max-width: 767px) {
+    .wrap { padding-inline: 16px; }
+    .proto { padding-inline: 16px; }
+    .top { height: 56px; padding: 0 16px; }
+    .top nav, .top .cta { display: none; }
+    .tabbar { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(10,11,16,.98); }
+    .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; color: var(--muted); font: 700 11px var(--display); text-transform: uppercase; }
+    .tabbar a[aria-current] { color: var(--accent-text); }
+    .tabbar svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .tabbar .book { margin-top: -24px; color: var(--text); }
+    .tabbar .book .fab { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--accent-on); }
+    body { padding-bottom: 180px; }
+
+    .head { margin-top: 18px; }
+    .head h1 { font-size: 44px; }
+    .head .sub { order: 3; flex-basis: 100%; }
+    .sheet { grid-template-columns: minmax(0, 1fr); }
+    .sheet .cta-box, .sheet .show, .sheet .req.all-ok { display: none; }
+    .show h2 { font-size: 38px; }
+    .shelf-head h2 { font-size: 26px; }
+    .order > li, .ghost { grid-template-columns: minmax(0, 1fr); }
+    .pos { display: none; }
+    .match, .match.main { min-height: 0; padding: 150px 16px 16px; }
+    .match.main { padding-top: 180px; }
+    .match::before { background: linear-gradient(0deg, var(--card) 42%, color-mix(in srgb, var(--card) 60%, transparent) 62%, transparent 82%); }
+    .match .photos, .match.main .photos, .match.multi .photos { inset: 0 0 40% 0; }
+    .match .vs-art, .match.main .vs-art { left: 50%; top: 26%; width: 70px; height: 86px; }
+    .copy { max-width: none; }
+    .sc h3 { font-size: 24px; }
+    .match.main h3 { font-size: 30px; }
+    .promo { min-height: 0; padding: 16px; }
+    .promo .copy { max-width: 64%; }
+    .promo h3 { font-size: 21px; }
+    .tools { top: 10px; right: 10px; }
+    .tools .icon-btn { width: 44px; height: 44px; }
+    .add { grid-template-columns: minmax(0, 1fr); }
+    .dock { position: fixed; z-index: 29; left: 0; right: 0; bottom: calc(68px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: rgba(13,14,19,.97); box-shadow: 0 -10px 30px rgba(0,0,0,.5); }
+    .dock .st { display: grid; gap: 2px; min-width: 0; font-size: 12px; color: var(--muted); }
+    .dock .st b { font: italic 800 18px/1 var(--display); text-transform: uppercase; color: var(--text); }
+    .dock .btn { margin-left: auto; padding: 12px 16px; }
+    .toast { bottom: 150px; }
+    dialog { width: 100%; max-width: none; max-height: 92dvh; margin: auto 0 0; border-radius: 14px 14px 0 0; }
+    dialog.small { width: 100%; }
+    dialog::backdrop { backdrop-filter: none; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .final li { grid-template-columns: 26px 44px minmax(0, 1fr) auto; gap: 10px; }
+    .final .th { width: 44px; height: 44px; }
+    .dlg-foot { flex-direction: column-reverse; }
+    .dlg-foot .btn { justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="proto" role="group" aria-label="Prototype brand preview">
+  <span>Show colour:</span>
+  <button type="button" data-brand="raw">Raw</button>
+  <button type="button" data-brand="smackdown" aria-pressed="true">SmackDown</button>
+  <button type="button" data-brand="nxt">NXT</button>
+  <button type="button" data-brand="ecw">ECW</button>
+  <button type="button" data-brand="wcw">WCW</button>
+</div>
+<div class="proto" role="group" aria-label="Prototype state preview">
+  <span>State:</span>
+  <button type="button" data-state="empty">Empty draft (real Week 8)</button>
+  <button type="button" data-state="ready" aria-pressed="true">Card ready</button>
+  <button type="button" data-state="issues">Card with issues</button>
+  <button type="button" data-state="over">Over budget</button>
+  <button type="button" data-state="confirmed">Confirmed</button>
+  <button type="button" data-state="loading">Loading</button>
+</div>
+
+<header class="top">
+  <div class="career">
+    <img src="../../src/assets/brand/symbol-satin-gold.svg" alt="Wrestling Book" width="30" height="30">
+    <img class="logo" data-brand-logo src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/brand-logo/smackdown.png" alt="SmackDown">
+  </div>
+  <nav aria-label="Career sections">
+    <a href="#">Home</a><a href="#">Roster</a><a href="#">Market</a><a href="#">Titles</a><a href="#">Rivalries</a><a href="#">News</a><a href="#">History</a><a href="#">Records</a>
+  </nav>
+  <a href="#" class="btn cut-s cta" aria-current="page">Book show ›</a>
+</header>
+
+<nav class="tabbar" aria-label="Career sections">
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Home</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 010 8M22 21c0-3-2-6-5-7"/></svg>Roster</a>
+  <a href="#" class="book" aria-current="page"><span class="fab"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17"/><path d="M3 9h18M8 2v4M16 2v4M12 12v6M9 15h6"/></svg></span>Book</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M2 9h5M17 9h5M2 15h5M17 15h5"/></svg>Titles</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a>
+</nav>
+
+<main class="wrap" id="app"></main>
+
+<dialog id="dlg"></dialog>
+
+<script>
+  const IMG = 'https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/';
+  const face = (slug) => `${IMG}roster/${slug}.webp`;
+  let brand = 'smackdown';
+  let state = 'ready';
+
+  // Real limits, budget and catalogs from wc_open_mygm_booking / wc_get_mygm_match_options for test-career-2 (Week 8).
+  // The segments are a sample card built from that roster, its titles and its active rivalries.
+  const LIMITS = { min_matches: 2, max_matches: 5, max_promos: 4, must_start_with_match: true, must_end_with_match: true };
+  const BUDGET = 65000;
+  const TITLES = {
+    world: { name: 'Undisputed WWE Champion', img: `${IMG}titles/smackdown-male-world.webp` },
+    wtag: { name: "WWE Women's Tag Team", img: `${IMG}titles/female-tagteam.webp` },
+  };
+  const p = (name, slug, side) => ({ name, img: face(slug), side });
+  const SEGMENTS = {
+    ready: [
+      { id: 's1', kind: 'match', label: '1 vs 1', stip: 'Normal', cost: 0, participants: [p('Jade Cargill', 'jade_cargill', 1), p('Becky Lynch', 'becky_lynch', 2)] },
+      { id: 's2', kind: 'promo', label: 'Call Out', cost: 3000, participants: [{ ...p('Bayley', 'bayley'), role: 'initiator' }, { ...p('Alexa Bliss', 'alexa_bliss'), role: 'target' }] },
+      { id: 's3', kind: 'match', label: 'Tag Team', stip: 'Tables', cost: 8250, title: 'wtag', interference: ['Jaida Parker', 'Iyo Sky'], feud: true, participants: [p('Flammer', 'flammer', 1), p('Iyo Sky', 'iyo_sky', 1), p('Chelsea Green', 'chelsea_green', 2), p('Kairi Sane', 'kairi_sane', 2)] },
+      { id: 's4', kind: 'match', label: '1 vs 1', stip: 'Steel Cage', cost: 43750, title: 'world', participants: [p('Aj Styles', 'aj_styles', 1), p('Brock Lesnar', 'brock_lesnar', 2)] },
+    ],
+  };
+  // Issues: the show ends on a promo, two promos in a row
+  SEGMENTS.issues = [SEGMENTS.ready[0], SEGMENTS.ready[1], { id: 's5', kind: 'promo', label: 'Self Promo', cost: 2500, participants: [{ ...p('Charlotte Flair', 'charlotte_flair'), role: 'initiator' }] }, SEGMENTS.ready[3]].concat([{ id: 's6', kind: 'promo', label: 'Heel/Face Turn', cost: 10000, participants: [{ ...p('Bianca Belair', 'bianca_belair'), role: 'initiator' }] }]);
+  // Over budget: the main event becomes Hell in a Cell
+  SEGMENTS.over = SEGMENTS.ready.slice(0, 3).concat([{ ...SEGMENTS.ready[3], stip: 'Hell in a Cell', cost: 50000 }, ]);
+  SEGMENTS.over = [SEGMENTS.over[0], SEGMENTS.over[1], { ...SEGMENTS.over[2], stip: 'Ladder', cost: 14500 }, SEGMENTS.over[3]];
+  SEGMENTS.confirmed = SEGMENTS.ready;
+  SEGMENTS.empty = [];
+  let segments = [];
+
+  const ico = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const I = {
+    refresh: '<path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5"/>',
+    up: '<path d="M18 15l-6-6-6 6"/>', down: '<path d="M6 9l6 6 6-6"/>',
+    trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6"/>',
+    pen: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>',
+    bell: '<path d="M6 3l12 0M12 3v4M5 21l3-9h8l3 9M8 12l-1-5h10l-1 5"/>',
+    mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0M12 17v5M8 22h8"/>',
+    swords: '<path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 17.5L21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2"/>',
+    hand: '<path d="M18 11V6a2 2 0 00-4 0v5M14 10V4a2 2 0 00-4 0v6M10 10.5V6a2 2 0 00-4 0v8a8 8 0 0016 0v-3a2 2 0 00-4 0"/>',
+    fire: '<path d="M12 22c4 0 7-3 7-7 0-5-4-7-5-11-2 3-3 5-6 7-1 1-3 3-3 5 0 3 3 6 7 6z"/>',
+    coin: '<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/>',
+    check: '<path d="M20 6L9 17l-5-5"/>', x: '<path d="M18 6L6 18M6 6l12 12"/>', alert: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>',
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>', unlock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 017.5-2"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+  };
+  const nf = new Intl.NumberFormat('en-US');
+  const money = (n) => (n < 0 ? '−$' : '$') + nf.format(Math.abs(n));
+  const names = (list) => list.map((x) => x.name).join(' & ');
+  const sidesOf = (m) => { const s = {}; m.participants.forEach((x) => (s[x.side] ??= []).push(x)); return Object.values(s); };
+  const isDraft = () => state !== 'confirmed';
+
+  // Same checks as rules/booking/bookingRules.ts, written as a checklist: each line passes or says what to fix
+  function issuesOf(segs) {
+    const matches = segs.filter((s) => s.kind === 'match').length;
+    const promos = segs.length - matches;
+    const consecutive = segs.some((s, i) => s.kind === 'promo' && segs[i - 1]?.kind === 'promo');
+    const slotsOk = promos <= Math.max(0, matches - 1);
+    const missing = LIMITS.min_matches - matches;
+    const lines = [
+      [matches >= LIMITS.min_matches, `At least ${LIMITS.min_matches} matches`, `Book ${missing} more ${missing === 1 ? 'match' : 'matches'}`],
+      [segs.length === 0 || segs[0].kind === 'match', 'Opens with a match', 'The first segment must be a match'],
+    ];
+    // Like the rules: when promos don't fit, that one line replaces the closing and spacing checks
+    if (slotsOk) {
+      lines.push([segs.length === 0 || segs[segs.length - 1].kind === 'match', 'Closes with a match', 'The last segment must be a match']);
+      lines.push([!consecutive, 'Promos sit between matches', 'Promos must be separated by matches']);
+    } else {
+      const more = promos + 1 - matches;
+      lines.push([false, '', `Add ${more} more ${more === 1 ? 'match' : 'matches'} or remove a promo`]);
+    }
+    return lines.map(([ok, good, bad]) => ({ ok2: ok, label: ok ? good : bad }));
+  }
+
+  function head() {
+    const status = state === 'confirmed' ? '<span class="pill ok">Confirmed</span>' : '<span class="pill">Draft</span>';
+    return `<header class="head">
+      <h1>Booking</h1>
+      <span class="sub">${status}<span>Season 1 · <b>Week 8</b> · Weekly show</span></span>
+      <div class="actions"><button class="icon-btn big" type="button" aria-label="Refresh booking">${ico(I.refresh)}</button></div>
+    </header>`;
+  }
+
+  function slots(count, max, req, promo) {
+    return `<span class="slots${promo ? ' talk' : ''}" aria-hidden="true">${Array.from({ length: max }, (_, i) => `<i class="${i < count ? 'on' : ''}${req && i === req - 1 ? ' req' : ''}"></i>`).join('')}</span>`;
+  }
+
+  function sheet() {
+    const matches = segments.filter((s) => s.kind === 'match').length;
+    const promos = segments.length - matches;
+    const cost = segments.reduce((a, s) => a + s.cost, 0);
+    const over = cost > BUDGET;
+    const checks = issuesOf(segments);
+    const pending = checks.filter((c) => !c.ok2).length + (over ? 1 : 0);
+    const ready = pending === 0;
+    const cta = state === 'confirmed'
+      ? `<div class="locked"><b>${ico(I.lock)}Card locked</b><p>Play the show in WWE 2K26, then record what happened.</p>
+          <a class="btn cut-s btn-acc" href="#" style="justify-content:center">Record results ›</a>
+          <button class="btn btn-ghost" type="button" data-reopen style="justify-content:center">${ico(I.unlock)}Reopen card</button></div>`
+      : `<div class="cta-box"><button class="btn cut-s btn-acc" type="button" data-review ${ready ? '' : 'disabled'}>Review &amp; confirm ›</button>
+          <small>${ready ? 'You can reopen a confirmed card to make changes.' : `${pending} ${pending === 1 ? 'thing' : 'things'} to fix before confirming`}</small></div>`;
+    return `<aside class="sheet" aria-label="Show sheet">
+      <section class="show">
+        <div class="tags"><span class="pill">Weekly show</span></div>
+        <h2>Week 8</h2>
+        <span class="when">Season 1 · Week 8 · ${segments.length} ${segments.length === 1 ? 'segment' : 'segments'}</span>
+      </section>
+      <section class="panel" aria-label="Card size">
+        <h3>The card</h3>
+        <div class="meter"><span>Matches</span>${slots(matches, LIMITS.max_matches, LIMITS.min_matches)}<b>${matches}<small> / ${LIMITS.max_matches}</small></b></div>
+        <div class="meter"><span>Promos</span>${slots(promos, LIMITS.max_promos, 0, true)}<b>${promos}<small> / ${LIMITS.max_promos}</small></b></div>
+      </section>
+      <section class="panel money" aria-label="Card cost">
+        <h3>Card cost</h3>
+        <div class="row"><b class="${over ? 'bad' : ''}">${money(cost)}</b><span>of ${money(BUDGET)} budget</span></div>
+        <div class="bar${over ? ' over' : ''}"><i style="width:${Math.min(100, (cost / BUDGET) * 100)}%"></i></div>
+        <span class="left">${over ? `<b class="bad">${money(cost - BUDGET)} over budget</b> · change a stipulation or drop a segment` : `<b>${money(BUDGET - cost)}</b> left after this card`}</span>
+      </section>
+      ${state === 'confirmed' ? '' : `<section class="panel req${checks.every((c) => c.ok2) && !over ? ' all-ok' : ''}" aria-label="Show requirements">
+        <h3>Before you confirm</h3>
+        <ul class="checks">${checks.map((c) => `<li class="${c.ok2 ? 'ok' : 'no'}">${ico(c.ok2 ? I.check : I.alert)}<span>${c.label}</span></li>`).join('')}
+          ${over ? `<li class="no">${ico(I.alert)}<span>Card cost is over the budget</span></li>` : ''}</ul>
+      </section>`}
+      ${cta}
+    </aside>`;
+  }
+
+  function faces(m) {
+    const sides = sidesOf(m);
+    return `<div class="photos" aria-hidden="true">${sides.map((s) => `<div class="side">${s.slice(0, 2).map((x) => `<img src="${x.img}" alt="" loading="lazy">`).join('')}</div>`).join('')}</div>${sides.length === 2 ? '<span class="vs-art" aria-hidden="true"></span>' : ''}`;
+  }
+
+  function tools(s, i) {
+    if (!isDraft()) return '';
+    return `<div class="tools">
+      <button class="icon-btn" type="button" data-move="${i}:-1" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>${ico(I.up)}</button>
+      <button class="icon-btn" type="button" data-move="${i}:1" aria-label="Move down" ${i === segments.length - 1 ? 'disabled' : ''}>${ico(I.down)}</button>
+      <button class="icon-btn" type="button" aria-label="Edit ${s.kind}">${ico(I.pen)}</button>
+      <button class="icon-btn del" type="button" data-del="${i}" aria-label="Delete ${s.kind}">${ico(I.trash)}</button>
+    </div>`;
+  }
+
+  function matchCard(m, i, role) {
+    const sides = sidesOf(m);
+    const multi = sides.length > 2;
+    const title = sides.map((s, k) => (k ? '<span class="l"> vs </span>' : '') + names(s)).join('');
+    const facts = [
+      m.title ? `<span class="fact hot"><img class="belt" src="${TITLES[m.title].img}" alt=""><span><b>${TITLES[m.title].name}</b> on the line</span></span>` : '',
+      m.interference ? `<span class="fact">${ico(I.hand)}<span><b>${m.interference[0]}</b> interferes on ${m.interference[1]}</span></span>` : '',
+      m.feud ? `<span class="fact">${ico(I.fire)}<span>Active <b>rivalry</b></span></span>` : '',
+      `<span class="fact">${ico(I.coin)}<span>${m.cost ? `<b>${money(m.cost)}</b>` : '<b>Free</b>'}</span></span>`,
+    ].join('');
+    return `<article class="sc match${role === 'Main event' ? ' main' : ''}${multi ? ' multi' : ''}${state !== 'confirmed' ? ' edit' : ''}" aria-label="${role ? role + ': ' : ''}${sides.map(names).join(' vs ')}">
+      ${faces(m)}
+      ${tools(m, i)}
+      <div class="copy">
+        ${role === 'Main event' ? '<span class="label">Main event</span>' : ''}
+        <div class="tags">${role && role !== 'Main event' ? `<span class="pill">${role}</span>` : ''}<span class="kick">${ico(I.swords)}${m.label} · ${m.stip}</span></div>
+        <h3>${title}</h3>
+      </div>
+      <div class="facts">${facts}</div>
+    </article>`;
+  }
+
+  function promoCard(s, i) {
+    const speakers = s.participants.filter((x) => x.role === 'initiator');
+    const targets = s.participants.filter((x) => x.role === 'target');
+    const both = speakers.concat(targets);
+    return `<article class="sc promo${state !== 'confirmed' ? ' edit' : ''}" aria-label="Promo: ${s.label}">
+      <div class="photos${both.length > 1 ? ' duo' : ''}" aria-hidden="true"><div class="side">${both.slice(0, 2).map((x) => `<img src="${x.img}" alt="" loading="lazy">`).join('')}</div></div>
+      ${tools(s, i)}
+      <div class="copy">
+        <div class="tags"><span class="kick">${ico(I.mic)}${s.label}</span></div>
+        <h3>${names(speakers)}${targets.length ? `<span class="l"> → ${names(targets)}</span>` : ''}</h3>
+      </div>
+      <div class="facts"><span class="fact">${ico(I.coin)}<span>${s.cost ? `<b>${money(s.cost)}</b>` : '<b>Free</b>'}</span></span></div>
+    </article>`;
+  }
+
+  function addSlot() {
+    const matches = segments.filter((s) => s.kind === 'match').length;
+    const promos = segments.length - matches;
+    const next = segments.length + 1;
+    const last = segments[segments.length - 1];
+    const hint = segments.length === 0
+      ? '<b>Every show opens with a match.</b> Book the opener, then build towards your main event.'
+      : last?.kind === 'promo' ? `<b>Next: a match.</b> Promos have to sit between matches.` : matches < LIMITS.min_matches ? `<b>${LIMITS.min_matches - matches} more ${LIMITS.min_matches - matches === 1 ? 'match' : 'matches'} needed.</b> The last segment is your main event.` : `Segment ${next}. The last one you book closes the show.`;
+    return `<li class="ghost"><span class="pos">${String(next).padStart(2, '0')}</span>
+      <div class="slot"><p>${hint}</p>
+        <div class="add">
+          <button type="button" ${matches >= LIMITS.max_matches ? 'disabled' : ''}><span class="g">${ico(I.swords)}</span><span><b>Add match</b><small>Format, stipulation, title</small></span><span class="n">${LIMITS.max_matches - matches} left</span></button>
+          <button type="button" class="p" ${promos >= LIMITS.max_promos || segments.length === 0 ? 'disabled' : ''}><span class="g">${ico(I.mic)}</span><span><b>Add promo</b><small>Move a story forward</small></span><span class="n">${LIMITS.max_promos - promos} left</span></button>
+        </div>
+      </div></li>`;
+  }
+
+  function order() {
+    const matches = segments.filter((s) => s.kind === 'match');
+    const first = matches[0], last = segments[segments.length - 1];
+    const role = (s) => (s.kind !== 'match' ? '' : s === last && matches.length > 1 ? 'Main event' : s === first && matches.length > 1 ? 'Opener' : '');
+    const items = segments.map((s, i) => `<li><span class="pos">${String(i + 1).padStart(2, '0')}<small>${s.kind === 'match' ? 'Match' : 'Promo'}</small></span>${s.kind === 'match' ? matchCard(s, i, role(s)) : promoCard(s, i)}</li>`).join('');
+    return `<section aria-labelledby="order-t">
+      <div class="shelf-head"><h2 id="order-t">Running order</h2><span>${state === 'confirmed' ? 'Locked for the show' : 'Top to bottom, as the show will air'}</span></div>
+      <ol class="order">${items}${isDraft() ? addSlot() : ''}</ol>
+    </section>`;
+  }
+
+  function dock() {
+    const cost = segments.reduce((a, s) => a + s.cost, 0);
+    const pending = issuesOf(segments).filter((c) => !c.ok2).length + (cost > BUDGET ? 1 : 0);
+    if (state === 'confirmed') return `<div class="dock"><span class="st"><b>Card locked</b>Week 8 · ${segments.length} segments</span><a class="btn cut-s btn-acc" href="#">Record results ›</a></div>`;
+    return `<div class="dock"><span class="st"><b>${money(cost)}</b>${pending ? `${pending} to fix` : 'Ready to confirm'}</span><button class="btn cut-s btn-acc" type="button" data-review ${pending ? 'disabled' : ''}>Review ›</button></div>`;
+  }
+
+  function skeleton() {
+    return `<div class="board"><div style="display:grid;gap:12px"><div class="sk" style="height:32px;width:240px"></div><div class="sk" style="height:210px"></div><div class="sk" style="height:170px"></div><div class="sk" style="height:210px"></div></div>
+      <div style="display:grid;gap:10px"><div class="sk" style="height:130px"></div><div class="sk" style="height:110px"></div><div class="sk" style="height:110px"></div></div></div>`;
+  }
+
+  const app = document.getElementById('app');
+  function render() {
+    if (state === 'loading') { app.innerHTML = head() + skeleton(); return; }
+    app.innerHTML = head() + `<div class="board">${order()}${sheet()}</div>` + dock();
+    app.querySelectorAll('[data-move]').forEach((b) => b.addEventListener('click', () => {
+      const [i, d] = b.dataset.move.split(':').map(Number);
+      const s = segments.splice(i, 1)[0]; segments.splice(i + d, 0, s);
+      render(); toast('Running order updated');
+      app.querySelector(`[data-move="${i + d}:${d}"]`)?.focus();
+    }));
+    app.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => openDelete(+b.dataset.del)));
+    app.querySelectorAll('[data-review]').forEach((b) => b.addEventListener('click', openReview));
+    app.querySelector('[data-reopen]')?.addEventListener('click', () => { setState('ready'); toast('Card reopened'); });
+  }
+
+  let toastTimer;
+  function toast(text) {
+    document.querySelector('.toast')?.remove();
+    const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.innerHTML = `${ico(I.check)}${text}`;
+    document.body.append(t); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), 2200);
+  }
+
+  // Dialogs: delete a segment, and review & confirm
+  const dlg = document.getElementById('dlg');
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  function wire() { dlg.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close())); }
+
+  function openDelete(i) {
+    const s = segments[i];
+    const who = s.kind === 'match' ? sidesOf(s).map(names).join(' vs ') : names(s.participants);
+    dlg.className = 'small';
+    dlg.setAttribute('aria-labelledby', 'del-t');
+    dlg.innerHTML = `<header class="dlg-head danger"><span class="kick">Segment ${i + 1}</span><h2 id="del-t">Delete ${s.kind}?</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Close">${ico(I.x)}</button></header>
+      <div class="dlg-body"><p><b style="color:var(--text)">${s.label}${s.stip ? ' · ' + s.stip : ''}</b> — ${who}. ${s.cost ? `Its ${money(s.cost)} cost comes off the card.` : ''} The segments below it move up.</p></div>
+      <footer class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Keep it</button><button class="btn cut-s btn-danger" type="button" data-confirm-del>Delete ${s.kind}</button></footer>`;
+    wire();
+    dlg.querySelector('[data-confirm-del]').addEventListener('click', () => { segments.splice(i, 1); dlg.close(); render(); toast('Segment deleted'); });
+    dlg.showModal(); dlg.querySelector('.btn-ghost').focus();
+  }
+
+  function openReview() {
+    const matches = segments.filter((s) => s.kind === 'match').length;
+    const cost = segments.reduce((a, s) => a + s.cost, 0);
+    const lastIdx = segments.length - 1;
+    dlg.className = '';
+    dlg.setAttribute('aria-labelledby', 'rev-t');
+    dlg.innerHTML = `<header class="dlg-head"><span class="kick">Season 1 · Week 8 · Weekly show</span><h2 id="rev-t">Lock the card</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Close review">${ico(I.x)}</button></header>
+      <div class="dlg-body">
+        <dl class="tiles"><div><dt>Matches</dt><dd>${matches}</dd></div><div><dt>Promos</dt><dd>${segments.length - matches}</dd></div><div><dt>Card cost</dt><dd>${money(cost)}</dd></div><div><dt>Budget after</dt><dd>${money(BUDGET - cost)}</dd></div></dl>
+        <ol class="final" aria-label="Final running order">${segments.map((s, i) => {
+          const img = s.participants[0]?.img;
+          const who = s.kind === 'match' ? sidesOf(s).map(names).join(' vs ') : names(s.participants.filter((x) => x.role === 'initiator')) + (s.participants.some((x) => x.role === 'target') ? ' → ' + names(s.participants.filter((x) => x.role === 'target')) : '');
+          return `<li class="${i === lastIdx ? 'main' : ''}"><span class="n">${i + 1}</span><span class="th">${img ? `<img src="${img}" alt="">` : ''}</span>
+            <span class="w"><b>${who}</b><small>${i === lastIdx ? 'Main event · ' : ''}${s.label}${s.stip ? ' · ' + s.stip : ''}${s.title ? ' · ' + TITLES[s.title].name : ''}</small></span><span class="c">${s.cost ? money(s.cost) : 'Free'}</span></li>`;
+        }).join('')}</ol>
+        <p>Locking the card charges its cost when the show closes. Until you record results you can reopen it and change anything.</p>
+      </div>
+      <footer class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Keep editing</button><button class="btn cut-s btn-acc" type="button" data-lock>${ico(I.lock)}Confirm card</button></footer>`;
+    wire();
+    dlg.querySelector('[data-lock]').addEventListener('click', () => { dlg.close(); setState('confirmed'); toast('Card confirmed'); });
+    dlg.showModal(); dlg.querySelector('.btn-ghost').focus();
+  }
+
+  function setState(s) {
+    state = s;
+    segments = (SEGMENTS[s] ?? SEGMENTS.ready).map((x) => ({ ...x }));
+    document.querySelectorAll('[data-state]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.state === s)));
+    render();
+  }
+
+  const BRANDS = { raw: ['#E2231A', '#fff'], smackdown: ['#0078FF', '#fff'], nxt: ['#FFC72C', '#111'], ecw: ['#A259FF', '#fff'], wcw: ['#e08651', '#111'] };
+  document.querySelectorAll('[data-brand]').forEach((b) => b.addEventListener('click', () => {
+    brand = b.dataset.brand; const [c, on] = BRANDS[brand];
+    document.querySelectorAll('[data-brand]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    document.documentElement.style.setProperty('--accent', c);
+    document.documentElement.style.setProperty('--accent-on', on);
+    document.querySelectorAll('[data-brand-logo]').forEach((im) => { im.src = `${IMG}brand-logo/${brand}.png`; im.alt = brand; });
+  }));
+  document.querySelectorAll('[data-state]').forEach((b) => b.addEventListener('click', () => setState(b.dataset.state)));
+  const params = new URLSearchParams(location.search);
+  if (params.get('part')) document.body.classList.add('part-' + params.get('part'));
+  setState(params.get('state') || 'ready');
+  if (params.get('dialog') === 'review') openReview();
+  if (params.get('dialog') === 'delete') openDelete(1);
+</script>
+</body>
+</html>
