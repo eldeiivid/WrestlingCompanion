@@ -26,7 +26,8 @@ $phone: "(max-width: #{t.$screen-md-min - 1px})";
     backdrop-filter: blur(6px);
   }
 
-  :focus-visible {
+  // Text fields mark focus with their own underline instead of a box
+  :focus-visible:not(input[type="text"], input[type="search"]) {
     outline: 2px solid var(--accent-text);
     outline-offset: 2px;
   }
