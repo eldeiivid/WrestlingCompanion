@@ -244,6 +244,40 @@
     margin-left: auto;
   }
 
+  // Season change: only the way out, on the right
+  &__out {
+    gap: 4px;
+    margin-left: auto;
+    color: var(--muted);
+    @include t.display(700, false);
+    font-size: 15px;
+    white-space: nowrap;
+    transition: color 0.15s;
+
+    &:hover {
+      color: var(--text);
+    }
+
+    span {
+      display: none;
+
+      @media (min-width: t.$screen-md-min) {
+        display: inline;
+      }
+    }
+  }
+
+  // The name stays visible next to "Season change" at every width
+  &.is-on-hold .career-top__who {
+    display: flex !important;
+
+    span {
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
   &__chip {
     padding: 5px 10px;
     background: rgba(255, 255, 255, 0.06);

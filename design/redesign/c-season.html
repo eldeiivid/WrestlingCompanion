@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>C · Season change — Wrestling Book redesign</title>
+<link rel="stylesheet" href="./shared.css">
+<style>
+  /* Inside a career: the show colour drives every highlight */
+  :root {
+    --accent: #0078FF; --accent-on: #fff;
+    --accent-text: color-mix(in srgb, var(--accent) 65%, #fff);
+    --accent-soft: color-mix(in srgb, var(--accent) 32%, transparent);
+    --accent-tint: color-mix(in srgb, var(--accent) 70%, transparent);
+    --card: #0d0e13;
+    --danger: #ffb4ab;
+    --brand-bg: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/backgrounds/smackdown-background.jpg");
+    --tex-pick: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/stk-bg-1.webp");
+    --tex-ring: url("../../src/assets/backgrounds/news-arena-destkop.webp");
+    --tex-rival: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/rivalry-bg-3.webp");
+    --vs: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-vs.webp");
+  }
+  body { padding-bottom: 64px; }
+  .wrap { width: 100%; max-width: 1600px; margin-inline: auto; padding-inline: 28px; }
+
+  .proto { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 28px; background: #000; font-size: 12px; color: var(--muted); }
+  .proto + .proto { padding-top: 0; }
+  .proto button, .proto a { padding: 3px 10px; border: 1px solid #2a2a2a; background: #111; color: var(--text); font: 700 12px var(--display); text-transform: uppercase; cursor: pointer; }
+  .proto [aria-pressed="true"] { background: var(--accent); color: var(--accent-on); border-color: var(--accent); }
+
+  /* The career is on hold until the draft is confirmed: no sections, only the way out */
+  .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 14px; height: 68px; padding: 0 28px; background: radial-gradient(420px 140% at 0% 50%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%), rgba(7,8,11,.9); backdrop-filter: blur(10px); }
+  .top .logo { height: 36px; width: auto; }
+  .top .where { display: grid; gap: 1px; }
+  .top .where b { font: italic 800 18px/1 var(--display); text-transform: uppercase; }
+  .top .where small { color: var(--muted); font-size: 12px; }
+  .top .out { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font: 700 15px var(--display); text-transform: uppercase; }
+  .top .out:hover { color: var(--text); }
+
+  :focus-visible:not(input[type="text"], input[type="search"]) { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .kick { display: inline-flex; align-items: center; gap: 6px; font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); }
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font: 700 12px var(--display); text-transform: uppercase; background: rgba(255,255,255,.12); color: var(--text); white-space: nowrap; }
+  .pill.hot { background: var(--accent); color: var(--accent-on); }
+  .pill.ok { background: color-mix(in srgb, var(--green) 18%, transparent); color: var(--green); }
+  .pill.warn { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--danger); }
+  .pill img { height: 14px; width: auto; }
+  .ico { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .btn-acc { background: var(--accent); color: var(--accent-on); border: 0; cursor: pointer; font-size: 16px; padding: 12px 20px; }
+  .btn-acc:disabled { background: rgba(255,255,255,.08); color: var(--muted); cursor: not-allowed; transform: none; filter: none; }
+  .btn-ghost { border: 0; cursor: pointer; font-size: 16px; padding: 12px 20px; }
+  .link { padding: 0; border: 0; background: none; color: var(--accent-text); font: 700 14px var(--display); text-transform: uppercase; cursor: pointer; }
+  .note { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .note b { color: var(--text); font-weight: 600; }
+
+  /* ── Stage: the season that ended and the one being built ── */
+  .stage { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 32px; align-items: end; margin-top: 24px; padding: 34px 32px 26px; border-radius: 4px; background-color: var(--card); background-image: var(--brand-bg); background-size: cover; background-position: center 30%; }
+  .stage::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--card) 12%, color-mix(in srgb, var(--card) 72%, transparent) 55%, color-mix(in srgb, var(--card) 35%, transparent)), radial-gradient(55% 90% at 85% 20%, var(--accent-soft), transparent 70%); }
+  .stage .lead { display: grid; gap: 10px; min-width: 0; }
+  .stage .brand { height: 42px; width: auto; filter: drop-shadow(0 4px 14px rgba(0,0,0,.6)); }
+  .stage h1 { margin: 0; font: italic 800 clamp(44px, 6vw, 84px)/.88 var(--display); text-transform: uppercase; text-shadow: 0 4px 24px rgba(0,0,0,.6); }
+  .stage h1 span { display: block; color: var(--accent-text); }
+  .stage .note { max-width: 560px; }
+  .weeks { display: grid; grid-template-columns: repeat(50, minmax(0, 1fr)); gap: 3px; height: 12px; max-width: 560px; }
+  .weeks i { transform: skewX(-20deg); background: var(--accent); }
+  .weeks i.ple { background: var(--text); }
+  .season-line { display: flex; gap: 12px; align-items: baseline; font-size: 13px; color: var(--muted); }
+  .season-line b { flex: none; font: italic 800 18px var(--display); text-transform: uppercase; color: var(--text); white-space: nowrap; }
+  .count { display: grid; grid-template-columns: repeat(3, auto); gap: 8px; }
+  .count div { display: grid; gap: 4px; min-width: 104px; padding: 12px 14px; border-radius: 4px; background: rgba(7,8,11,.62); backdrop-filter: blur(6px); }
+  .count span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .count b { font: italic 800 34px/1 var(--display); }
+  .count .total { background: var(--accent); color: var(--accent-on); }
+  .count .total span { color: color-mix(in srgb, var(--accent-on) 75%, transparent); }
+
+  /* ── Stepper (same as the results flow) ── */
+  .steps { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 6px; margin: 22px 0; padding: 0; list-style: none; }
+  .steps button { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; align-items: center; width: 100%; min-height: 64px; padding: 10px 16px; border: 0; background: rgba(255,255,255,.04); color: var(--muted); text-align: left; cursor: pointer; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+  .steps li + li button { clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); padding-left: 26px; }
+  .steps li:last-child button { clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); }
+  .steps .n { grid-row: 1 / 3; font: italic 800 32px/1 var(--display); color: rgba(255,255,255,.2); }
+  .steps b { font: italic 800 20px/1 var(--display); text-transform: uppercase; color: var(--text); }
+  .steps small { font-size: 12px; }
+  .steps button[aria-current="step"] { background: var(--accent); color: color-mix(in srgb, var(--accent-on) 80%, transparent); }
+  .steps button[aria-current="step"] b, .steps button[aria-current="step"] .n { color: var(--accent-on); }
+  .steps button.done .n { color: var(--accent-text); }
+
+  /* ── Layout: the step on the left, the Season 2 roster on the right ── */
+  .board { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+  .sheet { position: sticky; top: 88px; display: grid; gap: 10px; }
+  .panel { display: grid; gap: 12px; padding: 16px 18px; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .panel h3 { margin: 0; font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .faces { display: flex; flex-wrap: wrap; gap: 4px; }
+  .faces img, .faces .ini { width: 40px; height: 40px; border-radius: 4px; object-fit: cover; object-position: top; background: rgba(255,255,255,.06); }
+  .faces .new { box-shadow: inset 0 -3px 0 var(--accent); }
+  .faces .more { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 4px; background: rgba(255,255,255,.06); font: italic 800 15px var(--display); color: var(--muted); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .split div { display: grid; gap: 2px; padding: 10px 12px; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .split span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .split b { font: italic 800 24px/1 var(--display); }
+  .saved { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+  .saved .ico { width: 15px; height: 15px; color: var(--green); }
+  .sheet .btn { justify-content: center; width: 100%; }
+
+  /* ── Step head + toolbar ── */
+  .step-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 18px; margin-bottom: 14px; }
+  .step-head h2 { margin: 0; font: italic 800 32px/1 var(--display); text-transform: uppercase; white-space: nowrap; }
+  .step-head .note { flex: 1; min-width: 260px; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 16px; }
+  .search { position: relative; display: flex; align-items: center; gap: 8px; flex: 1 1 240px; max-width: 360px; min-height: 46px; padding: 0 14px; border-radius: 4px; background: rgba(255,255,255,.06); color: var(--muted); }
+  .search::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 3px; background: var(--accent); transform: skewX(-20deg) scaleX(0); transition: transform .2s; }
+  .search:focus-within::after { transform: skewX(-20deg) scaleX(1); }
+  .search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: 16px var(--body); outline: none; }
+  .seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+  .seg button { min-height: 40px; padding: 4px 14px; white-space: nowrap; border: 0; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--muted); font: 700 14px var(--display); text-transform: uppercase; cursor: pointer; }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-on); }
+  .seg button small { margin-left: 4px; opacity: .75; }
+  select.sort { min-height: 46px; padding: 0 12px; border: 0; border-radius: 4px; background: rgba(255,255,255,.06); color: var(--text); font: 16px var(--body); }
+  .quick { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 14px; border: 0; border-radius: 999px; background: var(--accent-soft); color: var(--text); font: 700 14px var(--display); text-transform: uppercase; cursor: pointer; }
+  .quick:hover { filter: brightness(1.15); }
+  .quick:disabled { background: rgba(255,255,255,.05); color: var(--muted); cursor: default; }
+  .shown { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+
+  /* Filters as in the market: a button with a badge, the applied ones as removable pills, the choices in a dialog */
+  .search-row { display: flex; flex-wrap: wrap; gap: 10px; flex: 1 1 100%; }
+  .search-row .search { flex: 1 1 260px; max-width: none; min-height: 52px; }
+  .search-row select.sort { min-height: 52px; font: 700 16px var(--display); text-transform: uppercase; }
+  .search-row .quick { min-height: 52px; border-radius: 4px; }
+  .filter-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 18px; border: 0; border-radius: 4px; background: rgba(255,255,255,.06); color: var(--text); font: 700 16px var(--display); text-transform: uppercase; cursor: pointer; }
+  .filter-btn:hover { background: rgba(255,255,255,.1); }
+  .filter-btn .badge { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--accent-on); font: 800 13px var(--display); }
+  .active-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -4px 0 14px; }
+  .active-row:empty { display: none; }
+  .tag-x { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 8px 4px 12px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--text); font: 700 14px var(--display); text-transform: uppercase; cursor: pointer; }
+  .tag-x small { font: 500 11px var(--body); text-transform: none; color: var(--muted); }
+  .tag-x span[aria-hidden] { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,.35); font-size: 14px; }
+  .tag-x:hover span[aria-hidden] { background: var(--accent); color: var(--accent-on); }
+  .clear { border: 0; background: none; color: var(--accent-text); font: 700 15px var(--display); text-transform: uppercase; cursor: pointer; }
+  #fdlg { width: min(560px, calc(100% - 32px)); max-height: min(88dvh, 860px); }
+  #fdlg[open] { display: flex; flex-direction: column; }
+  .f-head { position: relative; display: flex; align-items: center; gap: 12px; padding: 22px 24px 14px; }
+  .f-head h2 { margin: 0; font: italic 800 32px/1 var(--display); text-transform: uppercase; }
+  .x { margin-left: auto; width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(255,255,255,.08); color: var(--text); font-size: 20px; cursor: pointer; }
+  .f-body { display: grid; gap: 22px; padding: 6px 24px 22px; overflow-y: auto; overscroll-behavior: contain; }
+  .f-group { margin: 0; padding: 0; border: 0; }
+  .f-group legend { margin-bottom: 10px; padding: 0; font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); }
+  .fseg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; background: rgba(255,255,255,.04); border-radius: 4px; }
+  .ftiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .opt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 46px; padding: 8px 6px; border: 0; border-radius: 4px; background: transparent; color: var(--muted); font: 800 16px var(--display); text-transform: uppercase; cursor: pointer; }
+  .ftiles .opt { min-height: 60px; background: rgba(255,255,255,.04); }
+  .opt small { font: 500 11px var(--body); text-transform: none; color: var(--muted); }
+  .opt:hover { background: rgba(255,255,255,.08); color: var(--text); }
+  .opt[aria-pressed="true"] { background: var(--accent); color: var(--accent-on); }
+  .opt[aria-pressed="true"] small { color: inherit; opacity: .8; }
+  .f-foot { display: flex; align-items: center; gap: 10px; padding: 16px 24px; box-shadow: 0 -1px 0 rgba(255,255,255,.06); }
+  .f-foot .btn-acc { margin-left: auto; }
+  .handle { display: none; }
+
+  /* ── Pick cards: the market card, tapped to keep or draft ── */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .pick { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; width: 100%; height: 330px; padding: 12px; border: 0; border-radius: 4px; background-color: var(--card); background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex-pick); background-size: cover; background-position: center; background-blend-mode: color, normal; color: var(--text); text-align: left; cursor: pointer; transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
+  .pick::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, var(--card) 36%, color-mix(in srgb, var(--card) 55%, transparent) 52%, transparent 68%); }
+  .pick .ph { position: absolute; z-index: -2; inset: 0 0 30% 0; }
+  .pick .ph img { width: 100%; height: 100%; object-fit: cover; object-position: top center; transition: transform .4s ease; -webkit-mask-image: linear-gradient(to top, transparent 0, #000 30%); mask-image: linear-gradient(to top, transparent 0, #000 30%); }
+  .pick .ph .ini { display: grid; place-items: center; height: 100%; font: italic 800 54px var(--display); color: rgba(255,255,255,.25); }
+  .pick .tags { position: absolute; top: 10px; left: 10px; right: 50px; display: flex; flex-wrap: wrap; gap: 4px; }
+  .pick .tick { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(7,8,11,.6); box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); color: transparent; }
+  .pick h3 { margin: 0; font: italic 800 23px/.95 var(--display); text-transform: uppercase; text-shadow: 0 2px 12px rgba(0,0,0,.85); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .pick .cls { font-size: 12px; color: var(--muted); }
+  .pick .stats { display: flex; gap: 6px; margin-top: 4px; }
+  .pick .stats span { flex: 1; display: grid; gap: 2px; padding: 6px 8px; border-radius: 4px; background: rgba(255,255,255,.06); }
+  .pick .stats small { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .pick .stats b { font: italic 800 18px/1 var(--display); }
+  .pick .act { margin-top: 8px; display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 40px; background: rgba(255,255,255,.1); font: 800 15px var(--display); text-transform: uppercase; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
+  .pick[aria-pressed="true"] { box-shadow: 0 18px 40px -22px var(--accent); }
+  .pick[aria-pressed="true"]::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, color-mix(in srgb, var(--accent) 34%, transparent), transparent 55%); pointer-events: none; }
+  .pick[aria-pressed="true"] .tick { background: var(--accent); box-shadow: none; color: var(--accent-on); }
+  .pick[aria-pressed="true"] .act { background: var(--accent); color: var(--accent-on); }
+  .pick:disabled { cursor: not-allowed; }
+  .pick:disabled .ph, .pick:disabled h3 { opacity: .45; }
+  @media (hover: hover) {
+    .pick:not(:disabled):hover { transform: translateY(-4px); }
+    .pick:not(:disabled):hover .ph img { transform: scale(1.04); }
+  }
+  .pager { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 18px; color: var(--muted); }
+  .pager b { font: italic 800 18px var(--display); color: var(--text); }
+  .round { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255,255,255,.06); color: var(--text); cursor: pointer; }
+  .round:disabled { opacity: .35; cursor: default; }
+  .empty { padding: 28px; border-radius: 4px; background: rgba(255,255,255,.03); color: var(--muted); text-align: center; }
+
+  .step-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 18px; padding: 16px 18px; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .step-foot .todo { color: var(--muted); font-size: 14px; }
+  .step-foot .right { margin-left: auto; display: flex; gap: 10px; }
+
+  /* ── Step 3: the totals the game shows after the draft ── */
+  .totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .ledger { display: grid; gap: 12px; padding: 20px; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .ledger h3 { margin: 0; display: flex; align-items: center; gap: 8px; font: italic 800 26px var(--display); text-transform: uppercase; }
+  .ledger h3 .ico { color: var(--accent-text); }
+  .big-in { position: relative; display: flex; align-items: center; min-height: 64px; padding: 0 16px; border-radius: 4px; background: rgba(255,255,255,.06); }
+  .big-in::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 3px; background: var(--accent); transform: skewX(-20deg) scaleX(0); transition: transform .2s; }
+  .big-in:focus-within::after { transform: skewX(-20deg) scaleX(1); }
+  .big-in span { font: italic 800 28px var(--display); color: var(--muted); }
+  .big-in input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: italic 800 34px var(--display); outline: none; padding: 0 8px; }
+  .ledger .as { color: var(--muted); font-size: 13px; }
+  .ledger .as b { color: var(--text); font-weight: 600; }
+  .bad { color: var(--danger); font-size: 13px; }
+
+  /* ── Step 4: review and confirm ── */
+  .recap { position: relative; isolation: isolate; overflow: hidden; display: grid; gap: 14px; padding: 24px 24px 20px; border-radius: 4px; background-color: var(--card); background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex-ring); background-size: cover; background-position: center; background-blend-mode: color, normal; }
+  .recap::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, color-mix(in srgb, var(--card) 30%, transparent), var(--card) 95%); }
+  .recap h2 { margin: 0; font: italic 800 50px/.9 var(--display); text-transform: uppercase; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .tiles div { display: grid; gap: 4px; padding: 12px 14px; border-radius: 4px; background: rgba(7,8,11,.6); backdrop-filter: blur(6px); min-width: 0; }
+  .tiles span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .tiles b { font: italic 800 26px/1 var(--display); overflow-wrap: anywhere; }
+  .block { margin-top: 26px; }
+  .block > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: 12px; }
+  .block h3 { margin: 0; font: italic 800 26px/1 var(--display); text-transform: uppercase; }
+  .block > header .note { flex: 1; min-width: 220px; font-size: 13px; }
+  .roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .roster li { position: relative; display: grid; gap: 6px; }
+  .roster img, .roster .ini { width: 100%; aspect-ratio: 1; border-radius: 4px; object-fit: cover; object-position: top; background: rgba(255,255,255,.05); }
+  .roster .ini { display: grid; place-items: center; font: italic 800 28px var(--display); color: rgba(255,255,255,.3); }
+  .roster b { font: italic 800 14px/1.05 var(--display); text-transform: uppercase; }
+  .roster .pill { position: absolute; top: 4px; left: 4px; font-size: 10px; padding: 2px 7px; }
+  .roster li.gone img { filter: grayscale(1); opacity: .5; }
+  .changes { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .changes li { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 10px 14px 10px 10px; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .changes .belt { width: 88px; height: 44px; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(0,0,0,.6)); }
+  .changes .belt.off { filter: grayscale(1) brightness(.8); opacity: .6; }
+  .changes .t { display: grid; gap: 4px; min-width: 0; }
+  .changes .t b { font: italic 800 18px/1.05 var(--display); text-transform: uppercase; }
+  .changes .t small { color: var(--muted); font-size: 13px; }
+  .changes .vsfaces { position: relative; display: flex; justify-content: center; width: 88px; }
+  .changes .vsfaces img { width: 40px; height: 40px; border-radius: 4px; object-fit: cover; object-position: top; }
+  .changes .vsfaces img + img { margin-left: 8px; }
+  .lvl { display: inline-flex; gap: 3px; vertical-align: middle; }
+  .lvl i { width: 7px; height: 12px; transform: skewX(-15deg); background: rgba(255,255,255,.14); }
+  .lvl i.on { background: var(--accent); }
+  .alert { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 16px; padding: 14px 16px; border-radius: 4px; background: color-mix(in srgb, var(--danger) 12%, transparent); }
+  .alert p { flex: 1; min-width: 220px; margin: 0; font-size: 14px; }
+  .close-box { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; margin-top: 26px; padding: 18px 20px; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .close-box p { flex: 1; min-width: 240px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .close-box p b { color: var(--text); }
+
+  /* Confirm dialog, in the contract frame */
+  dialog { width: min(520px, 100% - 32px); padding: 0; border: 0; border-radius: 6px; background: var(--card); color: var(--text); box-shadow: 0 30px 80px rgba(0,0,0,.7); }
+  dialog::backdrop { background: rgba(4,5,8,.72); backdrop-filter: blur(6px); }
+  .dlg-head { position: relative; isolation: isolate; overflow: hidden; display: grid; gap: 6px; padding: 26px 24px 16px; background-color: var(--card); background-image: var(--brand-bg); background-size: cover; background-position: center 30%; }
+  .dlg-head::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, color-mix(in srgb, var(--card) 40%, transparent), var(--card)); }
+  .dlg-head h2 { margin: 0; font: italic 800 36px/.95 var(--display); text-transform: uppercase; }
+  .dlg { display: grid; gap: 12px; padding: 18px 24px 22px; }
+  .dlg ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+  .dlg li { display: flex; gap: 10px; align-items: flex-start; color: var(--muted); }
+  .dlg li b { color: var(--text); font-weight: 600; }
+  .dlg li .ico { margin-top: 1px; color: var(--accent-text); }
+  .dlg-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 24px; background: #12141a; }
+
+  .dock { display: none; }
+
+  @media (max-width: 1199px) {
+    .board { grid-template-columns: minmax(0, 1fr); }
+    .sheet { display: none; }
+    .stage { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 767px) {
+    .wrap, .proto { padding-inline: 16px; }
+    .top { height: 56px; padding: 0 16px; }
+    .top .logo { height: 28px; }
+    .top .out span { display: none; }
+    body { padding-bottom: 110px; }
+    .stage { margin-top: 14px; padding: 96px 16px 16px; background-position: 70% top; }
+    .stage::before { background: linear-gradient(0deg, var(--card) 45%, color-mix(in srgb, var(--card) 50%, transparent) 75%, transparent), radial-gradient(70% 50% at 70% 10%, var(--accent-soft), transparent 70%); }
+    .stage .brand { height: 34px; }
+    /* The dock already carries the roster count on phones */
+    .count { display: none; }
+    .stage h1 { font-size: 42px; }
+    .season-line { flex-direction: column; gap: 2px; }
+    .steps { gap: 4px; margin: 16px 0; }
+    .steps button { grid-template-columns: minmax(0, 1fr); min-height: 50px; padding: 8px 10px; }
+    .steps li + li button { padding-left: 18px; }
+    .steps .n, .steps small { display: none; }
+    .steps b { font-size: 15px; }
+    .step-head h2 { font-size: 26px; }
+    /* Phones: search on its own row, the other two tools share the next one */
+    .search-row { display: grid; grid-template-columns: 1fr 1fr; }
+    .search-row .search { grid-column: 1 / -1; }
+    .search-row select.sort { width: 100%; font-size: 15px; }
+    .search-row .quick { justify-content: center; padding-inline: 8px; font-size: 13px; }
+    .f-body, .f-head, .f-foot { padding-inline: 16px; }
+    .f-foot { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+    .f-foot .btn-acc { flex: 1; justify-content: center; }
+    .handle { display: block; position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; border-radius: 999px; background: rgba(255,255,255,.3); transform: translateX(-50%); }
+    .ftiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #fdlg { width: 100%; max-height: 92dvh; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .pick { height: 268px; padding: 9px; }
+    .pick h3 { font-size: 19px; }
+    .pick .stats b { font-size: 16px; }
+    .pick .act { min-height: 36px; font-size: 14px; }
+    .step-foot { display: none; }
+    .totals { grid-template-columns: minmax(0, 1fr); }
+    .recap { padding: 18px 16px 16px; }
+    .recap h2 { font-size: 38px; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .roster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .changes li { grid-template-columns: 64px minmax(0, 1fr); }
+    .changes li > .pill { grid-column: 2; justify-self: start; }
+    .changes .belt, .changes .vsfaces { width: 64px; }
+    .changes .vsfaces img { width: 30px; height: 30px; }
+    .changes .vsfaces img + img { margin-left: 4px; }
+    .close-box .btn { width: 100%; justify-content: center; }
+    /* No tab bar while the draft is open: the dock sits on the bottom edge */
+    .dock { position: fixed; z-index: 29; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 12px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: rgba(13,14,19,.97); box-shadow: 0 -10px 30px rgba(0,0,0,.5); }
+    .dock .st { display: grid; gap: 2px; min-width: 0; font-size: 12px; color: var(--muted); }
+    .dock .st b { font: italic 800 18px/1 var(--display); text-transform: uppercase; color: var(--text); }
+    .dock .btn { margin-left: auto; padding: 12px 16px; }
+    dialog { width: 100%; max-width: none; margin: auto 0 0; border-radius: 14px 14px 0 0; }
+    .dlg-foot { flex-direction: column-reverse; }
+    .dlg-foot .btn { justify-content: center; }
+  }
+  @media (prefers-reduced-motion: reduce) { .search::after, .big-in::after { transition: none; } }
+</style>
+</head>
+<body>
+
+<div class="proto" role="group" aria-label="Prototype brand preview">
+  <span>Show colour:</span>
+  <button type="button" data-brand="raw">Raw</button>
+  <button type="button" data-brand="smackdown" aria-pressed="true">SmackDown</button>
+  <button type="button" data-brand="nxt">NXT</button>
+  <button type="button" data-brand="ecw">ECW</button>
+  <button type="button" data-brand="wcw">WCW</button>
+</div>
+<div class="proto" role="group" aria-label="Prototype state preview">
+  <span>Step:</span>
+  <a href="?step=retain" data-step-link="retain">Retain</a>
+  <a href="?step=draft" data-step-link="draft">Draft</a>
+  <a href="?step=balances" data-step-link="balances">Balances</a>
+  <a href="?step=review" data-step-link="review">Review</a>
+  <span style="margin-left:10px">Options:</span>
+  <a href="#" data-opt="nobal">Finances &amp; fans off</a>
+  <a href="#" data-opt="gone">A pick left the market</a>
+</div>
+
+<header class="top">
+  <img src="../../src/assets/brand/symbol-satin-gold.svg" alt="Wrestling Book" width="30" height="30">
+  <img class="logo" id="top-logo" src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/brand-logo/smackdown.png" alt="SmackDown">
+  <span class="where"><b>Season change</b><small>Friday Night Showdown</small></span>
+  <a class="out" href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>Back to careers</span></a>
+</header>
+
+<main class="wrap" id="app"></main>
+<div class="dock" id="dock"></div>
+<dialog id="dlg" aria-labelledby="dlg-t"></dialog>
+<!-- Filter dialog: choices apply when you press "Show …" -->
+<dialog id="fdlg" aria-labelledby="f-title">
+  <span class="handle" aria-hidden="true"></span>
+  <header class="f-head"><h2 id="f-title">Filters</h2><button class="x" type="button" aria-label="Close filters" data-fclose>×</button></header>
+  <div class="f-body" id="f-body"></div>
+  <footer class="f-foot"><button class="btn btn-ghost cut-s" type="button" data-freset>Reset</button><button class="btn btn-acc cut-s" type="button" data-fapply></button></footer>
+</dialog>
+
+<script>
+  const IMG = 'https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/';
+  const face = (slug) => `${IMG}roster/${slug}.webp`;
+  const fmt = new Intl.NumberFormat('en-US');
+  const money = (n) => '$' + fmt.format(n);
+
+  // Sample data in the shape of wc_get_mygm_season_transition / draft options / review (test career).
+  const mk = (name, g, cls, mic, ring, cat = 'active', extra = {}) => ({ id: name.toLowerCase().replace(/[^a-z]+/g, '_'), name, g, role: name.length % 2 ? 'face' : 'heel', cls, mic, ring, cat, ...extra });
+  const CANDIDATES = [
+    mk('Cody Rhodes', 'm', 'Fighter', 5, 92),
+    mk('Jade Cargill', 'f', 'Powerhouse', 3, 86),
+    mk('Iyo Sky', 'f', 'Cruiserweight', 3, 88),
+    mk('Flammer', 'f', 'Fighter', 2, 74, 'local'),
+    mk('Aj Styles', 'm', 'Fighter', 4, 89),
+    mk('Bianca Belair', 'f', 'Powerhouse', 4, 87),
+    mk('Bayley', 'f', 'Fighter', 4, 84),
+    mk('Alexa Bliss', 'f', 'Specialist', 4, 80),
+    mk('Gunther', 'm', 'Bruiser', 4, 91),
+    mk('Drew McIntyre', 'm', 'Bruiser', 4, 88),
+    mk('Chelsea Green', 'f', 'Specialist', 4, 76),
+    mk('Kairi Sane', 'f', 'Cruiserweight', 2, 78),
+    mk('Jaida Parker', 'f', 'Fighter', 2, 75),
+    mk('Brock Lesnar', 'm', 'Giant', 3, 93, 'legend'),
+    mk('Fallon Henley', 'f', 'Fighter', 2, 72),
+    mk('Carmelo Hayes', 'm', 'Cruiserweight', 3, 82),
+  ];
+  const DRAFT = [
+    mk('Becky Lynch', 'f', 'Fighter', 5, 89), mk('Charlotte Flair', 'f', 'Fighter', 4, 90),
+    mk('Cm Punk', 'm', 'Fighter', 5, 88), mk('Bron Breakker', 'm', 'Powerhouse', 3, 87),
+    mk('Jacob Fatu', 'm', 'Bruiser', 2, 86), mk('Asuka', 'f', 'Specialist', 3, 87),
+    mk('Finn Balor', 'm', 'Cruiserweight', 3, 85), mk('Giulia', 'f', 'Fighter', 2, 83),
+    mk('Joe Hendry', 'm', 'Specialist', 4, 78), mk('Dragon Lee', 'm', 'Cruiserweight', 2, 80),
+    mk('Chad Gable', 'm', 'Technician', 3, 83), mk('Ivy Nile', 'f', 'Technician', 2, 76),
+    mk('Ethan Page', 'm', 'Specialist', 4, 79), mk('Andre The Giant', 'm', 'Giant', 2, 84, 'legend'),
+    mk('Bray Wyatt', 'm', 'Specialist', 5, 85, 'legend'), mk('Abra Kaslam', 'm', 'Fighter', 1, 62, 'local'), mk('Karmen Petrovic', 'f', 'Technician', 2, 68, 'local'), mk('Aj Lee', 'f', 'Specialist', 4, 79, 'legend'),
+    // Back in the pool after last season
+    mk('Alba Fyre', 'f', 'Bruiser', 2, 74, 'active', { prev: true }), mk('Austin Theory', 'm', 'Fighter', 3, 79, 'active', { prev: true }),
+  ];
+  const TITLES = [
+    { id: 'world', name: 'Undisputed WWE Champion', img: `${IMG}titles/smackdown-male-world.webp`, holders: ['cody_rhodes'] },
+    { id: 'women', name: "WWE Women's Champion", img: `${IMG}titles/smackdown-female-world.webp`, holders: ['jade_cargill'] },
+    { id: 'us', name: 'United States Champion', img: `${IMG}titles/smackdown-male-midcard.webp`, holders: ['aj_styles'] },
+    { id: 'wus', name: "Women's United States Champion", img: `${IMG}titles/smackdown-female-midcard.webp`, holders: ['bianca_belair'] },
+    { id: 'wtag', name: "WWE Women's Tag Team", img: `${IMG}titles/female-tagteam.webp`, holders: ['iyo_sky', 'flammer'] },
+    { id: 'mtag', name: 'WWE Tag Team Champions', img: `${IMG}titles/smackdown-male-tagteam.webp`, holders: [] },
+  ];
+  const CHAMP = new Map();
+  TITLES.forEach((t) => t.holders.forEach((h) => CHAMP.set(h, [...(CHAMP.get(h) || []), t])));
+  const FEUDS = [
+    { sides: [['flammer', 'iyo_sky'], ['chelsea_green', 'kairi_sane']], level: 3 },
+    { sides: [['bayley'], ['alexa_bliss']], level: 2 },
+    { sides: [['iyo_sky'], ['jaida_parker']], level: 1 },
+    { sides: [['gunther'], ['brock_lesnar']], level: 2 },
+  ];
+  const ALL = new Map([...CANDIDATES, ...DRAFT].map((w) => [w.id, w]));
+  const nameOf = (id) => ALL.get(id)?.name ?? id;
+
+  const params = new URLSearchParams(location.search);
+  const ORDER = ['retain', 'draft', 'balances', 'review'];
+  let opts = { nobal: false, gone: false };
+  let brand = "smackdown";
+  let step = params.get('step') || 'retain';
+  // Saved picks so far: the champions kept, a few more, and two draft picks
+  const retained = new Set(step === 'retain' ? ['cody_rhodes', 'jade_cargill', 'iyo_sky'] : ['cody_rhodes', 'jade_cargill', 'iyo_sky', 'aj_styles', 'bayley', 'alexa_bliss', 'gunther', 'chelsea_green', 'kairi_sane', 'carmelo_hayes', 'drew_mcintyre']);
+  const drafted = new Set(step === 'retain' || step === 'draft' ? ['becky_lynch'] : ['becky_lynch', 'cm_punk', 'bron_breakker', 'asuka', 'giulia', 'alba_fyre']);
+  let bal = { money: step === 'review' ? '1250000' : '', fans: step === 'review' ? '48200' : '' };
+  let f = { q: '', sort: 'name', page: 1, gender: null, role: null, cat: null, cls: null, view: null };
+  let fd = {};
+
+  const ico = (p) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+  const I = {
+    check: '<path d="M5 12l5 5 9-11"/>', search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+    crown: '<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>', cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>',
+    fans: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 010 8M22 21c0-3-2-6-5-7"/>',
+    left: '<path d="M15 18l-6-6 6-6"/>', right: '<path d="M9 6l6 6-6 6"/>', flame: '<path d="M12 2s5 5 5 10a5 5 0 01-10 0c0-2 1-4 2-5 0 2 1 3 2 3 0-4 1-6 1-8z"/>',
+    save: '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7"/>', alert: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
+  };
+  const photo = (w, cls = '') => `<img class="${cls}" src="${face(w.id)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;ini ${cls}&quot;>${w.name.split(' ').map((p) => p[0]).join('').slice(0, 2)}</span>'">`;
+
+  const steps = () => ORDER.filter((s) => s !== 'balances' || !opts.nobal);
+  const roster = () => [...[...retained].map((id) => ({ id, src: 'retained' })), ...[...drafted].map((id) => ({ id, src: 'draft' }))];
+  const isGone = (id) => opts.gone && id === 'giulia';
+  const finalIds = () => new Set([...retained, ...drafted].filter((id) => !isGone(id)));
+
+  function stage() {
+    const total = retained.size + drafted.size;
+    return `<section class="stage" aria-labelledby="stage-t">
+      <div class="lead">
+        <img class="brand" id="stage-logo" src="${IMG}brand-logo/${brand}.png" alt="">
+        <span class="kick">Season 1 complete · Draft night</span>
+        <h1 id="stage-t">Build your<span>Season 2 roster</span></h1>
+        <div class="season-line"><b>50 / 50 weeks</b> Season 1 is in the books. Your stories stay on the record.</div>
+        <div class="weeks" aria-hidden="true">${Array.from({ length: 50 }, (_, i) => `<i class="${[9, 19, 29, 39, 49].includes(i) ? 'ple' : ''}"></i>`).join('')}</div>
+      </div>
+      <div class="count" role="status" aria-label="Season 2 roster so far">
+        <div><span>Retained</span><b>${retained.size}</b></div>
+        <div><span>Drafted</span><b>${drafted.size}</b></div>
+        <div class="total"><span>Roster</span><b>${total}</b></div>
+      </div>
+    </section>`;
+  }
+
+  function stepper() {
+    const list = steps();
+    const cur = list.indexOf(step);
+    const sub = { retain: `${retained.size} kept from Season 1`, draft: `${drafted.size} picks`, balances: 'Money and fans', review: 'Confirm and start' };
+    const label = { retain: 'Retain', draft: 'Draft', balances: 'Balances', review: 'Review' };
+    return `<ol class="steps" style="--n:${list.length}">${list.map((s, i) => `<li><button type="button" data-go="${s}" class="${i < cur ? 'done' : ''}" ${s === step ? 'aria-current="step"' : ''}><span class="n">0${i + 1}</span><b>${label[s]}</b><small>${sub[s]}</small></button></li>`).join('')}</ol>`;
+  }
+
+  function pick(w, on, kind) {
+    const titles = CHAMP.get(w.id) || [];
+    const tags = [
+      ...titles.map((t) => `<span class="pill hot"><img src="${t.img}" alt="">${t.holders.length > 1 ? 'Tag champ' : 'Champion'}</span>`),
+      w.cat !== 'active' ? `<span class="pill">${w.cat}</span>` : '',
+      w.prev ? '<span class="pill">Last season</span>' : '',
+    ].join('');
+    const verb = kind === 'retain' ? (on ? 'Retained' : 'Retain') : (on ? 'Drafted' : 'Draft');
+    return `<li><button type="button" class="pick" data-pick="${w.id}" data-kind="${kind}" aria-pressed="${on}" aria-label="${w.name}${titles.length ? ', champion' : ''}">
+      <span class="ph">${photo(w)}</span>
+      <span class="tags">${tags}</span>
+      <span class="tick">${ico(I.check)}</span>
+      <h3>${w.name}</h3>
+      <span class="cls">${w.cls} · ${w.g === 'm' ? 'Male' : 'Female'}</span>
+      <span class="stats"><span><small>Mic</small><b>${w.mic} / 5</b></span><span><small>Ring</small><b>${w.ring}</b></span></span>
+      <span class="act">${on ? ico(I.check) : ''}${verb}</span>
+    </button></li>`;
+  }
+
+  // Filters per step: few options as a segmented row, more as tiles
+  function filterDefs() {
+    const list = step === 'retain' ? CANDIDATES : DRAFT;
+    const classes = [...new Set(list.map((w) => w.cls))].sort();
+    return {
+      view: step === 'retain'
+        ? { label: 'Show', kind: 'fseg', options: [['on', 'Retained'], ['off', 'Not retained'], ['champs', 'Champions']] }
+        : { label: 'Show', kind: 'fseg', options: [['on', 'Drafted'], ['prev', 'Last season']] },
+      gender: { label: 'Gender', kind: 'fseg', options: [['m', 'Male'], ['f', 'Female']] },
+      role: { label: 'Role', kind: 'fseg', options: [['face', 'Face'], ['heel', 'Heel']] },
+      cat: { label: 'Category', kind: 'fseg', options: [['active', 'Active'], ['legend', 'Legend'], ['local', 'Local']] },
+      cls: { label: 'Primary class', kind: 'ftiles', options: classes.map((c) => [c, c]) },
+    };
+  }
+  const listFor = () => (step === 'retain' ? [CANDIDATES, retained] : [DRAFT, drafted]);
+  function filtered(list, sel, by = f) {
+    const q = f.q.trim().toLowerCase();
+    let out = list.filter((w) => (!by.gender || w.g === by.gender) && (!by.role || w.role === by.role) && (!by.cat || w.cat === by.cat) && (!by.cls || w.cls === by.cls) && (!q || w.name.toLowerCase().includes(q)));
+    if (by.view === 'on') out = out.filter((w) => sel.has(w.id));
+    if (by.view === 'off') out = out.filter((w) => !sel.has(w.id));
+    if (by.view === 'champs') out = out.filter((w) => CHAMP.has(w.id));
+    if (by.view === 'prev') out = out.filter((w) => w.prev);
+    if (f.sort === 'ring') out = [...out].sort((a, b) => b.ring - a.ring);
+    if (f.sort === 'mic') out = [...out].sort((a, b) => b.mic - a.mic);
+    if (f.sort === 'name') out = [...out].sort((a, b) => a.name.localeCompare(b.name));
+    return out;
+  }
+  const keys = ['view', 'gender', 'role', 'cat', 'cls'];
+  const searchBox = (ph) => `<label class="search">${ico(I.search)}<span class="sr">Search by name</span><input type="search" data-q value="${f.q}" placeholder="${ph}" autocomplete="off"></label>`;
+  function toolbar(ph, extra) {
+    const defs = filterDefs();
+    const on = keys.filter((k) => f[k]);
+    const pills = on.map((k) => `<button type="button" class="tag-x" data-remove="${k}" aria-label="Remove filter ${defs[k].label}: ${defs[k].options.find(([v]) => v === f[k])[1]}"><small>${defs[k].label}</small>${defs[k].options.find(([v]) => v === f[k])[1]}<span aria-hidden="true">×</span></button>`).join('');
+    return `<div class="tools"><div class="search-row">${searchBox(ph)}${extra}<button type="button" class="filter-btn" data-open-filters aria-haspopup="dialog" aria-label="${on.length ? `Filters, ${on.length} active` : 'Filters'}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M6 12h12M10 19h4"/></svg>Filters${on.length ? `<span class="badge">${on.length}</span>` : ''}</button></div></div>
+      <div class="active-row" aria-label="Active filters">${on.length ? pills + '<button type="button" class="clear" data-clear>Clear all</button>' : ''}</div>`;
+  }
+  function renderFilterDialog() {
+    const defs = filterDefs();
+    const [list, sel] = listFor();
+    document.getElementById('f-body').innerHTML = Object.entries(defs).map(([k, d]) => `<fieldset class="f-group"><legend>${d.label}</legend><div class="${d.kind}">
+      <button type="button" class="opt" data-fk="${k}" data-fv="" aria-pressed="${!fd[k]}">All</button>
+      ${d.options.map(([v, l]) => `<button type="button" class="opt" data-fk="${k}" data-fv="${v}" aria-pressed="${fd[k] === v}">${l}<small>${filtered(list, sel, { ...fd, [k]: v }).length}</small></button>`).join('')}
+    </div></fieldset>`).join('');
+    const n = filtered(list, sel, fd).length;
+    document.querySelector('[data-fapply]').textContent = n ? `Show ${n} ${n === 1 ? 'wrestler' : 'wrestlers'}` : 'No wrestlers match';
+    document.querySelector('[data-fapply]').disabled = !n;
+  }
+
+  function retainStep() {
+    const champs = CANDIDATES.filter((w) => CHAMP.has(w.id));
+    const missingChamps = champs.filter((w) => !retained.has(w.id));
+    const list = filtered(CANDIDATES, retained);
+    return `<div class="step-head"><h2>Who stays?</h2><p class="note">Tap everyone you retained in the game. Champions are recommended, but how many you keep is up to you. <b>Contracts start fresh</b>: weeks left from Season 1 don't carry over.</p></div>
+      ${toolbar('Search your Season 1 roster', `<button type="button" class="quick" data-keep-champs ${missingChamps.length ? '' : 'disabled'}>${ico(I.crown)}${missingChamps.length ? `Keep champions (${missingChamps.length})` : 'Champions kept'}</button>`)}
+      <p class="shown">Showing ${list.length} of ${CANDIDATES.length} wrestlers from Season 1</p>
+      ${list.length ? `<ul class="grid">${list.map((w) => pick(w, retained.has(w.id), 'retain')).join('')}</ul>` : '<p class="empty">Nobody matches this search.</p>'}
+      ${foot(retained.size ? `<b>${retained.size}</b> retained` : 'Nobody retained yet: you can go to the draft without keeping anyone.', '', 'Save and go to the draft')}`;
+  }
+
+  function draftStep() {
+    const list = filtered(DRAFT, drafted);
+    const per = 12, pages = Math.max(1, Math.ceil(list.length / per));
+    f.page = Math.min(f.page, pages);
+    const slice = list.slice((f.page - 1) * per, f.page * per);
+    return `<div class="step-head"><h2>Draft picks</h2><p class="note">Add the wrestlers you drafted in the game. Your <b>${retained.size} retained</b> are already on the roster.</p></div>
+      ${toolbar('Search the draft pool', `<label><span class="sr">Sort by</span><select class="sort" data-sort>${[['name', 'Name A–Z'], ['ring', 'Ring level'], ['mic', 'Mic skill']].map(([v, l]) => `<option value="${v}" ${f.sort === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`)}
+      <p class="shown">${list.length} available in the draft pool · ${drafted.size} drafted</p>
+      ${slice.length ? `<ul class="grid">${slice.map((w) => pick(w, drafted.has(w.id), 'draft')).join('')}</ul>` : '<p class="empty">Nobody matches this search.</p>'}
+      ${pages > 1 ? `<nav class="pager" aria-label="Draft pool pages"><button type="button" class="round" data-page="-1" ${f.page === 1 ? 'disabled' : ''} aria-label="Previous page">${ico(I.left)}</button><b>${f.page} / ${pages}</b><button type="button" class="round" data-page="1" ${f.page === pages ? 'disabled' : ''} aria-label="Next page">${ico(I.right)}</button></nav>` : ''}
+      ${foot(`<b>${retained.size + drafted.size}</b> on the Season 2 roster`, 'Back to retain', opts.nobal ? 'Save and review' : 'Save and enter balances')}`;
+  }
+
+  function balField(key, label, icon, unit, hint) {
+    const v = bal[key];
+    const bad = v !== '' && !/^\d+$/.test(v);
+    return `<div class="ledger"><h3>${ico(icon)}${label}</h3>
+      <label class="big-in"><span aria-hidden="true">${unit}</span><span class="sr">${label}</span><input type="text" inputmode="numeric" autocomplete="off" data-bal="${key}" value="${v}" placeholder="0" aria-invalid="${bad}"></label>
+      ${bad ? '<span class="bad">Whole numbers only, without separators.</span>' : `<span class="as">${v ? `Season 2 starts with <b>${unit === '$' ? money(+v) : fmt.format(+v)}</b>` : hint}</span>`}
+    </div>`;
+  }
+  function balancesStep() {
+    return `<div class="step-head"><h2>Starting balances</h2><p class="note">Type the totals the game shows <b>after the draft</b>. They become your Season 2 starting money and fans.</p></div>
+      <div class="totals">
+        ${balField('money', 'Money', I.cash, '$', 'The full money total from the game')}
+        ${balField('fans', 'Fans', I.fans, '#', 'The full fan total from the game')}
+      </div>
+      ${foot(bal.money && bal.fans ? 'Both totals entered' : 'Enter both totals to continue', 'Back to draft', 'Save and review', !(bal.money && bal.fans))}`;
+  }
+
+  function reviewStep() {
+    const fin = finalIds();
+    const r = roster();
+    const titleRows = TITLES.map((t) => {
+      const kept = t.holders.length > 0 && t.holders.every((h) => fin.has(h));
+      const status = !t.holders.length ? '<span class="pill">Already vacant</span>' : kept ? '<span class="pill ok">Continues</span>' : '<span class="pill warn">Becomes vacant</span>';
+      const who = t.holders.length ? t.holders.map(nameOf).join(' & ') : 'No champion';
+      const why = t.holders.length && !kept ? ` · ${t.holders.filter((h) => !fin.has(h)).map(nameOf).join(' & ')} not on the roster` : '';
+      return `<li><img class="belt ${kept ? '' : 'off'}" src="${t.img}" alt=""><span class="t"><b>${t.name}</b><small>${who}${why}</small></span>${status}</li>`;
+    }).join('');
+    const feudRows = FEUDS.map((fd) => {
+      const ids = fd.sides.flat();
+      const stays = ids.every((id) => fin.has(id));
+      const leaving = ids.filter((id) => !fin.has(id)).map(nameOf).join(' & ');
+      return `<li><span class="vsfaces">${fd.sides.map((s) => photo(ALL.get(s[0]))).join('')}</span><span class="t"><b>${fd.sides.map((s) => s.map(nameOf).join(' & ')).join(' vs ')}</b><small><span class="lvl" aria-label="Level ${fd.level} of 4">${[1, 2, 3, 4].map((n) => `<i class="${n <= fd.level ? 'on' : ''}"></i>`).join('')}</span>${stays ? '' : ` · ${leaving} not on the roster`}</small></span>${stays ? '<span class="pill ok">Continues</span>' : '<span class="pill warn">Ends</span>'}</li>`;
+    }).join('');
+    const vacant = TITLES.filter((t) => t.holders.length && !t.holders.every((h) => fin.has(h))).length;
+    const ending = FEUDS.filter((fd) => !fd.sides.flat().every((id) => fin.has(id))).length;
+    const people = (src) => r.filter((x) => x.src === src).map(({ id }) => { const w = ALL.get(id); return `<li class="${isGone(id) ? 'gone' : ''}">${photo(w)}${src === 'draft' ? `<span class="pill ${isGone(id) ? 'warn' : 'hot'}">${isGone(id) ? 'Unavailable' : 'New'}</span>` : ''}<b>${w.name}</b></li>`; }).join('');
+    return `<section class="recap" aria-labelledby="rc-t">
+        <span class="kick">Season 2 · Week 1</span>
+        <h2 id="rc-t">${fin.size} wrestlers ready</h2>
+        <div class="tiles">
+          <div><span>Retained</span><b>${retained.size}</b></div>
+          <div><span>Drafted</span><b>${drafted.size}</b></div>
+          ${opts.nobal ? '' : `<div><span>Money</span><b>${bal.money ? money(+bal.money) : '—'}</b></div><div><span>Fans</span><b>${bal.fans ? fmt.format(+bal.fans) : '—'}</b></div>`}
+        </div>
+      </section>
+      ${opts.gone ? `<div class="alert" role="alert">${ico(I.alert)}<p><b>Giulia</b> is no longer in the draft pool. Swap the pick before confirming.</p><button type="button" class="link" data-go="draft">Edit draft ›</button></div>` : ''}
+      <section class="block" aria-labelledby="b1"><header><h3 id="b1">Retained · ${retained.size}</h3><button type="button" class="link" data-go="retain">Edit ›</button></header><ul class="roster">${people('retained')}</ul></section>
+      <section class="block" aria-labelledby="b2"><header><h3 id="b2">Drafted · ${drafted.size}</h3><button type="button" class="link" data-go="draft">Edit ›</button></header><ul class="roster">${people('draft')}</ul></section>
+      <section class="block" aria-labelledby="b3"><header><h3 id="b3">Titles</h3><p class="note">A title becomes vacant when its champion isn't on the Season 2 roster.</p></header><ul class="changes">${titleRows}</ul></section>
+      <section class="block" aria-labelledby="b4"><header><h3 id="b4">Rivalries</h3><p class="note">A rivalry ends when one of its wrestlers leaves.</p></header><ul class="changes">${feudRows}</ul></section>
+      <div class="close-box"><p>Confirming closes the <b>Season 1 contracts</b> and opens fresh ones for these <b>${fin.size} wrestlers</b>. ${vacant ? `<b>${vacant} ${vacant === 1 ? 'title becomes' : 'titles become'} vacant</b>` : 'Every title keeps its champion'}${ending ? ` and <b>${ending} ${ending === 1 ? 'rivalry ends' : 'rivalries end'}</b>` : ''}.</p>
+        <button type="button" class="btn btn-acc cut-s" data-confirm ${opts.gone ? 'disabled' : ''}>Start Season 2 ›</button></div>`;
+  }
+
+  function foot(status, back, next, disabled = false) {
+    return `<div class="step-foot"><span class="todo">${status}</span><span class="right">${back ? `<button type="button" class="btn btn-ghost" data-back>${back}</button>` : ''}<button type="button" class="btn btn-acc cut-s" data-next ${disabled ? 'disabled' : ''}>${next} ›</button></span></div>`;
+  }
+
+  function sheet() {
+    const r = roster();
+    const shown = r.slice(0, 23);
+    return `<aside class="sheet" aria-label="Season 2 roster">
+      <div class="panel"><h3>Season 2 roster</h3>
+        <div class="split"><div><span>Retained</span><b>${retained.size}</b></div><div><span>Drafted</span><b>${drafted.size}</b></div></div>
+        ${r.length ? `<div class="faces">${shown.map(({ id, src }) => photo(ALL.get(id), src === 'draft' ? 'new' : '')).join('')}${r.length > shown.length ? `<span class="more">+${r.length - shown.length}</span>` : ''}</div>` : '<p class="note">Nobody yet.</p>'}
+        <p class="note">Drafted wrestlers carry a mark under their face.</p>
+      </div>
+      <div class="panel"><span class="saved">${ico(I.save)}Saved · you can leave and come back. Nothing changes until you confirm.</span></div>
+    </aside>`;
+  }
+
+  function dock() {
+    const el = document.getElementById('dock');
+    const total = retained.size + drafted.size;
+    const next = { retain: 'Draft ›', draft: opts.nobal ? 'Review ›' : 'Balances ›', balances: 'Review ›', review: 'Start Season 2 ›' }[step];
+    const dis = (step === 'balances' && !(bal.money && bal.fans)) || (step === 'review' && opts.gone);
+    el.innerHTML = `<span class="st"><b>${total} on the roster</b>${retained.size} retained · ${drafted.size} drafted</span><button type="button" class="btn btn-acc cut-s" ${step === 'review' ? 'data-confirm' : 'data-next'} ${dis ? 'disabled' : ''}>${next}</button>`;
+  }
+
+  function paint() {
+    const body = { retain: retainStep, draft: draftStep, balances: balancesStep, review: reviewStep }[step]();
+    document.getElementById('app').innerHTML = `${stage()}${stepper()}<div class="board"><div class="main">${body}</div>${sheet()}</div>`;
+    dock();
+    document.querySelectorAll('[data-step-link]').forEach((a) => a.setAttribute('aria-pressed', String(a.dataset.stepLink === step)));
+    document.querySelectorAll('[data-opt]').forEach((a) => a.setAttribute('aria-pressed', String(opts[a.dataset.opt])));
+  }
+
+  function go(s) {
+    step = s; f = { q: '', sort: 'name', page: 1, gender: null, role: null, cat: null, cls: null, view: null };
+    paint();
+    document.querySelector('.steps').scrollIntoView({ block: 'start' });
+  }
+  function next() { const l = steps(); go(l[Math.min(l.indexOf(step) + 1, l.length - 1)]); }
+  function back() { const l = steps(); go(l[Math.max(l.indexOf(step) - 1, 0)]); }
+
+  function confirmDialog() {
+    const dlg = document.getElementById('dlg');
+    const fin = finalIds();
+    const vacant = TITLES.filter((t) => t.holders.length && !t.holders.every((h) => fin.has(h)));
+    dlg.innerHTML = `<div class="dlg-head"><span class="kick">Season 1 → Season 2</span><h2 id="dlg-t">Start Season 2?</h2></div>
+      <div class="dlg"><ul>
+        <li>${ico(I.check)}<span><b>${fin.size} wrestlers</b> sign new Season 2 contracts.</span></li>
+        <li>${ico(I.check)}<span>Season 1 contracts close; weeks left don't carry over.</span></li>
+        ${vacant.length ? `<li>${ico(I.crown)}<span><b>${vacant.map((t) => t.name).join(', ')}</b> ${vacant.length === 1 ? 'becomes' : 'become'} vacant.</span></li>` : ''}
+        ${opts.nobal ? '' : `<li>${ico(I.cash)}<span>Starting balances: <b>${money(+bal.money || 0)}</b> and <b>${fmt.format(+bal.fans || 0)} fans</b>.</span></li>`}
+      </ul><p class="note">Season 1 stays in your history, record book and title lineages.</p></div>
+      <div class="dlg-foot"><button type="button" class="btn btn-ghost" data-close>Not yet</button><button type="button" class="btn btn-acc cut-s" data-close>Start Season 2</button></div>`;
+    dlg.showModal();
+  }
+
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('button, a');
+    if (!t) return;
+    if (t.dataset.go) return go(t.dataset.go);
+    if (t.dataset.pick) { const s = t.dataset.kind === 'retain' ? retained : drafted; s.has(t.dataset.pick) ? s.delete(t.dataset.pick) : s.add(t.dataset.pick); const id = t.dataset.pick; paint(); document.querySelector(`[data-pick="${id}"]`)?.focus({ preventScroll: true }); return; }
+    if ('keepChamps' in t.dataset) { CANDIDATES.filter((w) => CHAMP.has(w.id)).forEach((w) => retained.add(w.id)); return paint(); }
+    if ('openFilters' in t.dataset) { fd = Object.fromEntries(keys.map((k) => [k, f[k]])); renderFilterDialog(); return document.getElementById('fdlg').showModal(); }
+    if (t.dataset.fk) { fd[t.dataset.fk] = t.dataset.fv || null; return renderFilterDialog(); }
+    if ('freset' in t.dataset) { keys.forEach((k) => (fd[k] = null)); return renderFilterDialog(); }
+    if ('fapply' in t.dataset) { Object.assign(f, fd, { page: 1 }); document.getElementById('fdlg').close(); return paint(); }
+    if ('fclose' in t.dataset) return document.getElementById('fdlg').close();
+    if (t.dataset.remove) { f[t.dataset.remove] = null; f.page = 1; return paint(); }
+    if ('clear' in t.dataset) { keys.forEach((k) => (f[k] = null)); f.page = 1; return paint(); }
+    if (t.dataset.page) { f.page += +t.dataset.page; return paint(); }
+    if ('next' in t.dataset) return next();
+    if ('back' in t.dataset) return back();
+    if ('confirm' in t.dataset) return confirmDialog();
+    if ('close' in t.dataset) return document.getElementById('dlg').close();
+    if (t.dataset.opt) { e.preventDefault(); opts[t.dataset.opt] = !opts[t.dataset.opt]; if (opts.nobal && step === 'balances') step = 'review'; return paint(); }
+  });
+  document.addEventListener('input', (e) => {
+    if ('q' in e.target.dataset) { f.q = e.target.value; f.page = 1; const pos = e.target.selectionStart; paint(); const i = document.querySelector('[data-q]'); i.focus(); i.setSelectionRange(pos, pos); }
+    if (e.target.dataset.bal) { bal[e.target.dataset.bal] = e.target.value.trim(); const k = e.target.dataset.bal, pos = e.target.selectionStart; paint(); const i = document.querySelector(`[data-bal="${k}"]`); i.focus(); i.setSelectionRange(pos, pos); }
+  });
+  document.addEventListener('change', (e) => { if ('sort' in e.target.dataset) { f.sort = e.target.value; paint(); } });
+  ['dlg', 'fdlg'].forEach((id) => document.getElementById(id).addEventListener('click', (e) => { if (e.target.id === id) e.target.close(); }));
+
+  const BRANDS = { raw: ['#E2231A', '#fff'], smackdown: ['#0078FF', '#fff'], nxt: ['#FFC72C', '#111'], ecw: ['#A259FF', '#fff'], wcw: ['#e08651', '#111'] };
+  document.querySelectorAll('[data-brand]').forEach((b) => b.addEventListener('click', () => {
+    brand = b.dataset.brand; const [c, on] = BRANDS[brand];
+    document.querySelectorAll('[data-brand]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    document.documentElement.style.setProperty('--accent', c);
+    document.documentElement.style.setProperty('--accent-on', on);
+    document.documentElement.style.setProperty('--brand-bg', `url("${IMG}backgrounds/${brand}-background.jpg")`);
+    document.getElementById('top-logo').src = `${IMG}brand-logo/${brand}.png`;
+    document.getElementById('stage-logo').src = `${IMG}brand-logo/${brand}.png`;
+  }));
+  paint();
+</script>
+</body>
+</html>

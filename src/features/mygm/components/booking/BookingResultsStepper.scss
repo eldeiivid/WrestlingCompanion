@@ -1,12 +1,12 @@
 @use "../../../../styles/tokens" as t;
 
-// Three skewed steps (c-booking-results.html): the current one in the show colour
+// Skewed steps (c-booking-results.html, also the season change): the current one in the show colour
 .results-steps {
   margin: 0 0 22px;
 
   ol {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--steps, 3), minmax(0, 1fr));
     gap: 6px;
     margin: 0;
     padding: 0;

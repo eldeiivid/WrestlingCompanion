@@ -1,0 +1,141 @@
+@use "../../../../styles/tokens" as t;
+
+// Season roster sheet (c-season.html): sticky beside the step from $screen-xl-min
+.season-sheet {
+  display: none;
+
+  @media (min-width: t.$screen-xl-min) {
+    position: sticky;
+    top: 16px;
+    display: grid;
+    gap: 10px;
+  }
+
+  &__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  &__panel,
+  &__saved {
+    margin: 0;
+    padding: 16px 18px;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: t.$radius-card;
+  }
+
+  &__panel {
+    display: grid;
+    gap: 12px;
+
+    h3 {
+      margin: 0;
+      color: var(--muted);
+      @include t.display(700, false);
+      font-size: 13px;
+      letter-spacing: 0.04em;
+    }
+  }
+
+  &__split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin: 0;
+
+    div {
+      display: grid;
+      gap: 2px;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: t.$radius-card;
+    }
+
+    dt {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    dd {
+      margin: 0;
+      @include t.display;
+      font-size: 24px;
+      line-height: 1;
+    }
+  }
+
+  &__faces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      position: relative;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      width: 40px;
+      height: 40px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: t.$radius-card;
+      color: var(--muted);
+      @include t.display;
+      font-size: 14px;
+
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top;
+      }
+
+      // Drafted: a show-colour mark under the face
+      &.is-new::after {
+        content: "";
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        height: 3px;
+        background: var(--accent-fill);
+      }
+    }
+  }
+
+  &__more {
+    font-size: 15px !important;
+  }
+
+  &__note {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  &__saved {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.4;
+
+    svg {
+      flex: none;
+      color: t.$success;
+    }
+
+    &.is-unsaved svg {
+      color: var(--accent-text);
+    }
+  }
+}

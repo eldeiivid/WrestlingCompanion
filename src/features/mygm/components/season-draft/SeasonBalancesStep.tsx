@@ -1,6 +1,8 @@
-import { useEffect, useId, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import { useId, useState } from "react";
+import type { ReactNode } from "react";
+import { Banknote, Users } from "lucide-react";
 
+import SeasonStepBar from "./SeasonStepBar";
 import { useSaveSeasonBalances } from "../../hooks/season-draft/useSaveSeasonBalances";
 
 import type {
@@ -8,252 +10,192 @@ import type {
   SeasonTransitionData,
 } from "../../types/season-draft/seasonDraft.types";
 
-import "./SeasonBalancesStep.scss";
+import "./SeasonDraftSteps.scss";
 
 interface SeasonBalancesStepProps {
   data: SeasonTransitionData;
+  retainedCount: number;
+  draftedCount: number;
   onBack: () => void;
-  onContinue: (result: SaveSeasonBalancesResult) => void;
+  onSaved: (result: SaveSeasonBalancesResult) => void;
 }
 
+const numberFormatter = new Intl.NumberFormat("en-US");
+const moneyFormatter = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
+
+// Whole numbers up to PostgreSQL's bigint
 function isValidBalance(value: string): boolean {
   return /^\d{1,19}$/.test(value) && BigInt(value) <= 9223372036854775807n;
 }
 
+interface LedgerProps {
+  icon: ReactNode;
+  label: string;
+  unit: string;
+  value: string;
+  hint: string;
+  format: (value: bigint) => string;
+  season: number;
+  onChange: (value: string) => void;
+}
+
+function Ledger({ icon, label, unit, value, hint, format, season, onChange }: LedgerProps) {
+  const hintId = useId();
+  const isValid = isValidBalance(value);
+  const isWrong = value !== "" && !isValid;
+
+  return (
+    <div className="season-ledger">
+      <h3>
+        {icon}
+        {label}
+      </h3>
+      <label className="season-ledger__field">
+        <span aria-hidden="true">{unit}</span>
+        <span className="season-step__sr">{label} total</span>
+        <input
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={19}
+          placeholder="0"
+          value={value}
+          aria-invalid={isWrong}
+          aria-describedby={hintId}
+          onChange={(event) => onChange(event.target.value.trim())}
+        />
+      </label>
+      <p id={hintId} className={isWrong ? "season-ledger__bad" : "season-ledger__as"}>
+        {isWrong ? (
+          "Whole numbers only, without separators."
+        ) : isValid ? (
+          <>
+            Season {season} starts with <b>{format(BigInt(value))}</b>
+          </>
+        ) : (
+          hint
+        )}
+      </p>
+    </div>
+  );
+}
+
+// Step 3 (c-season.html): the money and fan totals the game shows after the draft
 export default function SeasonBalancesStep({
   data,
+  retainedCount,
+  draftedCount,
   onBack,
-  onContinue,
+  onSaved,
 }: SeasonBalancesStepProps) {
   const headingId = useId();
-  const moneyHintId = useId();
-  const fansHintId = useId();
-
   const [money, setMoney] = useState(data.starting_money ?? "");
   const [fans, setFans] = useState(data.starting_fans ?? "");
 
-  const [savedMoney, setSavedMoney] = useState(data.starting_money);
-  const [savedFans, setSavedFans] = useState(data.starting_fans);
-
-  const [successMessage, setSuccessMessage] = useState("");
-
-  const mountedRef = useRef(true);
-  const submittingRef = useRef(false);
-
   const { isSaving, errorMessage, save, clearError } = useSaveSeasonBalances();
 
-  useEffect(() => {
-    mountedRef.current = true;
+  const isReady =
+    (!data.finances_enabled || isValidBalance(money)) &&
+    (!data.fans_enabled || isValidBalance(fans));
+  const season = data.transition.to_season;
+  const both = data.finances_enabled && data.fans_enabled;
 
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
-
-  const isMoneyValid = !data.finances_enabled || isValidBalance(money);
-
-  const isFansValid = !data.fans_enabled || isValidBalance(fans);
-
-  const normalizedMoney =
-    data.finances_enabled && isValidBalance(money)
-      ? BigInt(money).toString()
-      : null;
-
-  const normalizedFans =
-    data.fans_enabled && isValidBalance(fans) ? BigInt(fans).toString() : null;
-
-  const hasChanges =
-    normalizedMoney !== savedMoney || normalizedFans !== savedFans;
-
-  const canSave = isMoneyValid && isFansValid && !isSaving;
-
-  async function handleSave(continueAfterSave: boolean) {
-    if (!canSave || submittingRef.current) {
-      return;
-    }
-
-    submittingRef.current = true;
-    setSuccessMessage("");
-
-    try {
-      const result = await save({
-        careerId: data.career_id,
-        transitionId: data.transition.id,
-        startingMoney: normalizedMoney,
-        startingFans: normalizedFans,
-      });
-
-      if (!result || !mountedRef.current) {
-        return;
-      }
-
-      setMoney(result.starting_money ?? "");
-      setFans(result.starting_fans ?? "");
-      setSavedMoney(result.starting_money);
-      setSavedFans(result.starting_fans);
-      setSuccessMessage("Starting balances saved.");
-
-      if (continueAfterSave) {
-        onContinue(result);
-      }
-    } finally {
-      submittingRef.current = false;
-    }
-  }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    await handleSave(true);
-  }
-
-  function handleBack() {
-    if (isSaving || submittingRef.current) {
-      return;
-    }
-
-    onBack();
+  async function handleSave() {
+    if (!isReady) return;
+    const result = await save({
+      careerId: data.career_id,
+      transitionId: data.transition.id,
+      startingMoney: data.finances_enabled ? BigInt(money).toString() : null,
+      startingFans: data.fans_enabled ? BigInt(fans).toString() : null,
+    });
+    if (result) onSaved(result);
   }
 
   return (
-    <section className="season-balances-step" aria-labelledby={headingId}>
-      <header className="season-balances-step__header">
+    <section className="season-step" aria-labelledby={headingId}>
+      <header className="season-step__head">
         <h2 id={headingId}>Starting balances</h2>
-
         <p>
-          Enter the totals shown in your game after completing the draft for
-          Season {data.transition.to_season}.
+          Type the {both ? "totals" : "total"} the game shows <b>after the draft</b>.{" "}
+          {both
+            ? `They become your Season ${season} starting money and fans.`
+            : `It becomes your Season ${season} starting ${data.finances_enabled ? "money" : "fans"}.`}
         </p>
       </header>
 
-      <p className="season-balances-step__hint">
-        These totals will become your starting balances when you confirm the new
-        season.
-      </p>
-
-      <form onSubmit={handleSubmit} aria-busy={isSaving}>
-        <fieldset className="season-balances-step__fields" disabled={isSaving}>
-          <legend className="season-balances-step__legend">
-            New season totals
-          </legend>
-
-          <div className="season-balances-step__inputs">
-            {data.finances_enabled && (
-              <div className="season-balances-step__input-group">
-                <label className="season-balances-step__field">
-                  <span>Starting money total</span>
-
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]+"
-                    maxLength={19}
-                    required
-                    value={money}
-                    placeholder="Enter your total money"
-                    aria-describedby={moneyHintId}
-                    aria-invalid={money !== "" && !isMoneyValid}
-                    onChange={(event) => {
-                      setMoney(event.target.value);
-                      setSuccessMessage("");
-                      clearError();
-                    }}
-                  />
-                </label>
-
-                <p
-                  id={moneyHintId}
-                  className="season-balances-step__field-hint"
-                >
-                  Enter the complete balance using whole numbers, without
-                  currency symbols or separators.
-                </p>
-
-                {money !== "" && !isMoneyValid && (
-                  <p className="season-balances-step__error">
-                    Enter a money total between 0 and 9,223,372,036,854,775,807.
-                  </p>
-                )}
-              </div>
-            )}
-
-            {data.fans_enabled && (
-              <div className="season-balances-step__input-group">
-                <label className="season-balances-step__field">
-                  <span>Starting fan total</span>
-
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]+"
-                    maxLength={19}
-                    required
-                    value={fans}
-                    placeholder="Enter your total fans"
-                    aria-describedby={fansHintId}
-                    aria-invalid={fans !== "" && !isFansValid}
-                    onChange={(event) => {
-                      setFans(event.target.value);
-                      setSuccessMessage("");
-                      clearError();
-                    }}
-                  />
-                </label>
-
-                <p id={fansHintId} className="season-balances-step__field-hint">
-                  Enter the complete fan total using whole numbers without
-                  separators.
-                </p>
-
-                {fans !== "" && !isFansValid && (
-                  <p className="season-balances-step__error">
-                    Enter a fan total between 0 and 9,223,372,036,854,775,807.
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-
-          {errorMessage && (
-            <p className="season-balances-step__error" role="alert">
-              {errorMessage}
-            </p>
+      <form
+        className="season-step__ledgers"
+        aria-busy={isSaving}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void handleSave();
+        }}
+      >
+        <fieldset disabled={isSaving}>
+          <legend className="season-step__sr">Season {season} starting totals</legend>
+          {data.finances_enabled && (
+            <Ledger
+              icon={<Banknote size={22} aria-hidden="true" />}
+              label="Money"
+              unit="$"
+              value={money}
+              hint="The full money total from the game"
+              format={(value) => moneyFormatter.format(value)}
+              season={season}
+              onChange={(value) => {
+                setMoney(value);
+                clearError();
+              }}
+            />
           )}
-
-          {successMessage && (
-            <p className="season-balances-step__success" role="status">
-              {successMessage}
-            </p>
+          {data.fans_enabled && (
+            <Ledger
+              icon={<Users size={22} aria-hidden="true" />}
+              label="Fans"
+              unit="#"
+              value={fans}
+              hint="The full fan total from the game"
+              format={(value) => numberFormatter.format(value)}
+              season={season}
+              onChange={(value) => {
+                setFans(value);
+                clearError();
+              }}
+            />
           )}
-
-          <footer className="season-balances-step__actions">
-            <button
-              className="season-balances-step__button"
-              type="button"
-              disabled={isSaving}
-              onClick={handleBack}
-            >
-              Back to draft
-            </button>
-
-            <button
-              className="season-balances-step__button"
-              type="button"
-              disabled={!canSave || !hasChanges}
-              onClick={() => void handleSave(false)}
-            >
-              Save balances
-            </button>
-
-            <button
-              className="season-balances-step__button season-balances-step__button--primary"
-              type="submit"
-              disabled={!canSave}
-            >
-              {isSaving ? "Saving…" : "Save and continue"}
-            </button>
-          </footer>
         </fieldset>
       </form>
+
+      {errorMessage && (
+        <p className="season-step__error" role="alert">
+          {errorMessage}
+        </p>
+      )}
+
+      <SeasonStepBar
+        status={
+          isReady
+            ? both
+              ? "Both totals entered"
+              : "Total entered"
+            : both
+              ? "Enter both totals to continue"
+              : "Enter the total to continue"
+        }
+        retainedCount={retainedCount}
+        draftedCount={draftedCount}
+        backLabel="Back to draft"
+        nextLabel="Save and review"
+        dockLabel="Review"
+        disabled={!isReady}
+        busy={isSaving}
+        onBack={onBack}
+        onNext={() => void handleSave()}
+      />
     </section>
   );
 }

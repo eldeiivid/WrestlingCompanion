@@ -1,192 +1,258 @@
 @use "../../../../styles/tokens" as t;
 
-.season-draft-screen {
-  --draft-accent: var(--career-accent, #{t.$accent});
-  --draft-ink: color-mix(in srgb, var(--draft-accent) 60%, #{t.$text});
-
-  container-type: inline-size;
+// Season change (c-season.html): the brand's stage, the steps, then the step beside the roster sheet
+.season-screen {
+  @include t.enter;
   display: grid;
-  gap: 22px;
-  width: 100%;
-  max-width: 1200px;
   min-width: 0;
-  margin: 0 auto;
 
-  &__header {
+  &__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  // ── Stage: the season that ended and the one being built ──
+  &__stage {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px 32px;
+    align-items: end;
+    padding: 96px 16px 16px;
+    background-color: var(--card);
+    background-image: var(--season-stage);
+    background-position: 70% top;
+    background-size: cover;
+    border-radius: t.$radius-card;
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background:
+        linear-gradient(
+          0deg,
+          var(--card) 45%,
+          color-mix(in srgb, var(--card) 50%, transparent) 75%,
+          transparent
+        ),
+        radial-gradient(70% 50% at 70% 10%, var(--accent-soft), transparent 70%);
+    }
+
+    @media (min-width: t.$screen-md-min) {
+      padding: 34px 32px 26px;
+      background-position: center 30%;
+
+      &::before {
+        background:
+          linear-gradient(
+            90deg,
+            var(--card) 12%,
+            color-mix(in srgb, var(--card) 72%, transparent) 55%,
+            color-mix(in srgb, var(--card) 35%, transparent)
+          ),
+          radial-gradient(55% 90% at 85% 20%, var(--accent-soft), transparent 70%);
+      }
+    }
+
+    @media (min-width: t.$screen-xl-min) {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+  }
+
+  &__lead {
+    display: grid;
+    gap: 10px;
     min-width: 0;
 
     h1 {
-      margin: 0 0 12px;
-      color: t.$text;
-      font-size: clamp(1.75rem, 4.5cqi, 2.75rem);
-      font-weight: 700;
-      line-height: 1.2;
-      letter-spacing: -0.045em;
-      overflow-wrap: anywhere;
+      margin: 0;
+      @include t.display;
+      font-size: 42px;
+      line-height: 0.88;
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
+
+      @media (min-width: t.$screen-md-min) {
+        font-size: clamp(44px, 6vw, 84px);
+      }
+
+      span {
+        display: block;
+        color: var(--accent-text);
+      }
     }
   }
 
-  &__hero {
-    min-width: 0;
-    padding: clamp(20px, 3.5cqi, 36px);
-    border: 1px solid rgba(t.$text, 0.12);
-    border-radius: 22px;
-    background:
-      linear-gradient(90deg, #101319 8%, rgba(#101319, 0.86) 52%, rgba(#101319, 0.35)),
-      url("../../../../assets/backgrounds/news-arena.png") right 32% / cover
-        #101319;
-  }
+  &__brand img {
+    width: auto;
+    height: 34px;
+    filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.6));
 
-  &__back-link {
-    display: inline-flex;
-    align-items: center;
-    box-sizing: border-box;
-    gap: 8px;
-    min-height: 44px;
-    max-width: 100%;
-    margin-bottom: 8px;
-    color: t.$text-muted;
-    font-size: 0.75rem;
-    line-height: 1.5;
-    text-decoration: none;
-    overflow-wrap: anywhere;
-
-    svg {
-      flex-shrink: 0;
-    }
-
-    &:hover {
-      color: t.$text;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--draft-ink);
-      outline-offset: 3px;
-      border-radius: 6px;
+    @media (min-width: t.$screen-md-min) {
+      height: 42px;
     }
   }
 
-  &__eyebrow {
-    margin: 0 0 10px;
-    color: var(--draft-ink);
-    font-size: 0.625rem;
-    font-weight: 650;
-    line-height: 1.5;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+  &__kick {
+    color: var(--accent-text);
+    @include t.display(700, false);
+    font-size: 13px;
+    letter-spacing: 0.04em;
   }
 
-  &__description {
-    max-width: 640px;
-    margin: 0;
-    color: t.$text-muted;
-    font-size: 0.8125rem;
-    line-height: 1.65;
-  }
-
-  &__body {
-    display: grid;
-    gap: 24px;
-    min-width: 0;
-
-    > * {
-      min-width: 0;
-    }
-  }
-
-  &__notice {
+  &__line {
     display: flex;
-    align-items: flex-start;
-    gap: 8px;
+    flex-direction: column;
+    gap: 2px;
+    max-width: 560px;
     margin: 0;
-    color: t.$text-muted;
-    font-size: 0.75rem;
-    line-height: 1.65;
-    overflow-wrap: anywhere;
+    color: var(--muted);
+    font-size: 13px;
 
-    svg {
-      flex-shrink: 0;
-      margin-top: 2px;
-      color: var(--draft-ink);
+    @media (min-width: t.$screen-md-min) {
+      flex-direction: row;
+      gap: 12px;
+      align-items: baseline;
     }
+
+    b {
+      flex: none;
+      color: var(--text);
+      @include t.display;
+      font-size: 18px;
+      white-space: nowrap;
+    }
+  }
+
+  // 50 slabs, all lit: the season that just ended
+  &__weeks {
+    display: grid;
+    grid-template-columns: repeat(50, minmax(0, 1fr));
+    gap: 3px;
+    max-width: 560px;
+    height: 12px;
+
+    i {
+      background: var(--accent-fill);
+      transform: skewX(-20deg);
+    }
+  }
+
+  // The dock carries the roster count on phones
+  &__count {
+    display: none;
+    margin: 0;
+
+    @media (min-width: t.$screen-md-min) {
+      display: grid;
+      grid-template-columns: repeat(3, auto);
+      justify-content: start;
+      gap: 8px;
+    }
+
+    div {
+      display: grid;
+      gap: 4px;
+      min-width: 104px;
+      padding: 12px 14px;
+      background: rgba(7, 8, 11, 0.62);
+      border-radius: t.$radius-card;
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+    }
+
+    dt {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    dd {
+      margin: 0;
+      @include t.display;
+      font-size: 34px;
+      line-height: 1;
+    }
+
+    .is-total {
+      background: var(--accent-fill);
+      color: var(--accent-on);
+
+      dt {
+        color: color-mix(in srgb, var(--accent-on) 75%, transparent);
+      }
+    }
+  }
+
+  &__steps {
+    margin-top: 16px;
+    scroll-margin-top: 16px;
+
+    @media (min-width: t.$screen-md-min) {
+      margin-top: 22px;
+    }
+  }
+
+  // ── The step on the left, the Season roster on the right ──
+  &__board {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+
+    @media (min-width: t.$screen-xl-min) {
+      grid-template-columns: minmax(0, 1fr) 320px;
+    }
+  }
+
+  &__main {
+    min-width: 0;
+  }
+
+  &__loading {
+    margin-top: 22px;
+  }
+
+  &__skeleton {
+    @include t.skeleton;
+    height: 520px;
   }
 
   &__state {
-    display: grid;
-    justify-items: start;
-    gap: 16px;
-    min-width: 0;
-    padding: 24px 20px;
-    background: t.$surface;
-    border: 1px solid rgba(t.$text, 0.08);
-    border-radius: 20px;
-
-    h2 {
-      margin: 0;
-      color: t.$text;
-      font-size: 1rem;
-      font-weight: 600;
-      line-height: 1.4;
-      letter-spacing: -0.02em;
-      overflow-wrap: anywhere;
-    }
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 18px;
+    margin-top: 22px;
+    padding: 28px 22px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: t.$radius-card;
 
     p {
+      flex: 1;
+      min-width: 200px;
       margin: 0;
-      color: t.$text-muted;
-      font-size: 0.8125rem;
-      line-height: 1.65;
-      overflow-wrap: anywhere;
-    }
-  }
-
-  &__button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    min-height: 44px;
-    padding: 10px 14px;
-    background: rgba(t.$text, 0.025);
-    border: 1px solid rgba(t.$text, 0.1);
-    border-radius: 10px;
-    color: t.$text;
-    font: inherit;
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1.5;
-    text-align: center;
-    cursor: pointer;
-
-    &:hover:not(:disabled) {
-      background: rgba(t.$text, 0.05);
-      border-color: var(--draft-ink);
+      color: t.$error;
+      font-size: 14px;
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--draft-ink);
-      outline-offset: 3px;
-    }
-
-    &:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-  }
-
-  @container (min-width: 560px) {
-    &__state {
-      padding: 28px;
-    }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    &__button,
-    &__back-link {
-      transition:
-        background-color 160ms ease,
-        border-color 160ms ease,
-        color 160ms ease;
+    button {
+      padding: 10px 18px;
+      background: var(--accent-fill);
+      border: 0;
+      color: var(--accent-on);
+      @include t.cut-s;
+      @include t.display(800, false);
+      font-size: 15px;
+      cursor: pointer;
     }
   }
 }

@@ -194,6 +194,10 @@ function MyGmCareerLayout({ route }: { route: ResolvedMyGmRoute }) {
     "--accent-on": readableInk(accent),
   };
 
+  // The season change keeps the career on hold: no sections or tab bar until the draft is confirmed
+  const isSeasonChange =
+    pathname.replace(/\/+$/, "") === `${myGmCareerPath(route.career_slug)}/season-draft`;
+
   const context: MyGmOutletContext = {
     career,
     careerPath: myGmCareerPath(route.career_slug),
@@ -207,9 +211,15 @@ function MyGmCareerLayout({ route }: { route: ResolvedMyGmRoute }) {
       <a className="mygm-layout__skip" href="#career-content">
         Skip to career content
       </a>
-      <CareerHeader career={career} careerPath={context.careerPath} />
+      <CareerHeader
+        career={career}
+        careerPath={context.careerPath}
+        onHold={isSeasonChange}
+      />
 
-      <CareerNavigation career={career} careerPath={context.careerPath} />
+      {!isSeasonChange && (
+        <CareerNavigation career={career} careerPath={context.careerPath} />
+      )}
 
       <main
         ref={contentRef}

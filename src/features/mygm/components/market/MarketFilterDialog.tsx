@@ -12,10 +12,18 @@ import type { MarketFilterChoice, MarketOption } from "./marketOptions";
 import "./ContractModal.scss";
 import "./MarketFilterDialog.scss";
 
+// An extra first group some lists add, like Retained / Not retained in the season change
+export interface MarketFilterShow {
+  legend: string;
+  value: string;
+  options: MarketOption<string>[];
+}
+
 interface MarketFilterDialogProps {
   value: MarketFilterChoice;
   classes: string[];
-  onApply: (value: MarketFilterChoice) => void;
+  show?: MarketFilterShow;
+  onApply: (value: MarketFilterChoice, show: string) => void;
   onClose: () => void;
 }
 
@@ -72,6 +80,7 @@ function Choice<T extends string>({
 export default function MarketFilterDialog({
   value,
   classes,
+  show,
   onApply,
   onClose,
 }: MarketFilterDialogProps) {
@@ -79,6 +88,7 @@ export default function MarketFilterDialog({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const backdropPointerRef = useRef(false);
   const [draft, setDraft] = useState<MarketFilterChoice>(value);
+  const [showDraft, setShowDraft] = useState(show?.value ?? "all");
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -114,9 +124,11 @@ export default function MarketFilterDialog({
       : [...classes, draft.primaryClass]
   ).map((name) => ({ value: name, label: name }));
 
-  const isDefault = Object.entries(emptyMarketFilters).every(
-    ([key, empty]) => draft[key as keyof MarketFilterChoice] === empty,
-  );
+  const isDefault =
+    showDraft === "all" &&
+    Object.entries(emptyMarketFilters).every(
+      ([key, empty]) => draft[key as keyof MarketFilterChoice] === empty,
+    );
 
   return (
     <dialog
@@ -155,6 +167,15 @@ export default function MarketFilterDialog({
       </header>
 
       <div className="market-filters__body">
+        {show && (
+          <Choice
+            legend={show.legend}
+            value={showDraft}
+            options={show.options}
+            layout="row"
+            onChange={setShowDraft}
+          />
+        )}
         <Choice
           legend="Gender"
           value={draft.gender}
@@ -198,14 +219,17 @@ export default function MarketFilterDialog({
           className="contract-modal__button"
           type="button"
           disabled={isDefault}
-          onClick={() => setDraft(emptyMarketFilters)}
+          onClick={() => {
+            setDraft(emptyMarketFilters);
+            setShowDraft("all");
+          }}
         >
           Reset
         </button>
         <button
           className="contract-modal__button is-primary"
           type="button"
-          onClick={() => onApply(draft)}
+          onClick={() => onApply(draft, showDraft)}
         >
           Show results
         </button>

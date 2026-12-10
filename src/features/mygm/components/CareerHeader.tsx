@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { Gamepad2, Settings2 } from "lucide-react";
+import { ChevronLeft, Gamepad2, Settings2 } from "lucide-react";
 
 import brandSymbol from "../../../assets/brand/symbol-satin-gold.svg";
 import type { MyGmCareerDetails } from "../types/mygm.types";
@@ -10,6 +10,8 @@ import "./CareerHeader.scss";
 interface CareerHeaderProps {
   career: MyGmCareerDetails;
   careerPath: string;
+  /** Season change: the career is on hold until the draft is confirmed, so only the way out shows */
+  onHold?: boolean;
 }
 
 // Desktop game-menu sections (STYLE-GUIDE §8.1). Booking is the CTA; Budget and Fans live in the HUD.
@@ -39,7 +41,7 @@ const compactMoneyFormatter = new Intl.NumberFormat("en-US", {
 
 const fansFormatter = new Intl.NumberFormat("en-US");
 
-export default function CareerHeader({ career, careerPath }: CareerHeaderProps) {
+export default function CareerHeader({ career, careerPath, onHold = false }: CareerHeaderProps) {
   const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
   const season = Math.floor((career.current_tick - 1) / 50) + 1;
   const week = ((career.current_tick - 1) % 50) + 1;
@@ -52,6 +54,44 @@ export default function CareerHeader({ career, careerPath }: CareerHeaderProps) 
 
   const pathFor = (path: string) => (path ? `${careerPath}/${path}` : careerPath);
 
+  const logo =
+    showLogo && career.brand_logo_url ? (
+      <img
+        className="career-top__logo"
+        src={career.brand_logo_url}
+        alt=""
+        onError={() => setFailedLogoUrl(career.brand_logo_url)}
+      />
+    ) : (
+      <Gamepad2 className="career-top__logo-fallback" size={26} aria-hidden="true" />
+    );
+
+  if (onHold) {
+    return (
+      <header className="career-top is-on-hold" aria-label="Career">
+        <div className="career-top__inner">
+          <div className="career-top__career">
+            <Link className="career-top__home" to="/mygm" aria-label="Back to your careers" title="Back to your careers">
+              <img src={brandSymbol} alt="" width={30} height={30} />
+            </Link>
+            <span className="career-top__brand">
+              {logo}
+              <span className="career-top__who">
+                <b>Season change</b>
+                <span title={career.name}>{career.name}</span>
+              </span>
+            </span>
+          </div>
+
+          <Link className="career-top__out" to="/mygm">
+            <ChevronLeft size={18} aria-hidden="true" />
+            <span>Back to careers</span>
+          </Link>
+        </div>
+      </header>
+    );
+  }
+
   return (
     <header className="career-top" aria-label="Career">
       <div className="career-top__inner">
@@ -61,16 +101,7 @@ export default function CareerHeader({ career, careerPath }: CareerHeaderProps) 
           </Link>
 
           <Link className="career-top__brand" to={careerPath} aria-label={`${career.name} dashboard`}>
-            {showLogo && career.brand_logo_url ? (
-              <img
-                className="career-top__logo"
-                src={career.brand_logo_url}
-                alt=""
-                onError={() => setFailedLogoUrl(career.brand_logo_url)}
-              />
-            ) : (
-              <Gamepad2 className="career-top__logo-fallback" size={26} aria-hidden="true" />
-            )}
+            {logo}
 
             <span className="career-top__who">
               <b title={career.name}>{career.name}</b>

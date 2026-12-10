@@ -59,3 +59,23 @@ export function marketProfilePath(
       ? `${careerPath}/market/catalog/${wrestler.catalog_wrestler_id}`
       : null;
 }
+
+// Labels for the removable pills of the applied filters
+export const filterLabels: Record<keyof MarketFilterChoice, string> = {
+  gender: "Gender",
+  role: "Role",
+  category: "Category",
+  primaryClass: "Class",
+};
+
+export function filterOptionLabel(key: keyof MarketFilterChoice, value: string) {
+  const options: MarketOption<string>[] =
+    key === "gender"
+      ? genderOptions
+      : key === "role"
+        ? roleOptions
+        : key === "category"
+          ? categoryOptions
+          : [];
+  return options.find((option) => option.value === value)?.label ?? value;
+}
