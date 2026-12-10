@@ -36,7 +36,7 @@
   &.is-ple {
     background-image:
       linear-gradient(var(--accent-tint), var(--accent-tint)),
-      url("#{t.$textures}booking-ring.webp");
+      url("../../../../assets//backgrounds//news-arena.png");
     min-height: 120px;
 
     @media (min-width: t.$screen-md-min) {
