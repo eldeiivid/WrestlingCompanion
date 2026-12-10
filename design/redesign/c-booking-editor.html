@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>C · Booking editors — Wrestling Book redesign</title>
+<link rel="stylesheet" href="./shared.css">
+<style>
+  /* Same accent system as c-dashboard.html: the show colour drives every highlight */
+  :root {
+    --accent: #0078FF; --accent-on: #fff;
+    --accent-text: color-mix(in srgb, var(--accent) 65%, #fff);
+    --accent-soft: color-mix(in srgb, var(--accent) 32%, transparent);
+    --accent-tint: color-mix(in srgb, var(--accent) 70%, transparent);
+    --card: #0d0e13;
+    --danger: #ffb4ab;
+    --tex-show: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-2.webp");
+    --tex-match: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-1.webp");
+    --tex-ring: url("../../src/assets/backgrounds/news-arena-destkop.webp");
+    --vs: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-vs.webp");
+  }
+  body { min-height: 100vh; background: #07080b; }
+  .proto { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 28px; background: #000; font-size: 12px; color: var(--muted); }
+  .proto + .proto { padding-top: 0; }
+  .proto button { padding: 3px 10px; border: 1px solid #2a2a2a; background: #111; color: var(--text); font: 700 12px var(--display); text-transform: uppercase; cursor: pointer; }
+  .proto button[aria-pressed="true"], .proto a[aria-pressed="true"] { background: var(--accent); color: var(--accent-on); border-color: var(--accent); }
+  .proto a { padding: 3px 10px; border: 1px solid #2a2a2a; background: #111; color: var(--text); font: 700 12px var(--display); text-transform: uppercase; }
+  .sel { width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: 4px; background: rgba(255,255,255,.06); color: var(--text); font: 500 16px var(--body); }
+  .sel option { background: #12141a; }
+  .behind { padding: 40px 28px; color: var(--muted); }
+  /* Review aid: ?part=line hides the first two steps */
+  .part-line .ed-body .step:nth-child(-n+2) { display: none; }
+  .behind b { display: block; font: italic 800 56px var(--display); text-transform: uppercase; color: rgba(255,255,255,.15); }
+
+  :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .kick { display: inline-flex; align-items: center; gap: 6px; font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); }
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font: 700 12px var(--display); text-transform: uppercase; background: rgba(255,255,255,.12); color: var(--text); white-space: nowrap; }
+  .pill.hot { background: var(--accent); color: var(--accent-on); }
+  .ico { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .up { color: var(--green); }
+  .bad { color: var(--danger); }
+  .btn-acc { background: var(--accent); color: var(--accent-on); border: 0; cursor: pointer; font-size: 16px; padding: 12px 20px; }
+  .btn-acc:disabled { background: rgba(255,255,255,.08); color: var(--muted); cursor: not-allowed; transform: none; filter: none; }
+  .btn-ghost { border: 0; cursor: pointer; font-size: 16px; padding: 12px 20px; }
+  .icon-btn { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border: 0; border-radius: 50%; background: rgba(255,255,255,.08); color: var(--text); cursor: pointer; }
+  .icon-btn:hover { background: rgba(255,255,255,.16); }
+
+  /* ── Editor dialog: a wide sheet. Head = the segment as it will look on the card ── */
+  dialog.editor { width: min(1040px, 100% - 32px); height: min(92dvh, 940px); max-height: none; padding: 0; border: 0; border-radius: 6px; background: var(--card); color: var(--text); box-shadow: 0 30px 80px rgba(0,0,0,.7); }
+  dialog.editor[open] { display: flex; flex-direction: column; overflow: hidden; }
+  dialog::backdrop { background: rgba(4,5,8,.72); backdrop-filter: blur(6px); }
+  .ed-head { position: relative; isolation: isolate; overflow: hidden; flex: none; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; min-height: 170px; padding: 22px 24px 18px; background-color: var(--card); background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex-match); background-size: cover; background-position: center; background-blend-mode: color, normal; }
+  .ed-head.promo { background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex-show); }
+  .ed-head::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, var(--card) 30%, color-mix(in srgb, var(--card) 50%, transparent) 46%, transparent 60%), linear-gradient(0deg, var(--card), transparent 50%); }
+  .ed-head .photos { position: absolute; z-index: -2; inset: 0 0 0 50%; display: flex; }
+  .ed-head .photos .side { position: relative; flex: 1; min-width: 0; display: flex; }
+  .ed-head .photos .side + .side { margin-left: -8%; }
+  .ed-head .photos img { flex: 1; min-width: 0; height: 100%; object-fit: cover; object-position: top center; -webkit-mask-image: linear-gradient(to top, transparent 0, #000 35%); mask-image: linear-gradient(to top, transparent 0, #000 35%); }
+  .ed-head .photos img + img { margin-left: -38%; }
+  .ed-head .vs-art { position: absolute; z-index: -1; left: 75%; top: 45%; width: 78px; height: 94px; background: var(--vs) center / contain no-repeat; filter: drop-shadow(0 6px 18px #000); transform: translate(-50%, -50%); }
+  .ed-head h2 { margin: 0; max-width: 56%; font: italic 800 34px/.95 var(--display); text-transform: uppercase; text-shadow: 0 2px 12px rgba(0,0,0,.85); }
+  .ed-head h2 .l { color: var(--muted); }
+  .ed-head h2.empty { color: rgba(255,255,255,.35); }
+  .ed-head .meta { max-width: 56%; color: var(--muted); font-size: 13px; }
+  .ed-head > .icon-btn { position: absolute; top: 14px; right: 14px; background: rgba(7,8,11,.6); }
+  .handle { display: none; }
+
+  .ed-body { position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 8px 24px 24px; }
+  .step { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 14px; padding: 18px 0; }
+  .step + .step { border-top: 1px solid rgba(255,255,255,.06); }
+  .step > .n { grid-row: 1 / 3; font: italic 800 34px/1 var(--display); color: rgba(255,255,255,.2); }
+  .step > .n.done { color: var(--accent-text); }
+  .step > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+  .step h3 { margin: 0; font: italic 800 24px/1 var(--display); text-transform: uppercase; }
+  .step header span { color: var(--muted); font-size: 13px; }
+  .step > .content { grid-column: 2; display: grid; gap: 12px; padding-top: 10px; }
+
+  /* 01 Format: grouped chips with a tiny diagram of the sides */
+  .fmt-tabs { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; justify-self: start; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.05); }
+  .fmt-tabs button { position: relative; min-height: 38px; padding: 4px 18px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: 700 15px var(--display); text-transform: uppercase; cursor: pointer; }
+  .fmt-tabs button:hover { color: var(--text); }
+  .fmt-tabs button[aria-selected="true"] { background: rgba(255,255,255,.12); color: var(--text); }
+  .fmt-tabs button.has::after { content: ""; position: absolute; top: 7px; right: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .formats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+  .fmt { display: grid; align-content: space-between; gap: 12px; min-height: 92px; padding: 12px 14px; border: 0; border-radius: 4px; background: rgba(255,255,255,.05); color: var(--text); text-align: left; cursor: pointer; }
+  .fmt:hover { background: rgba(255,255,255,.1); }
+  .fmt b { font: italic 800 19px/1 var(--display); text-transform: uppercase; }
+  .fmt small { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); }
+  .fmt[aria-pressed="true"] { background: var(--accent); color: var(--accent-on); }
+  .fmt[aria-pressed="true"] small { color: inherit; opacity: .8; }
+  .dia { display: flex; align-items: center; gap: 3px; color: var(--accent-text); }
+  .fmt[aria-pressed="true"] .dia { color: inherit; }
+  .dia i { width: 6px; height: 18px; transform: skewX(-15deg); background: currentColor; }
+  .dia i.gap { width: 8px; background: none; }
+
+  /* 02 Participants: one column per side, a slot per wrestler */
+  .assist { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 4px; background: var(--accent-soft); font-size: 13px; }
+  .assist .ico { color: var(--accent-text); }
+  .assist button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 12px; border: 0; border-radius: 999px; background: rgba(7,8,11,.55); color: var(--text); font: 700 14px var(--display); text-transform: uppercase; cursor: pointer; }
+  .assist button:hover { background: rgba(7,8,11,.8); }
+  .sides { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; align-items: start; }
+  .sides.many { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sides .team { display: grid; gap: 6px; }
+  .team > b { font: 700 12px var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .vsdiv { display: none; }
+  .slot { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 68px; padding: 6px 8px 6px 6px; border: 0; border-radius: 4px; background: rgba(255,255,255,.05); color: var(--text); text-align: left; cursor: pointer; }
+  .slot:hover { background: rgba(255,255,255,.09); }
+  .slot .face { position: relative; width: 56px; height: 56px; overflow: hidden; border-radius: 4px; display: grid; place-items: center; background: rgba(255,255,255,.05); color: var(--accent-text); }
+  .slot .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; -webkit-mask-image: linear-gradient(to top, transparent 0, #000 40%); mask-image: linear-gradient(to top, transparent 0, #000 40%); }
+  .slot .who { display: grid; gap: 2px; min-width: 0; }
+  .slot .who b { font: italic 800 19px/1.05 var(--display); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .slot .who small { font-size: 12px; color: var(--muted); }
+  .slot.empty { background: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+  .slot.empty .who b { color: var(--muted); }
+  .slot.empty:hover { box-shadow: inset 0 0 0 1px var(--accent-text); }
+  .slot .x { color: var(--muted); }
+
+  /* 03 Stipulation: tiles with the owner's art, cost on the tile */
+  .stips { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .stip { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; aspect-ratio: 16 / 10; padding: 10px 12px; border: 0; border-radius: 4px; background: #111 center / cover no-repeat; color: var(--text); text-align: left; cursor: pointer; }
+  .stip::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgba(7,8,11,.95) 10%, rgba(7,8,11,.2) 70%); }
+  .stip b { font: italic 800 18px/1 var(--display); text-transform: uppercase; }
+  .stip small { font: 700 13px var(--display); color: var(--muted); }
+  .stip:hover { filter: brightness(1.12); }
+  .stip[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--accent); }
+  .stip[aria-pressed="true"] small { color: var(--accent-text); }
+  .stip[aria-pressed="true"]::after { content: "✓"; position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--accent-on); font: 800 14px var(--display); }
+  .stip.over small { color: var(--danger); }
+  .note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+  .note b { color: var(--text); font-weight: 600; }
+
+  /* 04 On the line: belts and interference as toggle cards */
+  .belts { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+  .belt { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 72px; padding: 8px 12px; border: 0; border-radius: 4px; background: rgba(255,255,255,.05); color: var(--text); text-align: left; cursor: pointer; }
+  .belt img { width: 74px; height: 44px; object-fit: contain; filter: drop-shadow(0 3px 8px #000); }
+  .belt b { display: block; font: italic 800 16px/1.05 var(--display); text-transform: uppercase; }
+  .belt small { font-size: 12px; color: var(--muted); }
+  .belt[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+  .toggle { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .toggle .t { display: grid; gap: 2px; flex: 1; }
+  .toggle .t b { font: italic 800 18px var(--display); text-transform: uppercase; }
+  .toggle .t small { color: var(--muted); font-size: 13px; }
+  .switch { position: relative; width: 50px; height: 28px; flex: none; border: 0; border-radius: 999px; background: rgba(255,255,255,.14); cursor: pointer; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .switch[aria-checked="true"] { background: var(--accent); }
+  .switch[aria-checked="true"]::after { transform: translateX(22px); }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: center; }
+  .pair > .ico { color: var(--accent-text); }
+
+  /* Promo: type cards */
+  .types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .type { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; min-height: 72px; padding: 10px 12px; border: 0; border-radius: 4px; background: rgba(255,255,255,.05); color: var(--text); text-align: left; cursor: pointer; }
+  .type .g { grid-row: 1 / 3; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.08); color: var(--accent-text); }
+  .type b { font: italic 800 18px/1 var(--display); text-transform: uppercase; }
+  .type small { grid-column: 2; font-size: 12px; color: var(--muted); line-height: 1.3; }
+  .type .c { grid-row: 1; grid-column: 3; font: 700 14px var(--display); color: var(--muted); }
+  .type[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+  .type[aria-pressed="true"] .g { background: var(--accent); color: var(--accent-on); }
+  .effect { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 4px; background: rgba(255,255,255,.04); font-size: 14px; }
+  .effect .ico { color: var(--accent-text); }
+  .effect b { font: italic 800 18px var(--display); text-transform: uppercase; }
+
+  /* Footer: the receipt and the save button, always in view */
+  .ed-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 14px 24px calc(14px + env(safe-area-inset-bottom)); background: #12141a; box-shadow: 0 -1px 0 rgba(255,255,255,.06); }
+  .receipt { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; }
+  .receipt div { display: grid; gap: 2px; }
+  .receipt dt { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .receipt dd { margin: 0; font: italic 800 20px/1 var(--display); }
+  .ed-foot .todo { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+  .ed-foot .todo .ico { width: 16px; height: 16px; color: var(--danger); }
+  .ed-foot .todo.ok .ico { color: var(--green); }
+  .ed-foot .act { display: flex; gap: 10px; margin-left: auto; }
+
+  /* ── Picker: a second sheet over the editor ── */
+  dialog.picker { width: min(760px, 100% - 32px); height: min(86dvh, 820px); padding: 0; border: 0; border-radius: 6px; background: #111319; color: var(--text); box-shadow: 0 30px 80px rgba(0,0,0,.8); }
+  dialog.picker[open] { display: flex; flex-direction: column; overflow: hidden; }
+  .pk-head { flex: none; display: grid; gap: 12px; padding: 20px 20px 14px; }
+  .pk-head .top { display: flex; align-items: center; gap: 12px; }
+  .pk-head h2 { margin: 0; font: italic 800 28px/1 var(--display); text-transform: uppercase; }
+  .pk-head .icon-btn { margin-left: auto; }
+  .search { position: relative; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: 4px; background: rgba(255,255,255,.06); }
+  .search::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 3px; background: var(--accent); transform: skewX(-20deg) scaleX(0); transition: transform .2s; }
+  .search:focus-within::after { transform: skewX(-20deg) scaleX(1); }
+  .search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: 500 16px var(--body); outline: none; }
+  .search .ico { color: var(--muted); }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+  .filters button { min-height: 34px; padding: 4px 14px; border: 0; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--muted); font: 700 14px var(--display); text-transform: uppercase; cursor: pointer; }
+  .filters button[aria-pressed="true"] { background: var(--accent); color: var(--accent-on); }
+  .pk-body { position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 20px 20px; }
+  .roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .card-w { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; width: 100%; aspect-ratio: 3 / 4; padding: 8px 10px; border: 0; border-radius: 4px; background-color: var(--card); background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex-match); background-size: cover; background-blend-mode: color, normal; color: var(--text); text-align: left; cursor: pointer; }
+  .card-w img { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; -webkit-mask-image: linear-gradient(to top, transparent 0, #000 45%); mask-image: linear-gradient(to top, transparent 0, #000 45%); }
+  .card-w b { font: italic 800 17px/1 var(--display); text-transform: uppercase; text-shadow: 0 2px 8px #000; }
+  .card-w small { font-size: 11px; color: var(--muted); }
+  .card-w:hover { filter: brightness(1.1); }
+  .card-w .tag { position: absolute; top: 6px; left: 6px; }
+  .card-w.feud .tag { background: var(--accent); color: var(--accent-on); }
+  .card-w:disabled { cursor: not-allowed; filter: grayscale(1); opacity: .45; }
+  .card-w.here { box-shadow: inset 0 0 0 3px var(--accent); }
+  .pk-group { margin: 16px 0 8px; font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .pk-group:first-child { margin-top: 0; }
+
+  @media (max-width: 959px) {
+    .types { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 767px) {
+    .proto { padding-inline: 16px; }
+    dialog.editor, dialog.picker { width: 100%; max-width: none; height: 94dvh; margin: auto 0 0; border-radius: 14px 14px 0 0; }
+    dialog::backdrop { backdrop-filter: none; }
+    .handle { display: block; position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; border-radius: 999px; background: rgba(255,255,255,.3); transform: translateX(-50%); }
+    .ed-head { min-height: 150px; padding: 18px 16px 14px; }
+    .ed-head .photos { inset: 0 0 0 45%; }
+    .ed-head h2 { max-width: 60%; font-size: 26px; }
+    .ed-head .meta { max-width: 60%; }
+    .ed-head .vs-art { left: 72%; width: 56px; height: 68px; }
+    .ed-body { padding: 4px 16px 20px; }
+    .step { grid-template-columns: minmax(0, 1fr); }
+    .step > .n { display: none; }
+    .step > .content { grid-column: 1; }
+    .fmt-tabs { display: grid; justify-self: stretch; }
+    .fmt-tabs button { padding-inline: 8px; }
+    .formats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fmt { min-height: 84px; padding: 10px 12px; }
+    .fmt b { font-size: 17px; }
+    .sides, .sides.many { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
+    .sides:not(.many) .vsdiv { display: block; text-align: center; font: italic 800 18px var(--display); color: var(--muted); }
+    .stips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .types { grid-template-columns: minmax(0, 1fr); }
+    .pair { grid-template-columns: minmax(0, 1fr); }
+    .pair > .ico { justify-self: center; transform: rotate(90deg); }
+    .ed-foot { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+    .ed-foot .act { flex-basis: 100%; }
+    .ed-foot .act .btn { flex: 1; justify-content: center; }
+    .roster { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pk-head { padding: 22px 16px 12px; }
+    .pk-body { padding: 0 16px 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .switch::after, .search::after { transition: none; } }
+</style>
+</head>
+<body>
+
+<div class="proto" role="group" aria-label="Prototype brand preview">
+  <span>Show colour:</span>
+  <button type="button" data-brand="raw">Raw</button>
+  <button type="button" data-brand="smackdown" aria-pressed="true">SmackDown</button>
+  <button type="button" data-brand="nxt">NXT</button>
+  <button type="button" data-brand="ecw">ECW</button>
+  <button type="button" data-brand="wcw">WCW</button>
+</div>
+<div class="proto" role="group" aria-label="Prototype editor preview">
+  <span>Open:</span>
+  <a href="?open=new" data-open="new">Add match (empty)</a>
+  <a href="?open=edit" data-open="edit">Edit match (tag title, interference)</a>
+  <a href="?open=promo" data-open="promo">Add promo</a>
+  <a href="?open=turn" data-open="turn">Edit promo (Heel/Face Turn)</a>
+  <a href="?open=picker" data-open="picker">Wrestler picker</a>
+</div>
+
+<div class="behind"><b>Booking</b>The board sits behind the editor (see c-booking.html).</div>
+
+<dialog class="editor" id="ed" aria-labelledby="ed-title"></dialog>
+<dialog class="picker" id="pk" aria-labelledby="pk-title"></dialog>
+
+<script>
+  const IMG = 'https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/';
+
+  // Real catalogs from wc_get_mygm_match_options / wc_get_mygm_promo_options for test-career-2 (Week 8).
+  // "booked" marks who is already on the sample card of c-booking.html, to show that state.
+  const W = [["Aj Lee","f","aj_lee"],["Aj Styles","m","aj_styles"],["Akira Tozawa","m","akira_towaza"],["Alba Fyre","f","alba_fyre"],["Aleister Black","m","aleister_black"],["Alex Shelley","m","alex_shelley"],["Alexa Bliss","f","alexa_bliss"],["Andre Chase","m","andre_chase"],["Angel","m","angel"],["Angelo Dawkins","m","angelo_dawkins"],["Apollo Crews","m","apollo_crews"],["Austin Theory","m","austin_theory"],["Axiom","m","axiom"],["Bayley","f","bayley"],["Becky Lynch","f","becky_lynch"],["Berto","m","berto"],["Bianca Belair","f","bianca_belair"],["Blake Monroe","f","blake_monroe"],["Brock Lesnar","m","brock_lesnar"],["Candice LeRae","f","candice_lerae"],["Charlotte Flair","f","charlotte_flair"],["Chelsea Green","f","chelsea_green"],["Fallon Henley","f","fallon_henley"],["Flammer","f","flammer"],["Ivy Nile","f","ivy_nile"],["Iyo Sky","f","iyo_sky"],["Izzi Dame","f","izzi_dame"],["Jade Cargill","f","jade_cargill"],["Jaida Parker","f","jaida_parker"],["Kairi Sane","f","kairi_sane"],["Karmen Petrovic","f","karmen_petrovic"]]
+    .map(([name, g, slug]) => ({ id: slug, name, gender: g === 'f' ? 'female' : 'male', img: `${IMG}roster/${slug}.webp` }));
+  const BOOKED = new Set(['jade_cargill', 'becky_lynch', 'bayley', 'alexa_bliss', 'aj_styles', 'brock_lesnar']);
+  const byId = Object.fromEntries(W.map((w) => [w.id, w]));
+  const FORMATS = [['1v1','1 vs 1',[1,1],'Singles'],['3way','Triple Threat',[1,1,1],'Singles'],['4way','Fatal 4-Way',[1,1,1,1],'Singles'],['5way','5-Way Free For All',[1,1,1,1,1],'Singles'],['6way','6-Way Free For All',[1,1,1,1,1,1],'Singles'],['8way','8-Way Free For All',[1,1,1,1,1,1,1,1],'Singles'],['2v2','Tag Team',[2,2],'Tag'],['3v3','6-Man Tag',[3,3],'Tag'],['2v2v2','Triple Threat Tag',[2,2,2],'Tag'],['2v2v2v2','Fatal 4-Way Tag',[2,2,2,2],'Tag'],['1v2','1 vs 2 Handicap',[1,2],'Handicap'],['1v3','1 vs 3 Handicap',[1,3],'Handicap'],['2v3','2 vs 3 Handicap',[2,3],'Handicap']]
+    .map(([id, name, sizes, group]) => ({ id, name, sizes, group }));
+  const ALL = '*';
+  const STIPS = [["normal","Normal",0,"rule-normal",ALL],["tables","Tables",6250,"rule-tables",ALL],["ladder","Ladder",12500,"rule-ladder",ALL],["extreme_rules","Extreme Rules",18750,"rule-extremerules",ALL],["last_man_standing","Last Man Standing",18750,"rule-lastmanstanding",["1v1"]],["underground","Underground",18750,"rule-underground",["1v1"]],["iron_man","Iron Man",25000,"rule-ironman",["1v1"]],["tlc","TLC",25000,"rule-tlc",ALL],["falls_count_anywhere","Falls Count Anywhere",31250,"rule-fallscountanywhere",["1v1"]],["submission","Submission",31250,"rule-submission",["1v1"]],["tornado_tag","Tornado Tag",31250,"rule-tornadotag",["1v2","1v3","2v2","2v3"]],["ambulance","Ambulance",37500,"rule-ambulance",["1v1"]],["gauntlet","Gauntlet",37500,"rule-gauntlet",["2v2v2","2v2v2v2","3v3","5way","6way","8way"]],["special_guest_referee","Special Guest Referee",37500,"rule-specialguestreferee",["1v1"]],["battle_royal","Battle Royal",43750,"rule-battleroyal",["2v2v2","2v2v2v2","3v3","5way","6way","8way"]],["steel_cage","Steel Cage",43750,"rule-steelcage",ALL],["bloodline_rules","Bloodline Rules",50000,"rule-bloodlinerules",["1v1"]],["hell_in_a_cell","Hell in a Cell",50000,"rule-hellinacell",ALL],["dumpster","Dumpster",56250,"rule-dumpster",["1v1"]],["no_holds_barred","No Holds Barred",56250,"rule-noholdsbarred",["1v1"]],["three_stages_of_hell","3 Stages of Hell",62500,"rule-3stagesofhell",["1v1"]],["backstage_brawl","Backstage Brawl",75000,"rule-backstagebrawl",ALL],["inferno","Inferno",81250,"rule-inferno",["1v1"]],["casket","Casket",93750,"rule-casket",["1v1"]],["i_quit","I Quit",93750,"rule-iquit",["1v1"]]]
+    .map(([id, name, cost, img, formats]) => ({ id, name, cost, img: `${IMG}matchs-rules/${img}.jpg`, formats }));
+  const TITLES = [
+    { id: 'wwe', name: 'Undisputed WWE Champion', gender: 'male', division: 'singles', img: `${IMG}titles/smackdown-male-world.webp`, holders: ['aj_styles'] },
+    { id: 'us', name: 'United States Champion', gender: 'male', division: 'singles', img: `${IMG}titles/smackdown-male-midcard.webp`, holders: [] },
+    { id: 'wus', name: "Women's United States Champion", gender: 'female', division: 'singles', img: `${IMG}titles/smackdown-female-midcard.webp`, holders: ['fallon_henley'] },
+    { id: 'tag', name: 'WWE Tag Team Champs', gender: 'male', division: 'tag_team', img: `${IMG}titles/smackdown-male-tagteam.webp`, holders: [] },
+    { id: 'women', name: "WWE Women's Champion", gender: 'female', division: 'singles', img: `${IMG}titles/smackdown-female-world.webp`, holders: ['chelsea_green'] },
+    { id: 'wtag', name: "WWE Women's Tag Team", gender: 'female', division: 'tag_team', img: `${IMG}titles/female-tagteam.webp`, holders: ['flammer', 'iyo_sky'] },
+  ];
+  const FEUDS = [[['flammer', 'iyo_sky'], ['chelsea_green', 'kairi_sane']], [['iyo_sky'], ['jaida_parker']], [['bayley'], ['alexa_bliss']]];
+  const PROMOS = [
+    ['ad_break', 'Ad Break', 0, 'Schedule an advertising segment.', 'ad'], ['call_out', 'Call Out', 3000, 'Challenge another wrestler.', 'mic'],
+    ['charity', 'Charity', 15000, 'Book a charity appearance.', 'heart'], ['class_change', 'Class Change', 10000, 'Swap a wrestler’s primary and secondary classes.', 'flip'],
+    ['turn', 'Heel/Face Turn', 10000, 'Change a wrestler’s role.', 'flip'], ['invasion', 'Invasion', 25000, 'Book a brand invasion.', 'flag'],
+    ['self_promo', 'Self Promo', 2500, 'Give a wrestler the microphone.', 'mic'], ['tag_call_out', 'Tag Team Call Out', 3000, 'Set up a confrontation between teams.', 'mic'],
+    ['training', 'Training', 5000, 'Schedule a training segment.', 'dumbbell'],
+  ].map(([id, name, cost, desc, icon]) => ({ id, name, cost, desc, icon }));
+  const BUDGET = 65000, CARD_BEFORE = 55000, INTERFERENCE = 2000;
+
+  const ico = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const I = {
+    x: '<path d="M18 6L6 18M6 6l12 12"/>', plus: '<path d="M12 5v14M5 12h14"/>', search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+    fire: '<path d="M12 22c4 0 7-3 7-7 0-5-4-7-5-11-2 3-3 5-6 7-1 1-3 3-3 5 0 3 3 6 7 6z"/>', check: '<path d="M20 6L9 17l-5-5"/>', alert: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', hand: '<path d="M18 11V6a2 2 0 00-4 0v5M14 10V4a2 2 0 00-4 0v6M10 10.5V6a2 2 0 00-4 0v8a8 8 0 0016 0v-3a2 2 0 00-4 0"/>',
+    mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0M12 17v5M8 22h8"/>', ad: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 15l2-6 2 6M7.7 13h2.6M14 9v6h1.5a3 3 0 000-6z"/>',
+    heart: '<path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 000-7.8z"/>', flip: '<path d="M17 1l4 4-4 4M3 11V9a4 4 0 014-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 01-4 4H3"/>',
+    flag: '<path d="M4 22V4M4 4h13l-2 4 2 4H4"/>', dumbbell: '<path d="M6 6v12M18 6v12M3 9v6M21 9v6M6 12h12"/>',
+  };
+  const nf = new Intl.NumberFormat('en-US');
+  const money = (n) => (n < 0 ? '−$' : '$') + nf.format(Math.abs(n));
+
+  // ── Match state ──
+  let kind = 'match', mode = 'new', fgroup = 'Singles';
+  let format = null, sel = [], stip = null, title = null, inter = false, attacker = '', target = '';
+  let promoType = null, promoSel = [];
+  let picking = null, filter = 'all', query = '';
+
+  const fmt = () => FORMATS.find((f) => f.id === format);
+  const slotsOf = (f) => { const out = []; f.sizes.forEach((n, side) => { for (let k = 0; k < n; k++) out.push({ side: side + 1, k }); }); return out; };
+  const sidesFromSel = () => { const f = fmt(); if (!f) return []; const s = []; let i = 0; f.sizes.forEach((n) => { s.push(sel.slice(i, i + n)); i += n; }); return s; };
+  const nameOf = (id) => byId[id]?.name ?? '';
+  const filled = () => fmt() && sel.length === slotsOf(fmt()).length && sel.every(Boolean);
+
+  // Same rule as getEligibleMatchTitles: right division, right gender, holders all on one side (or vacant)
+  function eligibleTitles() {
+    const f = fmt(); if (!f || !filled()) return [];
+    const ws = sel.map((id) => byId[id]);
+    const sideOf = {}; sidesFromSel().forEach((s, i) => s.forEach((id) => (sideOf[id] = i + 1)));
+    return TITLES.filter((t) => {
+      const size = t.division === 'singles' ? 1 : 2;
+      if (!f.sizes.every((n) => n === size)) return false;
+      if (ws.some((w) => w.gender !== t.gender)) return false;
+      if (!t.holders.length) return true;
+      if (t.holders.length !== size) return false;
+      const sides = t.holders.map((h) => sideOf[h]);
+      return sides.every(Boolean) && new Set(sides).size === 1;
+    });
+  }
+  // Rivalries that fit the format: their sides match the team sizes
+  function feudSuggestions() {
+    const f = fmt(); if (!f || f.sizes.length !== 2) return [];
+    return FEUDS.filter(([a, b]) => a.length === f.sizes[0] && b.length === f.sizes[1] && [...a, ...b].every((id) => !BOOKED.has(id)));
+  }
+
+  function headPreview() {
+    if (kind === 'promo') {
+      const t = PROMOS.find((p) => p.id === promoType);
+      const speakers = promoSel.filter(Boolean);
+      const who = speakers.length ? speakers.map(nameOf).join(' & ') : 'Choose the type';
+      return `<header class="ed-head promo">
+        <span class="handle" aria-hidden="true"></span>
+        ${speakers.length ? `<div class="photos" style="inset:0 2% 0 auto;aspect-ratio:${speakers.length > 1 ? 1.75 : 1000 / 707}" aria-hidden="true"><div class="side">${speakers.slice(0, 2).map((id) => `<img src="${byId[id].img}" alt="">`).join('')}</div></div>` : ''}
+        <span class="kick">${ico(I.mic)}${mode === 'edit' ? 'Edit promo' : 'Add promo'} · Segment 5</span>
+        <h2 id="ed-title" class="${speakers.length ? '' : 'empty'}">${who}</h2>
+        <span class="meta">${t ? `${t.name} · ${t.cost ? money(t.cost) : 'Free'}` : 'A promo moves a story forward between matches.'}</span>
+        <button class="icon-btn" type="button" data-close aria-label="Close editor">${ico(I.x)}</button>
+      </header>`;
+    }
+    const f = fmt(), s = STIPS.find((x) => x.id === stip);
+    const sides = sidesFromSel();
+    const any = sel.some(Boolean);
+    const h = any ? sides.map((side, i) => (i ? '<span class="l"> vs </span>' : '') + (side.filter(Boolean).map(nameOf).join(' & ') || '<span class="l">TBA</span>')).join('') : (f ? 'Pick the wrestlers' : 'New match');
+    return `<header class="ed-head">
+      <span class="handle" aria-hidden="true"></span>
+      ${any && sides.length ? `<div class="photos" aria-hidden="true">${sides.map((side) => `<div class="side">${side.filter(Boolean).slice(0, 2).map((id) => `<img src="${byId[id].img}" alt="">`).join('')}</div>`).join('')}</div>${sides.length === 2 ? '<span class="vs-art" aria-hidden="true"></span>' : ''}` : ''}
+      <span class="kick">${mode === 'edit' ? 'Edit match' : 'Add match'} · Segment ${mode === 'edit' ? 3 : 5}</span>
+      <h2 id="ed-title" class="${any ? '' : 'empty'}">${h}</h2>
+      <span class="meta">${[f?.name, s?.name, title ? TITLES.find((t) => t.id === title).name + ' on the line' : ''].filter(Boolean).join(' · ') || 'Format, wrestlers, stipulation, and what is on the line.'}</span>
+      <button class="icon-btn" type="button" data-close aria-label="Close editor">${ico(I.x)}</button>
+    </header>`;
+  }
+
+  function diagram(sizes) {
+    return `<span class="dia" aria-hidden="true">${sizes.map((n, i) => (i ? '<i class="gap"></i>' : '') + '<i></i>'.repeat(n)).join('')}</span>`;
+  }
+
+  function matchBody() {
+    const f = fmt();
+    const total = (x) => x.sizes.reduce((a, b) => a + b, 0);
+    const tabs = `<div class="fmt-tabs" role="tablist" aria-label="Format type">${['Singles', 'Tag', 'Handicap'].map((g) => `<button type="button" role="tab" data-fgroup="${g}" aria-selected="${fgroup === g}" class="${f?.group === g && fgroup !== g ? 'has' : ''}">${g}</button>`).join('')}</div>`;
+    const groups = tabs + `<div class="formats" role="tabpanel" aria-label="${fgroup} formats">${FORMATS.filter((x) => x.group === fgroup).map((x) => `<button type="button" class="fmt" data-format="${x.id}" aria-pressed="${format === x.id}">${diagram(x.sizes)}<span><b>${x.name}</b><small>${total(x)} wrestlers${x.sizes.every((n) => n === 1) ? '' : ` · ${x.sizes.length} ${x.sizes.length === 2 ? 'sides' : 'teams'}`}</small></span></button>`).join('')}</div>`;
+    const sug = feudSuggestions();
+    let slotsHtml = '';
+    if (f) {
+      const sides = f.sizes;
+      let i = 0;
+      const teams = sides.map((n, side) => {
+        const items = [];
+        for (let k = 0; k < n; k++, i++) {
+          const id = sel[i];
+          const w = byId[id];
+          items.push(w
+            ? `<button type="button" class="slot" data-slot="${i}" aria-label="Change ${w.name}"><span class="face"><img src="${w.img}" alt=""></span><span class="who"><b>${w.name}</b><small>${inFeud(id) ? 'In an active rivalry' : 'Tap to change'}</small></span><span class="x" data-clear="${i}" role="button" aria-label="Remove ${w.name}">${ico(I.x)}</span></button>`
+            : `<button type="button" class="slot empty" data-slot="${i}"><span class="face">${ico(I.plus)}</span><span class="who"><b>Choose wrestler</b><small>${sides.length > 2 ? `Wrestler ${side + 1}` : `Side ${side + 1}${n > 1 ? ` · ${k + 1}` : ''}`}</small></span></button>`);
+        }
+        return `<div class="team">${sides.length > 2 && n === 1 ? '' : `<b>${sides.length === 2 ? (side ? 'Opponents' : 'Side A') : `Team ${side + 1}`}</b>`}${items.join('')}</div>`;
+      });
+      const many = sides.length > 2 && sides.every((n) => n === 1);
+      slotsHtml = `${sug.length && !sel.some(Boolean) ? `<div class="assist">${ico(I.fire)}<span>Active rivalries that fit:</span>${sug.map((s, k) => `<button type="button" data-feud="${k}">${s.map((side) => side.map(nameOf).join(' & ')).join(' vs ')}</button>`).join('')}</div>` : ''}
+        <div class="sides${many ? ' many' : ''}">${teams.join(many ? '' : '<span class="vsdiv">vs</span>')}</div>`;
+    }
+    const stips = f ? STIPS.filter((s) => s.formats === ALL || s.formats.includes(f.id)) : [];
+    const cost = matchCost();
+    const titles = eligibleTitles();
+    const attackers = W.filter((w) => !sel.includes(w.id) && !BOOKED.has(w.id));
+    return `
+      <section class="step"><span class="n ${f ? 'done' : ''}">01</span><header><h3>Format</h3><span>${f ? f.name : 'How many wrestlers, and on how many sides'}</span></header>
+        <div class="content">${groups}</div></section>
+      <section class="step"><span class="n ${filled() ? 'done' : ''}">02</span><header><h3>Wrestlers</h3><span>${f ? `${sel.filter(Boolean).length} of ${slotsOf(f).length} picked` : 'Choose a format first'}</span></header>
+        <div class="content">${f ? slotsHtml : '<p class="note">The slots appear once you pick a format.</p>'}</div></section>
+      <section class="step"><span class="n ${stip ? 'done' : ''}">03</span><header><h3>Stipulation</h3><span>${f ? `${stips.length} for ${f.name}` : 'Depends on the format'}</span></header>
+        <div class="content">${f ? `<div class="stips">${stips.map((s) => `<button type="button" class="stip${overWith(s) ? ' over' : ''}" style="background-image:url('${s.img}')" data-stip="${s.id}" aria-pressed="${stip === s.id}"><b>${s.name}</b><small>${s.cost ? money(s.cost) : 'Free'}${overWith(s) ? ' · over budget' : ''}</small></button>`).join('')}</div>` : '<p class="note">Each format has its own list.</p>'}</div></section>
+      <section class="step"><span class="n ${title || inter ? 'done' : ''}">04</span><header><h3>On the line</h3><span>Optional</span></header>
+        <div class="content">
+          ${filled() ? (titles.length ? `<div class="belts">${titles.map((t) => `<button type="button" class="belt" data-title="${t.id}" aria-pressed="${title === t.id}"><img src="${t.img}" alt=""><span><b>${t.name}</b><small>${t.holders.length ? `Held by ${t.holders.map(nameOf).join(' & ')}` : 'Vacant · the winner takes it'}</small></span></button>`).join('')}</div>` : '<p class="note">No championship fits these wrestlers. A title needs the right division and gender, with its holders all on one side.</p>') : '<p class="note"><b>Championships</b> show up once every slot is filled: only the ones these wrestlers can fight for.</p>'}
+          <div class="toggle"><span class="t"><b>Interference</b><small>Someone not in the match attacks a participant · ${money(INTERFERENCE)}</small></span><button type="button" class="switch" role="switch" aria-checked="${inter}" aria-label="Interference" data-inter ${filled() ? '' : 'disabled'}></button></div>
+          ${inter ? `<div class="pair">
+            <label class="field"><span class="sr">Attacker</span><select class="sel" data-attacker><option value="">Attacker…</option>${attackers.map((w) => `<option value="${w.id}" ${attacker === w.id ? 'selected' : ''}>${w.name}${inFeud(w.id) ? ' · rivalry' : ''}</option>`).join('')}</select></label>
+            ${ico(I.arrow)}
+            <label class="field"><span class="sr">Target</span><select class="sel" data-target><option value="">Target…</option>${sel.filter(Boolean).map((id) => `<option value="${id}" ${target === id ? 'selected' : ''}>${nameOf(id)}</option>`).join('')}</select></label>
+          </div>` : ''}
+        </div></section>`;
+  }
+  // Card total without this segment, so editing a match does not count its old cost twice
+  const cardBase = () => (mode === 'edit' ? CARD_BEFORE - 8250 : CARD_BEFORE);
+  const overWith = (s) => cardBase() + s.cost + (inter ? INTERFERENCE : 0) > BUDGET;
+  const inFeud = (id) => FEUDS.some(([a, b]) => a.includes(id) || b.includes(id));
+  const matchCost = () => (STIPS.find((s) => s.id === stip)?.cost ?? 0) + (inter ? INTERFERENCE : 0);
+
+  function promoSlots(t) {
+    if (t === 'call_out') return [['Calling wrestler', 'initiator'], ['Target', 'target']];
+    if (t === 'tag_call_out') return [['Calling team · 1', 'initiator'], ['Calling team · 2', 'initiator'], ['Target team · 1', 'target'], ['Target team · 2', 'target']];
+    return [['Wrestler', 'initiator']];
+  }
+  function promoBody() {
+    const t = PROMOS.find((p) => p.id === promoType);
+    const slots = t ? promoSlots(t.id) : [];
+    const one = promoSel[0] && byId[promoSel[0]];
+    return `
+      <section class="step"><span class="n ${t ? 'done' : ''}">01</span><header><h3>Promo type</h3><span>${t ? t.name : 'What happens on the mic'}</span></header>
+        <div class="content"><div class="types">${PROMOS.map((p) => `<button type="button" class="type" data-ptype="${p.id}" aria-pressed="${promoType === p.id}"><span class="g">${ico(I[p.icon])}</span><b>${p.name}</b><span class="c">${p.cost ? money(p.cost) : 'Free'}</span><small>${p.desc}</small></button>`).join('')}</div></div></section>
+      <section class="step"><span class="n ${t && promoSel.filter(Boolean).length === slots.length ? 'done' : ''}">02</span><header><h3>Wrestlers</h3><span>${t ? (slots.length > 1 ? 'Who calls out, and who answers' : 'Who gets the segment') : 'Choose a type first'}</span></header>
+        <div class="content">${t ? `<div class="sides">${slots.map(([label], i) => { const w = byId[promoSel[i]]; return w
+            ? `<button type="button" class="slot" data-pslot="${i}"><span class="face"><img src="${w.img}" alt=""></span><span class="who"><b>${w.name}</b><small>${label}</small></span><span class="x">${ico(I.x)}</span></button>`
+            : `<button type="button" class="slot empty" data-pslot="${i}"><span class="face">${ico(I.plus)}</span><span class="who"><b>Choose wrestler</b><small>${label}</small></span></button>`; }).join('')}</div>` : '<p class="note">The slots depend on the type: a Call Out has a caller and a target, a Tag Team Call Out two teams.</p>'}
+          ${t?.id === 'turn' && one ? `<div class="effect">${ico(I.flip)}<span>When the show closes <b>${one.name}</b> switches <b>Face → Heel</b>.</span></div>` : ''}
+          ${t?.id === 'class_change' && one ? `<div class="effect">${ico(I.flip)}<span>When the show closes, <b>${one.name}</b> swaps primary and secondary classes. Needs in-ring level 15+.</span></div>` : ''}
+        </div></section>`;
+  }
+
+  function foot() {
+    let cost, todo;
+    if (kind === 'promo') {
+      const t = PROMOS.find((p) => p.id === promoType);
+      cost = t?.cost ?? 0;
+      const need = t ? promoSlots(t.id).length - promoSel.filter(Boolean).length : 1;
+      todo = !t ? 'Choose a promo type' : need > 0 ? `Pick ${need} more ${need === 1 ? 'wrestler' : 'wrestlers'}` : '';
+    } else {
+      cost = matchCost();
+      const f = fmt();
+      const need = f ? slotsOf(f).length - sel.filter(Boolean).length : 0;
+      todo = !f ? 'Choose a format' : need > 0 ? `Pick ${need} more ${need === 1 ? 'wrestler' : 'wrestlers'}` : !stip ? 'Choose a stipulation' : inter && !(attacker && target) ? 'Finish the interference' : '';
+    }
+    // Editing a segment: its old cost is already in the card total
+    const before = kind === 'match' ? cardBase() : mode === 'edit' ? CARD_BEFORE - 10000 : CARD_BEFORE;
+    const after = before + cost;
+    const over = after > BUDGET;
+    return `<footer class="ed-foot">
+      <dl class="receipt"><div><dt>This ${kind}</dt><dd>${cost ? money(cost) : 'Free'}</dd></div><div><dt>Card total</dt><dd class="${over ? 'bad' : ''}">${money(after)}</dd></div><div><dt>Budget left</dt><dd class="${over ? 'bad' : ''}">${money(BUDGET - after)}</dd></div></dl>
+      <span class="todo ${todo || over ? '' : 'ok'}" role="status">${ico(todo || over ? I.alert : I.check)}${todo || (over ? 'Over the budget' : 'Ready to save')}</span>
+      <div class="act"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn cut-s btn-acc" type="button" ${todo || over ? 'disabled' : ''}>${mode === 'edit' ? 'Save changes' : `Add ${kind}`}</button></div>
+    </footer>`;
+  }
+
+  const ed = document.getElementById('ed');
+  function paint() {
+    const scroll = ed.querySelector('.ed-body')?.scrollTop ?? 0;
+    ed.innerHTML = headPreview() + `<div class="ed-body">${kind === 'promo' ? promoBody() : matchBody()}</div>` + foot();
+    ed.querySelector('.ed-body').scrollTop = scroll;
+    ed.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => ed.close()));
+    ed.querySelectorAll('[data-fgroup]').forEach((b) => b.addEventListener('click', () => { fgroup = b.dataset.fgroup; paint(); }));
+    ed.querySelectorAll('[data-format]').forEach((b) => b.addEventListener('click', () => { format = b.dataset.format; const n = slotsOf(fmt()).length; sel = Array(n).fill(''); if (stip && !STIPS.find((s) => s.id === stip && (s.formats === ALL || s.formats.includes(format)))) stip = null; title = null; inter = false; paint(); }));
+    ed.querySelectorAll('[data-slot]').forEach((b) => b.addEventListener('click', (e) => {
+      if (e.target.closest('[data-clear]')) { sel[+e.target.closest('[data-clear]').dataset.clear] = ''; title = null; paint(); return; }
+      openPicker(+b.dataset.slot);
+    }));
+    ed.querySelectorAll('[data-feud]').forEach((b) => b.addEventListener('click', () => { const [a, c] = feudSuggestions()[+b.dataset.feud]; sel = [...a, ...c]; paint(); }));
+    ed.querySelectorAll('[data-stip]').forEach((b) => b.addEventListener('click', () => { stip = b.dataset.stip; paint(); }));
+    ed.querySelectorAll('[data-title]').forEach((b) => b.addEventListener('click', () => { title = title === b.dataset.title ? null : b.dataset.title; paint(); }));
+    ed.querySelector('[data-inter]')?.addEventListener('click', () => { inter = !inter; paint(); });
+    ed.querySelector('[data-attacker]')?.addEventListener('change', (e) => { attacker = e.target.value; const t = FEUDS.flatMap(([a, b]) => (a.includes(attacker) ? b : b.includes(attacker) ? a : [])).filter((id) => sel.includes(id)); if (t.length === 1) target = t[0]; paint(); });
+    ed.querySelector('[data-target]')?.addEventListener('change', (e) => { target = e.target.value; paint(); });
+    ed.querySelectorAll('[data-ptype]').forEach((b) => b.addEventListener('click', () => { promoType = b.dataset.ptype; promoSel = Array(promoSlots(promoType).length).fill(''); paint(); }));
+    ed.querySelectorAll('[data-pslot]').forEach((b) => b.addEventListener('click', () => openPicker(+b.dataset.pslot)));
+  }
+
+  // ── Picker ──
+  const pk = document.getElementById('pk');
+  function pickerHtml() {
+    const current = kind === 'promo' ? promoSel : sel;
+    const here = current[picking];
+    const list = W.filter((w) => (filter === 'all' || w.gender === filter) && w.name.toLowerCase().includes(query.toLowerCase()));
+    const label = kind === 'promo' ? promoSlots(promoType)[picking][0] : `Slot ${picking + 1}`;
+    const state = (w) => (w.id === here ? 'here' : current.includes(w.id) ? 'other' : BOOKED.has(w.id) ? 'booked' : 'free');
+    const card = (w) => {
+      const s = state(w);
+      const tag = s === 'here' ? '<span class="pill hot tag">Selected</span>' : s === 'other' ? '<span class="pill tag">In this match</span>' : s === 'booked' ? '<span class="pill tag">Booked</span>' : inFeud(w.id) ? `<span class="pill tag">${ico(I.fire)}Rivalry</span>` : '';
+      return `<li><button type="button" class="card-w${s === 'here' ? ' here' : ''}${inFeud(w.id) && s === 'free' ? ' feud' : ''}" data-pick="${w.id}" ${s === 'booked' || s === 'other' ? 'disabled' : ''} aria-label="${w.name}${s === 'booked' ? ', already booked on this card' : s === 'other' ? ', already in this match' : ''}"><img src="${w.img}" alt="" loading="lazy">${tag}<b>${w.name}</b></button></li>`;
+    };
+    const free = list.filter((w) => state(w) !== 'booked');
+    const booked = list.filter((w) => state(w) === 'booked');
+    return `<header class="pk-head">
+        <div class="top"><span><span class="kick">${label}</span><h2 id="pk-title">Choose wrestler</h2></span><button class="icon-btn" type="button" data-pk-close aria-label="Close wrestler selection">${ico(I.x)}</button></div>
+        <label class="search">${ico(I.search)}<span class="sr">Search by name</span><input type="search" placeholder="Search by name" value="${query}" data-q autocomplete="off"></label>
+        <div class="filters" role="group" aria-label="Gender filter">${[['all', 'All'], ['male', 'Men'], ['female', 'Women']].map(([v, l]) => `<button type="button" data-g="${v}" aria-pressed="${filter === v}">${l}</button>`).join('')}</div>
+      </header>
+      <div class="pk-body">
+        ${free.length ? `<p class="pk-group">Available · ${free.length}</p><ul class="roster">${free.map(card).join('')}</ul>` : '<p class="note">Nobody matches that search.</p>'}
+        ${booked.length ? `<p class="pk-group">Already on this card · ${booked.length}</p><ul class="roster">${booked.map(card).join('')}</ul>` : ''}
+      </div>`;
+  }
+  function paintPicker() {
+    pk.innerHTML = pickerHtml();
+    pk.querySelector('[data-pk-close]').addEventListener('click', () => pk.close());
+    pk.querySelectorAll('[data-g]').forEach((b) => b.addEventListener('click', () => { filter = b.dataset.g; paintPicker(); }));
+    const q = pk.querySelector('[data-q]');
+    q.addEventListener('input', () => { query = q.value; const pos = q.selectionStart; paintPicker(); const again = pk.querySelector('[data-q]'); again.focus(); again.setSelectionRange(pos, pos); });
+    pk.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => {
+      (kind === 'promo' ? promoSel : sel)[picking] = b.dataset.pick;
+      pk.close(); paint();
+      ed.querySelector(`[data-${kind === 'promo' ? 'pslot' : 'slot'}="${picking}"]`)?.focus();
+    }));
+  }
+  function openPicker(i) { picking = i; query = ''; paintPicker(); pk.showModal(); pk.querySelector('[data-q]').focus(); }
+  [ed, pk].forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
+
+  function open(which) {
+    document.querySelectorAll('[data-open]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.open === which)));
+    pk.close();
+    if (which === 'new' || which === 'picker') { kind = 'match'; mode = 'new'; format = which === 'picker' ? '1v1' : null; sel = which === 'picker' ? ['', ''] : []; stip = null; title = null; inter = false; attacker = target = ''; }
+    if (which === 'edit') { kind = 'match'; mode = 'edit'; format = '2v2'; sel = ['flammer', 'iyo_sky', 'chelsea_green', 'kairi_sane']; stip = 'tables'; title = 'wtag'; inter = true; attacker = 'jaida_parker'; target = 'iyo_sky'; }
+    if (which === 'promo') { kind = 'promo'; mode = 'new'; promoType = null; promoSel = []; }
+    if (which === 'turn') { kind = 'promo'; mode = 'edit'; promoType = 'turn'; promoSel = ['bianca_belair']; }
+    fgroup = FORMATS.find((x) => x.id === format)?.group ?? 'Singles';
+    paint();
+    if (!ed.open) ed.showModal();
+    if (which === 'picker') openPicker(0);
+  }
+
+  const BRANDS = { raw: ['#E2231A', '#fff'], smackdown: ['#0078FF', '#fff'], nxt: ['#FFC72C', '#111'], ecw: ['#A259FF', '#fff'], wcw: ['#e08651', '#111'] };
+  document.querySelectorAll('[data-brand]').forEach((b) => b.addEventListener('click', () => {
+    const [c, on] = BRANDS[b.dataset.brand];
+    document.querySelectorAll('[data-brand]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    document.documentElement.style.setProperty('--accent', c);
+    document.documentElement.style.setProperty('--accent-on', on);
+  }));
+
+  const params = new URLSearchParams(location.search);
+  if (params.get('part')) document.body.classList.add('part-' + params.get('part'));
+  open(params.get('open') || 'new');
+</script>
+</body>
+</html>

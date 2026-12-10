@@ -1,17 +1,18 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { LoaderCircle, TriangleAlert, UserMinus, X } from "lucide-react";
+import { LoaderCircle, TriangleAlert } from "lucide-react";
 
 import { useTerminateContract } from "../../hooks/market/useTerminateContract";
 
 import type { TerminateContractResult } from "../../types/market/marketContracts.types";
 
-import "./TerminateContractModal.scss";
+import ContractModalHead from "./ContractModalHead";
 
 interface TerminateContractModalProps {
   careerId: string;
   membershipId: string;
   wrestlerName: string;
+  wrestlerImage?: string | null;
   hasChampionships: boolean;
   hasActiveRivalries: boolean;
   onClose: () => void;
@@ -37,6 +38,7 @@ export default function TerminateContractModal({
   careerId,
   membershipId,
   wrestlerName,
+  wrestlerImage = null,
   hasChampionships,
   hasActiveRivalries,
   onClose,
@@ -140,7 +142,7 @@ export default function TerminateContractModal({
   return (
     <dialog
       ref={dialogRef}
-      className="terminate-contract-modal"
+      className="contract-modal is-danger"
       aria-labelledby={headingId}
       aria-describedby={descriptionId}
       onCancel={(event) => {
@@ -165,75 +167,70 @@ export default function TerminateContractModal({
         }
       }}
     >
-      <header className="terminate-contract-modal__header">
-        <div>
-          <h2 id={headingId}>Release wrestler</h2>
-          <p>{wrestlerName}</p>
-        </div>
-
-        <button
-          className="terminate-contract-modal__close"
-          type="button"
-          aria-label="Close termination form"
-          disabled={isTerminating}
-          onClick={requestClose}
-        >
-          <X size={20} aria-hidden="true" />
-        </button>
-      </header>
+      <ContractModalHead
+        headingId={headingId}
+        action="Release wrestler"
+        wrestlerName={wrestlerName}
+        wrestlerImage={wrestlerImage}
+        closeLabel="Close release form"
+        isBusy={isTerminating}
+        onClose={requestClose}
+      />
 
       <form
-        className="terminate-contract-modal__form"
+        className="contract-modal__form"
         onSubmit={handleSubmit}
         aria-busy={isTerminating}
       >
-        <p id={descriptionId} className="terminate-contract-modal__description">
-          End {wrestlerName}&apos;s current contract and release them from your
-          roster.
-        </p>
+        <div className="contract-modal__scroll" id={consequencesId}>
+          <p id={descriptionId} className="contract-modal__intro">
+            End {wrestlerName}&apos;s current contract and release them from
+            your roster.
+          </p>
 
-        <section className="terminate-contract-modal__impact" id={consequencesId}>
-          <h3>What will change</h3>
-          <ul className="terminate-contract-modal__consequences">
-            <li>The wrestler will become available in Market.</li>
-            <li>Career statistics and history will be preserved.</li>
-            <li>There is no termination cost or refund.</li>
-          </ul>
           {(hasChampionships || hasActiveRivalries) && (
-            <div className="terminate-contract-modal__important">
-              <h4>
+            <section className="contract-modal__warning">
+              <h3>
                 <TriangleAlert size={17} aria-hidden="true" />
                 Titles and rivalries
-              </h4>
+              </h3>
               <ul>
                 {hasChampionships && (
                   <li>
-                    All currently held championships will become vacant, including
-                    the entire championship for shared titles.
+                    All currently held championships will become vacant,
+                    including the entire championship for shared titles.
                   </li>
                 )}
                 {hasActiveRivalries && (
                   <li>Active rivalries will become inactive.</li>
                 )}
               </ul>
-            </div>
+            </section>
           )}
-        </section>
 
-        <p className="terminate-contract-modal__notice">
-          Wrestlers booked in pending shows must be removed from their matches,
-          promos and interferences before their contract can end.
-        </p>
+          <section aria-label="What will change">
+            <ul className="contract-modal__impact">
+              <li>The wrestler will become available in the market.</li>
+              <li>Career statistics and history will be preserved.</li>
+              <li>There is no termination cost or refund.</li>
+            </ul>
+          </section>
 
-        {errorMessage && (
-          <p className="terminate-contract-modal__error" role="alert">
-            {errorMessage}
+          <p className="contract-modal__notice">
+            Wrestlers booked in pending shows must be removed from their
+            matches, promos and interferences before their contract can end.
           </p>
-        )}
 
-        <footer className="terminate-contract-modal__actions">
+          {errorMessage && (
+            <p className="contract-modal__error" role="alert">
+              {errorMessage}
+            </p>
+          )}
+        </div>
+
+        <footer className="contract-modal__actions">
           <button
-            className="terminate-contract-modal__button"
+            className="contract-modal__button"
             type="button"
             disabled={isTerminating}
             autoFocus
@@ -241,19 +238,20 @@ export default function TerminateContractModal({
           >
             Keep contract
           </button>
-
           <button
-            className="terminate-contract-modal__button terminate-contract-modal__button--danger"
+            className="contract-modal__button is-danger"
             type="submit"
             disabled={isTerminating}
             aria-describedby={consequencesId}
           >
-            {isTerminating ? (
-              <LoaderCircle className="terminate-contract-modal__spinner" size={17} aria-hidden="true" />
-            ) : (
-              <UserMinus size={17} aria-hidden="true" />
+            {isTerminating && (
+              <LoaderCircle
+                className="contract-modal__spinner"
+                size={17}
+                aria-hidden="true"
+              />
             )}
-            {isTerminating ? "Releasing…" : "Release wrestler"}
+            {isTerminating ? "Releasing…" : "Release"}
           </button>
         </footer>
       </form>

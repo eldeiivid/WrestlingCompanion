@@ -5,15 +5,13 @@ body:has(.mygm-layout) {
 }
 
 .mygm-layout {
-  --shell-ink: color-mix(
-    in srgb,
-    var(--career-accent, #{t.$brand}) 50%,
-    #{t.$text}
-  );
-  --career-sidebar-expanded: 248px;
-  --career-sidebar-rail: 76px;
-  --career-sidebar-width: var(--career-sidebar-expanded);
-  --career-bottom-space: calc(112px + env(safe-area-inset-bottom, 0px));
+  // Show-colour accent tokens (STYLE-GUIDE §2.2); --accent and --accent-on come from MyGmLayout.tsx
+  --accent-text: color-mix(in srgb, var(--accent) 65%, #fff);
+  --accent-fill: var(--accent);
+  --accent-soft: color-mix(in srgb, var(--accent) 32%, transparent);
+  --accent-tint: color-mix(in srgb, var(--accent) 70%, transparent);
+  --shell-ink: var(--accent-text);
+  --career-bottom-space: calc(96px + env(safe-area-inset-bottom, 0px));
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -48,8 +46,8 @@ body:has(.mygm-layout) {
     }
   }
 
-  > .career-header {
-    grid-column: 1 / -1;
+  > .career-top {
+    grid-column: 1;
     grid-row: 1;
   }
 
@@ -60,15 +58,17 @@ body:has(.mygm-layout) {
     grid-row: 2;
 
     width: 100%;
-    max-width: 1600px;
     min-width: 0;
     min-height: 0;
     overflow-y: auto;
-    margin: 0 auto;
-    padding: 24px 16px var(--career-bottom-space);
+    margin: 0;
+    padding: 24px 0 var(--career-bottom-space);
     background:
-      radial-gradient(ellipse 720px 440px at 100% 0%, color-mix(in srgb, var(--career-accent) 8%, transparent), transparent 75%),
-      radial-gradient(ellipse 600px 500px at 0% 75%, rgba(t.$brand, .035), transparent 75%),
+      radial-gradient(
+        ellipse 720px 440px at 100% 0%,
+        color-mix(in srgb, var(--career-accent) 8%, transparent),
+        transparent 75%
+      ),
       t.$background;
 
     overscroll-behavior-y: contain;
@@ -76,10 +76,11 @@ body:has(.mygm-layout) {
     scrollbar-width: thin;
     scroll-padding-top: 24px;
     scroll-padding-bottom: var(--career-bottom-space);
+  }
 
-    > * {
-      margin-inline: auto;
-    }
+  // Shared container (tokens mixin): every career screen lines up with the top bar
+  &__container {
+    @include t.container;
   }
 
   &__notice {
@@ -131,6 +132,56 @@ body:has(.mygm-layout) {
         color: t.$text;
       }
     }
+  }
+
+  // Season check before every career screen (STYLE-GUIDE §10.1): page-shaped placeholder,
+  // shown only if the check takes a moment so quick navigations do not flash.
+  &__checking {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+
+    > span {
+      @include t.skeleton;
+      display: block;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: wb-enter 0.3s ease 250ms backwards;
+    }
+  }
+
+  &__checking-hero {
+    grid-column: 1 / -1;
+    height: 320px;
+
+    @media (min-width: t.$screen-md-min) {
+      height: 420px;
+    }
+  }
+
+  &__checking-head {
+    grid-column: 1 / -1;
+    width: 220px;
+    height: 30px;
+    margin-top: 18px;
+  }
+
+  &__checking-card {
+    height: 220px;
+
+    @media (max-width: #{t.$screen-md-min - 1px}) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  &__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   &__status {
@@ -201,87 +252,20 @@ body:has(.mygm-layout) {
   min-height: 100%;
 }
 
-@media (min-width: t.$screen-sm-min) {
-  .mygm-layout__content {
-    padding: 28px 24px var(--career-bottom-space);
-  }
-}
-
-@media (min-width: t.$screen-lg-min) {
+@media (min-width: t.$screen-xl-min) {
   .mygm-layout {
-    --career-bottom-space: 32px;
-
-    grid-template-columns:
-      var(--career-sidebar-width)
-      minmax(0, 1fr);
-
-    &:has(> .career-navigation__desktop[data-sidebar-mode="collapsed"]),
-    &:has(> .career-navigation__desktop[data-sidebar-mode="hover"]) {
-      --career-sidebar-width: var(--career-sidebar-rail);
-    }
+    --career-bottom-space: 48px;
 
     &__content {
-      grid-column: 2;
-      max-width: none;
-      margin: 0;
-      padding: 32px;
-      border: 1px solid rgba(t.$text, 0.07);
-      border-right: 0;
-      border-bottom: 0;
-      border-top-left-radius: 28px;
+      padding: 32px 0 var(--career-bottom-space);
       scroll-padding-top: 32px;
     }
   }
 }
 
-@media (min-width: t.$screen-xl-min) {
-  .mygm-layout__content {
-    padding-right: 36px;
-    padding-left: 36px;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .mygm-layout {
-    transition: grid-template-columns 220ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
   .mygm-layout__notice button,
   .mygm-layout__status button {
     transition: border-color 160ms ease;
-  }
-}
-
-// Keep the mobile scroll viewport stable when the header collapses.
-@media (max-width: 767px) {
-  .mygm-layout {
-    position: relative;
-    grid-template-rows: 0 minmax(0, 1fr);
-
-    > .career-header {
-      position: absolute;
-      inset: 0 0 auto;
-      width: 100%;
-      min-width: 0;
-    }
-
-    &__content {
-      box-sizing: border-box;
-      height: 100%;
-      padding-top: calc(var(--career-header-expanded-height, 160px) + 24px);
-
-      // The header's reserved space scrolls with the page.
-      // Browser anchoring must not compensate for header changes.
-      overflow-anchor: none;
-
-      // Leave room for the compact header when focusing controls.
-      scroll-padding-top: 80px;
-    }
-  }
-}
-
-@media (min-width: 576px) and (max-width: 767px) {
-  .mygm-layout__content {
-    padding-top: calc(var(--career-header-expanded-height, 180px) + 28px);
   }
 }

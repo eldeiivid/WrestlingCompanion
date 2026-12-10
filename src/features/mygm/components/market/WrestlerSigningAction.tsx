@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { UserPlus } from "lucide-react";
 
 import SignWrestlerModal from "./SignWrestlerModal";
 
@@ -9,12 +8,13 @@ import type {
 } from "../../types/market/marketContracts.types";
 import type { MyGmCareerDetails } from "../../types/mygm.types";
 
-import "./WrestlerSigningAction.scss";
+import "./WrestlerContractActions.scss";
 
 interface WrestlerSigningActionProps {
   career: MyGmCareerDetails;
   wrestler: SigningWrestlerReference;
   wrestlerName: string;
+  wrestlerImage?: string | null;
   onSigned: (result: SignWrestlerResult) => void;
 }
 
@@ -22,6 +22,7 @@ export default function WrestlerSigningAction({
   career,
   wrestler,
   wrestlerName,
+  wrestlerImage = null,
   onSigned,
 }: WrestlerSigningActionProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -32,19 +33,13 @@ export default function WrestlerSigningAction({
   }
 
   return (
-    <section className="wrestler-signing-action" aria-label="Sign wrestler">
-      <div className="wrestler-signing-action__heading">
-        <h2>Add to your roster</h2>
-        <p>Enter the contract details from your game to sign this wrestler.</p>
-      </div>
-
+    <>
       <button
-        className="wrestler-signing-action__button"
+        className="wrestler-contract-actions__button is-primary"
         type="button"
         aria-haspopup="dialog"
         onClick={() => setIsOpen(true)}
       >
-        <UserPlus size={17} aria-hidden="true" />
         Sign wrestler
       </button>
 
@@ -53,6 +48,7 @@ export default function WrestlerSigningAction({
           careerId={career.id}
           wrestler={wrestler}
           wrestlerName={wrestlerName}
+          wrestlerImage={wrestlerImage}
           currentTick={career.current_tick}
           financesEnabled={career.finances_enabled}
           budgetAvailable={career.budget_total}
@@ -60,6 +56,6 @@ export default function WrestlerSigningAction({
           onSigned={handleSigned}
         />
       )}
-    </section>
+    </>
   );
 }

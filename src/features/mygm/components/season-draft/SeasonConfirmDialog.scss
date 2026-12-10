@@ -1,0 +1,51 @@
+@use "../../../../styles/tokens" as t;
+
+// "Start Season N?" on the contract dialog frame (ContractModal.scss), headed by the brand's stage
+.season-confirm {
+  &__head {
+    min-height: 130px;
+    background-image: var(--season-stage);
+    background-position: center 30%;
+    background-blend-mode: normal;
+
+    &::before {
+      background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--card) 40%, transparent),
+        var(--card)
+      );
+    }
+
+    h2 {
+      max-width: none;
+    }
+  }
+
+  &__list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+    line-height: 1.45;
+
+    li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      color: var(--muted);
+    }
+
+    svg {
+      flex: none;
+      margin-top: 1px;
+      color: var(--accent-text);
+    }
+
+    b {
+      color: var(--text);
+      font-weight: 600;
+    }
+  }
+}

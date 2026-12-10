@@ -1,283 +1,158 @@
-import { useId, useState } from "react";
-import type { CSSProperties } from "react";
-import { Star, Swords, Trophy, UserRound } from "lucide-react";
+import { useId } from "react";
+import { Coins, Hand, Star, Trophy } from "lucide-react";
 
-import ShowDetailRivalryOutcome from "./ShowDetailRivalryOutcome";
-
+import {
+  formatAmount,
+  isWinningSide,
+  matchSides,
+  moneyFormatter,
+  segmentRivalries,
+  sideNames,
+} from "../../rules/showDetail";
 import type {
   ShowDetailMatch,
-  ShowDetailMatchParticipant,
   ShowDetailTitleResult,
 } from "../../types/show-history/showDetail.types";
+import { Fact, MatchFaces, RatingMeter, RivalryFact } from "./ShowDetailParts";
 
 import "./ShowDetailMatchCard.scss";
 
 interface ShowDetailMatchCardProps {
   match: ShowDetailMatch;
+  role: "Main event" | "Opener" | null;
+  isBest: boolean;
   financesRecorded: boolean;
-  positionLabel?: string;
-  isMainEvent: boolean;
-}
-
-interface MatchTeam {
-  side: number;
-  participants: ShowDetailMatchParticipant[];
 }
 
 const titleResultLabels: Record<ShowDetailTitleResult, string> = {
   retained: "Successful defense",
-  changed: "Title changed hands",
+  changed: "New champion",
   awarded: "Vacant title awarded",
-  unrecorded: "Title result not recorded",
+  unrecorded: "Result not recorded",
 };
 
-const moneyFormatter = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
-
-function AssetImage({
-  src,
-  kind,
-}: {
-  src: string | null;
-  kind: "wrestler" | "title";
-}) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
-
-  if (src && src !== failedUrl) {
-    return (
-      <img
-        src={src}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        onError={() => setFailedUrl(src)}
-      />
-    );
-  }
-
-  return kind === "title" ? (
-    <Trophy size={32} strokeWidth={1.25} />
-  ) : (
-    <UserRound size={48} strokeWidth={1.25} />
-  );
-}
-
-function getTeams(match: ShowDetailMatch): MatchTeam[] {
-  const teams = new Map<number, ShowDetailMatchParticipant[]>();
-
-  for (const participant of match.participants) {
-    const members = teams.get(participant.side) ?? [];
-
-    members.push(participant);
-    teams.set(participant.side, members);
-  }
-
-  return [...teams.entries()]
-    .sort(([firstSide], [secondSide]) => firstSide - secondSide)
-    .map(([side, participants]) => ({
-      side,
-      participants,
-    }));
-}
-
+// A match of the running order (c-show-detail.html §3): names and result on the left, the faces with
+// the brush VS on the right; the main event is taller and lit by a spotlight
 export default function ShowDetailMatchCard({
   match,
+  role,
+  isBest,
   financesRecorded,
-  positionLabel,
-  isMainEvent,
 }: ShowDetailMatchCardProps) {
   const headingId = useId();
-  const teams = getTeams(match);
+  const sides = matchSides(match.participants);
+  const isMulti = sides.length > 2;
+  const isMain = role === "Main event";
+  const winners = sides.find(isWinningSide);
+  const cost = financesRecorded
+    ? formatAmount(match.cost, moneyFormatter)
+    : null;
 
-  const mobileColumns =
-    teams.length === 4 ? 2 : Math.max(1, Math.min(teams.length, 3));
-
-  const teamStyle = {
-    "--match-mobile-columns": mobileColumns,
-    "--match-desktop-columns": Math.max(1, Math.min(teams.length, 6)),
-  } as CSSProperties;
-
-  const rivalries = match.rivalries?.length ? match.rivalries : [match.rivalry];
+  const classes = [
+    "show-match",
+    isMain && "is-main",
+    isMulti && "is-multi",
+  ].filter(Boolean);
 
   return (
-    <article
-      className="show-match-card"
-      data-main-event={isMainEvent}
-      aria-labelledby={headingId}
-    >
-      <div className="show-match-card__hero">
-        <header className="show-match-card__header">
-          <div className="show-match-card__identity">
-            <p className="show-match-card__position">
-              <span>{match.position}</span>
-              <Swords size={14} aria-hidden="true" />
-              Match
-              {positionLabel && (
-                <span className="show-match-card__position-label">
-                  · {positionLabel}
+    <article className={classes.join(" ")} aria-labelledby={headingId}>
+      <MatchFaces match={match} className="show-match__faces" />
+
+      <div className="show-match__copy">
+        {isMain && <span className="show-match__label">Main event</span>}
+        <div className="show-match__tags">
+          {role && !isMain && <span className="show-match__pill">{role}</span>}
+          {isBest && (
+            <span className="show-match__pill is-hot">
+              <Star size={13} aria-hidden="true" />
+              Match of the night
+            </span>
+          )}
+          <span className="show-match__kick">
+            {match.label}
+            {match.stipulation_name && ` · ${match.stipulation_name}`}
+          </span>
+        </div>
+
+        <h3 id={headingId}>
+          {isMulti || sides.length === 0
+            ? match.label
+            : sides.map((side, index) => (
+                <span key={index}>
+                  {index > 0 && <span className="show-match__vs"> vs </span>}
+                  {sideNames(side)}
                 </span>
-              )}
-            </p>
-
-            <h3 id={headingId}>{match.label}</h3>
-
-            {match.stipulation_name && (
-              <p className="show-match-card__stipulation">
-                {match.stipulation_name}
-              </p>
-            )}
-          </div>
-
-          <p className="show-match-card__rating">
-            <span className="show-match-card__sr-only">Match rating: </span>
-            <Star size={18} aria-hidden="true" />
-
-            {match.rating === null ? (
-              <span>Not rated</span>
-            ) : (
-              <>
-                <strong>{match.rating}</strong>
-                <span>
-                  / 5<span className="show-match-card__sr-only"> stars</span>
-                </span>
-              </>
-            )}
-          </p>
-        </header>
-
-        {teams.length > 0 ? (
-          <div className="show-match-card__matchup">
-            <ul
-              className={`show-match-card__teams${
-                teams.length > 2 ? " show-match-card__teams--multi" : ""
-              }`}
-              style={teamStyle}
-            >
-              {teams.map((team) => {
-                const isWinner =
-                  team.participants.length > 0 &&
-                  team.participants.every(
-                    (participant) => participant.result === "winner",
-                  );
-
-                return (
-                  <li
-                    key={team.side}
-                    className={`show-match-card__team${
-                      isWinner ? " show-match-card__team--winner" : ""
-                    }`}
-                  >
-                    <div className="show-match-card__team-header">
-                      <h4>Team {team.side}</h4>
-                    </div>
-
-                    <ul className="show-match-card__members">
-                      {team.participants.map((participant) => (
-                        <li
-                          className="show-match-card__member"
-                          key={participant.wrestler_id}
-                        >
-                          <span
-                            className="show-match-card__portrait"
-                            aria-hidden="true"
-                          >
-                            <AssetImage
-                              src={participant.image_url}
-                              kind="wrestler"
-                            />
-                          </span>
-
-                          <span className="show-match-card__member-name">
-                            {participant.name}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-
-                    {isWinner && (
-                      <span className="show-match-card__winner">
-                        {team.participants.length === 1 ? "Winner" : "Winners"}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-
-            {teams.length === 2 && (
-              <span className="show-match-card__versus" aria-hidden="true">
-                VS
-              </span>
-            )}
-          </div>
-        ) : (
-          <p className="show-match-card__missing">Participants not recorded.</p>
-        )}
-      </div>
-
-      <div className="show-match-card__content">
-        {match.outcome === "draw" && (
-          <p className="show-match-card__note">This match ended in a draw.</p>
-        )}
-
-        {match.outcome === "no_contest" && (
-          <p className="show-match-card__note">
-            This match ended in a no contest.
-          </p>
-        )}
-
-        {match.titles.length > 0 && (
-          <section className="show-match-card__section">
-            <h4>Championships</h4>
-
-            <ul className="show-match-card__titles">
-              {match.titles.map((title) => (
-                <li key={title.id}>
-                  <span
-                    className="show-match-card__title-image"
-                    aria-hidden="true"
-                  >
-                    <AssetImage src={title.image_url} kind="title" />
-                  </span>
-
-                  <div>
-                    <strong>{title.name}</strong>
-                    <span>{titleResultLabels[title.result]}</span>
-                  </div>
-                </li>
               ))}
-            </ul>
-          </section>
-        )}
+        </h3>
 
-        {match.interference && (
-          <section className="show-match-card__section">
-            <h4>Interference</h4>
-            <p>
-              {match.interference.wrestler_name}
-              {" → "}
-              {match.interference.target_wrestler_name}
-            </p>
-          </section>
+        {isMulti && (
+          <span className="show-match__note">
+            {sides.map(sideNames).join(" vs ")}
+          </span>
         )}
-
-        {rivalries.map((rivalry) => (
-          <ShowDetailRivalryOutcome
-            key={rivalry.id ?? `${match.id}:no-rivalry`}
-            rivalry={rivalry}
-          />
-        ))}
-
-        {financesRecorded && (
-          <p className="show-match-card__cost">
-            <span>Match cost</span>
-            <strong>{moneyFormatter.format(BigInt(match.cost))}</strong>
-          </p>
+        {sides.length === 0 && (
+          <span className="show-match__note">Participants not recorded</span>
         )}
+        <span className="show-match__note">
+          {match.outcome === "draw" ? (
+            "Ended in a draw"
+          ) : match.outcome === "no_contest" ? (
+            "No contest"
+          ) : winners ? (
+            <>
+              {winners.length > 1 ? "Winners" : "Winner"}:{" "}
+              <b>{sideNames(winners)}</b>
+            </>
+          ) : (
+            "Result not recorded"
+          )}
+        </span>
+
+        <span className="show-match__rating">
+          <span className="show-match__sr">Match rating: </span>
+          {match.rating === null ? (
+            <span className="show-match__unrated">Not rated</span>
+          ) : (
+            <>
+              {match.rating}
+              <small> / 5</small>
+            </>
+          )}
+          <RatingMeter rating={match.rating} />
+        </span>
       </div>
+
+      <ul className="show-match__facts">
+        {match.titles.map((title) => (
+          <Fact
+            key={title.id}
+            isHot={title.result === "changed" || title.result === "awarded"}
+            icon={
+              title.image_url ? (
+                <img src={title.image_url} alt="" loading="lazy" />
+              ) : (
+                <Trophy size={16} aria-hidden="true" />
+              )
+            }
+          >
+            <b>{title.name}</b> · {titleResultLabels[title.result]}
+          </Fact>
+        ))}
+        {match.interference && (
+          <Fact icon={<Hand size={16} aria-hidden="true" />}>
+            <b>{match.interference.wrestler_name}</b> interfered on{" "}
+            {match.interference.target_wrestler_name}
+          </Fact>
+        )}
+        {segmentRivalries(match).map((rivalry, index) => (
+          <RivalryFact key={rivalry.id ?? index} rivalry={rivalry} />
+        ))}
+        {cost && (
+          <Fact icon={<Coins size={16} aria-hidden="true" />}>
+            Cost <b>{cost}</b>
+          </Fact>
+        )}
+      </ul>
     </article>
   );
 }

@@ -1,8 +1,8 @@
 @use "../../../../../styles/tokens" as t;
+@use "../dashboard";
 
+// Rivalry detail (STYLE-GUIDE §7 · c-dashboard.html): bottom sheet on phones, centred dialog from 576px.
 .rivalry-modal {
-  --modal-accent: var(--career-accent, #{t.$brand});
-  --modal-ink: color-mix(in srgb, var(--modal-accent) 40%, #{t.$text});
   position: fixed;
   box-sizing: border-box;
   inset: auto 0 0;
@@ -12,290 +12,396 @@
   margin: 0;
   padding: 0;
   overflow: hidden;
-  border: 1px solid rgba(t.$text, .12);
-  border-bottom: 0;
-  border-radius: 24px 24px 0 0;
-  background: t.$background;
-  color: t.$text;
+  background: var(--card);
+  border: 0;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+  color: var(--text);
   font-size: 1rem;
-  box-shadow: 0 24px 80px rgba(#000, .5);
 
   &[open] {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
   }
+
   &::backdrop {
-    background: rgba(#080a10, .78);
+    background: rgba(5, 6, 9, 0.8);
     backdrop-filter: blur(8px);
   }
-  &__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 20px;
-    border-bottom: 1px solid rgba(t.$text, .1);
-    background: t.$surface;
+
+  @media (min-width: t.$screen-sm-min) {
+    inset: 0;
+    width: calc(100% - 48px);
+    max-width: 880px;
+    max-height: 90dvh;
+    margin: auto;
+    border-radius: t.$radius-card;
   }
-  &__header-copy {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-    h2 {
-      margin: 0;
-      font-size: 1.25rem;
-      font-weight: 650;
-      letter-spacing: -.025em;
-      line-height: 1.4;
-    }
+
+  &__sr {
+    @include dashboard.sr-only;
   }
-  &__header-icon { display: flex; flex-shrink: 0; color: var(--modal-ink); }
+
   &__close {
+    position: absolute;
+    z-index: 3;
+    top: 12px;
+    right: 12px;
     display: grid;
     place-items: center;
-    flex-shrink: 0;
     width: 44px;
     height: 44px;
     padding: 0;
-    border: 1px solid rgba(t.$text, .12);
+    background: rgba(0, 0, 0, 0.55);
+    border: 0;
     border-radius: 50%;
-    background: rgba(t.$text, .035);
-    color: t.$text;
+    color: var(--text);
+    backdrop-filter: blur(6px);
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--accent-fill);
+        color: var(--accent-on);
+      }
+    }
   }
+
   &__content {
     min-width: 0;
     min-height: 0;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
     overflow-y: auto;
     overscroll-behavior-y: contain;
     scrollbar-width: thin;
-    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+    scrollbar-color: #2a2d38 transparent;
   }
-  &__hero {
-    position: relative;
-    isolation: isolate;
-    min-width: 0;
-    overflow: hidden;
-    padding: 24px 20px 28px;
-    background:
-      linear-gradient(180deg, rgba(t.$background,.25), rgba(t.$background,.2) 40%, t.$background 90%),
-      url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/rivalry-bg-3.webp") center top / cover,
-      t.$background;
+
+  :focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 3px;
   }
-  &__badges {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 20px;
-    color: t.$text-muted;
-    font-size: 1rem;
-    line-height: 1.5;
-    .is-active { color: var(--modal-ink); }
-  }
-  &__hero-copy {
-    position: relative;
-    z-index: 2;
-    margin-top: 24px;
-    h3 {
-      margin: 0;
-      font-size: clamp(1.75rem, 4vw, 2.25rem);
-      font-weight: 750;
-      line-height: 1.2;
-      letter-spacing: -.035em;
+
+  // Stage: both sides face off over the rivalry texture, copy over the fade below
+  &__stage {
+    @include dashboard.scene("rivalry-bg-3.webp");
+    min-height: 380px;
+    padding: 20px;
+    border-radius: 0;
+
+    @media (min-width: t.$screen-md-min) {
+      min-height: 460px;
+      padding: 28px 32px;
+    }
+
+    &::before {
+      background: linear-gradient(
+        0deg,
+        var(--card) 18%,
+        color-mix(in srgb, var(--card) 60%, transparent) 38%,
+        transparent 60%
+      );
+      opacity: 1;
+    }
+
+    h2 {
+      margin: 6px 0 0;
+      @include t.display;
+      font-size: 32px;
+      line-height: 0.92;
       text-wrap: balance;
+      overflow-wrap: anywhere;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+
+      @media (min-width: t.$screen-md-min) {
+        font-size: 46px;
+      }
+    }
+  }
+
+  &__photos {
+    position: absolute;
+    z-index: -2;
+    inset: 0 0 30% 0;
+    display: flex;
+
+    @media (min-width: t.$screen-md-min) {
+      inset: 0 6% 24%;
+    }
+  }
+
+  &__side {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__ph {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+
+    + .rivalry-modal__ph {
+      margin-left: -18%;
+    }
+
+    img {
+      @include dashboard.photo-fade;
+      position: absolute;
+      inset: 0;
+    }
+  }
+
+  &__initials {
+    position: absolute;
+    top: 30%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 50%;
+    @include t.display;
+    font-size: 22px;
+    transform: translateX(-50%);
+  }
+
+  &__extra {
+    position: absolute;
+    bottom: 14%;
+    padding: 2px 8px;
+    background: rgba(0, 0, 0, 0.7);
+    border-radius: 999px;
+    @include t.display(700, false);
+    font-size: 13px;
+  }
+
+  &__side--1 &__extra {
+    left: 8px;
+  }
+
+  &__side--2 &__extra {
+    right: 8px;
+  }
+
+  &__vs {
+    @include dashboard.vs-art(84px, 104px);
+    z-index: 1;
+    top: 30%;
+    left: 50%;
+    transform: translateX(-50%);
+
+    @media (min-width: t.$screen-md-min) {
+      width: 120px;
+      height: 148px;
+    }
+  }
+
+  &__pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  &__pill {
+    @include dashboard.pill;
+
+    &.is-hot {
+      background: var(--accent-fill);
+      color: var(--accent-on);
+    }
+  }
+
+  &__matchup {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+  }
+
+  &__level {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  // The story so far: stat row
+  &__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 32px;
+    margin: 0;
+    padding: 18px 20px 22px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+
+    @media (min-width: t.$screen-md-min) {
+      padding-inline: 32px;
+    }
+
+    > div {
+      min-width: 0;
+    }
+
+    dt {
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    dd {
+      margin: 2px 0 0;
+      @include t.display;
+      font-size: 24px;
+      line-height: 1;
       overflow-wrap: anywhere;
     }
   }
-  &__level { margin-top: 24px; }
-  &__overview, &__history { min-width: 0; margin: 0 20px; }
-  &__overview {
-    padding: 28px 0;
-    border-top: 1px solid rgba(t.$text,.1);
-    border-bottom: 1px solid rgba(t.$text,.1);
-    > h3 { margin: 0 0 24px; font-size: 1.375rem; letter-spacing: -.025em; }
+
+  &__winner dd {
+    color: var(--accent-text);
   }
-  &__facts {
-    display: grid;
-    grid-template-columns: repeat(2,minmax(0,1fr));
-    gap: 24px;
-    margin: 0;
-    > div { min-width: 0; }
-    dt { margin-bottom: 8px; color: t.$text-muted; font-size: 1rem; line-height: 1.5; }
-    dd { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
+
+  &__history {
+    min-width: 0;
+    padding: 24px 20px 0;
+
+    @media (min-width: t.$screen-md-min) {
+      padding-inline: 32px;
+    }
   }
-  &__facts > &__winner {
-    grid-column: 1 / -1;
-    padding-left: 16px;
-    border-left: 3px solid var(--modal-ink);
-    dd { color: var(--modal-ink); }
+
+  &__skeleton {
+    @include t.skeleton;
+    display: block;
+    height: 380px;
+    border-radius: 0;
+
+    @media (min-width: t.$screen-md-min) {
+      height: 460px;
+    }
   }
-  &__history { padding-top: 28px; }
+
   &__state {
     display: grid;
     place-content: center;
     justify-items: center;
-    gap: 20px;
+    gap: 16px;
     min-height: 260px;
-    padding: 24px;
-    color: t.$text-muted;
+    padding: 64px 24px 24px;
     text-align: center;
-    p { margin: 0; font-size: 1rem; line-height: 1.7; overflow-wrap: anywhere; }
-  }
-  &__error { color: t.$error; }
-  &__button {
-    min-height: 48px;
-    padding: 10px 18px;
-    border: 1px solid t.$border;
-    border-radius: 12px;
-    background: t.$surface;
-    color: t.$text;
-    font-size: 1rem;
-    font-weight: 600;
-  }
-  :focus-visible { outline: 2px solid var(--modal-ink); outline-offset: 3px; }
 
-  // Keep every participant in the detail view, including large stables.
-  .rivalry-participants {
-    position: relative;
-    z-index: 1;
-    grid-template-columns: minmax(0,1fr) 28px minmax(0,1fr);
-    gap: 6px;
-  }
-  .rivalry-participants__side-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    font-size: 1rem;
-  }
-  .rivalry-participants__members {
-    align-items: start;
-    gap: 20px 0;
-    > li { flex: 1 1 45%; max-width: none; }
-  }
-  .rivalry-participants__portrait {
-    height: 260px;
-    aspect-ratio: auto;
-    overflow: visible;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    img {
-      inset: 0 auto auto 50%;
-      width: auto;
-      max-width: none;
-      height: 100%;
-      transform: translateX(-50%);
-      background: transparent;
-      object-fit: cover;
-      object-position: center top;
-      mask-image: linear-gradient(#000 75%,transparent);
+    p {
+      margin: 0;
+      color: t.$error;
+      font-size: 14px;
+      overflow-wrap: anywhere;
     }
-    > span {
-      display: grid;
-      place-items: center;
-      width: 56px;
-      height: 56px;
-      border: 1px solid rgba(t.$text,.12);
-      border-radius: 50%;
-      background: t.$surface;
-      font-size: 1rem;
+
+    button {
+      min-height: 40px;
+      padding: 8px 16px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 0;
+      border-radius: 999px;
+      color: var(--text);
+      @include t.display(700, false);
+      font-size: 15px;
     }
   }
-  .rivalry-participants__side:has(li:nth-child(2)) .rivalry-participants__portrait { height: 210px; }
-  .rivalry-participants__member figcaption {
-    position: relative;
-    z-index: 2;
-    margin: 0;
-    padding: 0 4px;
-    color: t.$text;
-    font-size: 1rem;
-    font-weight: 500;
-    line-height: 1.5;
-    text-shadow: 0 2px 8px #000;
-  }
-  .rivalry-participants__versus {
-    z-index: 3;
-    color: var(--modal-ink);
-    font-size: 1.25rem;
-    font-style: italic;
-    font-weight: 800;
-  }
-  .rivalry-participants__empty { font-size: 1rem; padding-top: 40px; }
-  .rivalry-level { gap: 12px; }
-  .rivalry-level__heading { margin: 0 0 12px; font-size: 1rem; color: t.$text-muted; }
-  .rivalry-level__maximum { padding: 0; background: none; color: t.$brand-hover; font-size: 1rem; }
-  .rivalry-level__step { height: 5px; border: 0; }
-  .rivalry-level__step--active { background: var(--modal-ink); }
-  .rivalry-level:has(.rivalry-level__maximum) .rivalry-level__step--active { background: t.$brand-hover; }
 
-  // Shared activity rows retain their data and links, with modal typography.
-  .rivalry-history { --history-ink: var(--modal-ink); }
-  .rivalry-history__header { margin-bottom: 8px; gap: 12px; }
-  .rivalry-history__header h3 { font-size: 1.375rem; }
-  .rivalry-history__count,
+  // Shared activity rows keep their data and links, in the stage type and show colour
+  .rivalry-history {
+    --history-ink: var(--accent-text);
+  }
+
+  .rivalry-history__header {
+    margin-bottom: 4px;
+
+    h3 {
+      @include t.display;
+      font-size: 26px;
+      letter-spacing: 0;
+
+      @media (min-width: t.$screen-md-min) {
+        font-size: 30px;
+      }
+    }
+  }
+
+  .rivalry-history__count {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .rivalry-history__headline h4 {
+    @include t.display(700, false);
+    font-size: 18px;
+    letter-spacing: 0;
+  }
+
   .rivalry-history__period,
   .rivalry-history__context,
-  .rivalry-history__headline h4,
-  .rivalry-history__rating,
-  .rivalry-history__rating > span,
-  .rivalry-history__change,
-  .rivalry-history__promo-rating,
   .rivalry-history__note,
-  .rivalry-history__empty,
-  .rivalry-history__extra { font-size: 1rem; }
-  .rivalry-history__item { padding: 24px 0; }
-  .rivalry-history__row { grid-template-columns: 48px minmax(0,1fr); gap: 12px; }
-  .rivalry-history__winner-images { width: 48px; }
-  .rivalry-history__winner-images--single .rivalry-history__portrait { width: 48px; }
-  .rivalry-history__change, .rivalry-history__promo-rating { padding: 0; background: none; }
-  .rivalry-history__meta { gap: 12px; margin-top: 12px; }
-  .rivalry-history__link { border: 1px solid rgba(t.$text,.1); }
+  .rivalry-history__empty {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .rivalry-history__rating,
+  .rivalry-history__change,
+  .rivalry-history__promo-rating {
+    @include t.display(700, false);
+    font-size: 15px;
+  }
+
+  .rivalry-history__change,
+  .rivalry-history__promo-rating {
+    padding: 0;
+    background: none;
+  }
+
+  .rivalry-history__item {
+    padding: 18px 0;
+  }
+
+  .rivalry-history__link {
+    background: rgba(255, 255, 255, 0.06);
+    border: 0;
+  }
 }
 
-@media (max-width: 575px) {
-  .rivalry-modal .rivalry-participants__side:has(li:nth-child(3)) {
-    .rivalry-participants__members > li { flex-basis: 100%; }
+@keyframes rivalry-modal-backdrop-enter {
+  from {
+    opacity: 0;
   }
 }
-@media (min-width: 576px) {
-  .rivalry-modal {
-    inset: 0;
-    width: calc(100% - 48px);
-    max-width: 960px;
-    max-height: 90dvh;
-    margin: auto;
-    border-bottom: 1px solid rgba(t.$text,.12);
-    border-radius: 28px;
-    &__header { padding: 18px 32px; }
-    &__hero { padding: 28px 32px 32px; }
-    &__overview, &__history { margin-inline: 32px; }
-    &__facts { grid-template-columns: repeat(3,minmax(0,1fr)); }
-    .rivalry-participants { gap: 20px; }
-    .rivalry-participants__portrait { height: 340px; }
-    .rivalry-participants__side:has(li:nth-child(2)) .rivalry-participants__portrait { height: 280px; }
-    .rivalry-history__row { grid-template-columns: 72px minmax(0,1fr); gap: 20px; }
-    .rivalry-history__winner-images { width: 72px; }
-    .rivalry-history__winner-images--single .rivalry-history__portrait { width: 58px; }
+
+@keyframes rivalry-modal-backdrop-exit {
+  to {
+    opacity: 0;
   }
 }
-@media (hover: hover) {
-  .rivalry-modal__close:hover, .rivalry-modal__button:hover { border-color: var(--modal-ink); background: t.$surface-raised; }
-}
-@keyframes rivalry-modal-backdrop-enter { from { opacity: 0; } to { opacity: 1; } }
-@keyframes rivalry-modal-backdrop-exit { from { opacity: 1; } to { opacity: 0; } }
-@keyframes rivalry-modal-spin { to { transform: rotate(360deg); } }
+
 @media (prefers-reduced-motion: no-preference) {
   .rivalry-modal {
-    &::backdrop { animation: rivalry-modal-backdrop-enter 220ms ease-out both; }
-    &.is-closing::backdrop { animation: rivalry-modal-backdrop-exit 180ms ease-in both; }
-    &__close, &__button { transition: background-color 160ms ease, border-color 160ms ease; }
-    &__spinner { animation: rivalry-modal-spin 900ms linear infinite; }
+    &::backdrop {
+      animation: rivalry-modal-backdrop-enter 220ms ease-out both;
+    }
+
+    &.is-closing::backdrop {
+      animation: rivalry-modal-backdrop-exit 180ms ease-in both;
+    }
+
+    &__close {
+      transition:
+        background-color 160ms ease,
+        color 160ms ease;
+    }
   }
 }

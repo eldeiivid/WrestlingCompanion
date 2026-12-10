@@ -4,176 +4,62 @@ import {
   ArrowLeft,
   Award,
   CalendarPlus,
-  ChevronRight,
   Ellipsis,
   History,
-  LayoutDashboard,
+  House,
   Newspaper,
-  PanelLeft,
   Settings2,
   Store,
   Swords,
   Trophy,
   UsersRound,
-  X,
   Wallet,
+  X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
+import type { MyGmCareerDetails } from "../types/mygm.types";
+
 import "./CareerNavigation.scss";
 
-interface NavigationItem {
+interface CareerNavigationProps {
+  career: MyGmCareerDetails;
+  careerPath: string;
+}
+
+interface MoreItem {
   label: string;
-  mobileLabel?: string;
   description: string;
   path: string;
   icon: LucideIcon;
 }
 
-interface CareerNavigationProps {
-  careerPath: string;
-  financesEnabled: boolean;
-  fansEnabled: boolean;
-}
-
-type SidebarMode = "expanded" | "collapsed" | "hover";
-
-const sidebarStorageKey = "wrestlingbook.sidebar-mode";
-
-const sidebarModes: { value: SidebarMode; label: string }[] = [
-  { value: "expanded", label: "Expanded" },
-  { value: "collapsed", label: "Collapsed" },
-  { value: "hover", label: "Expand on hover" },
+// "More" sheet groups (STYLE-GUIDE §8.3)
+const runTheShow: MoreItem[] = [
+  { label: "Market", description: "Sign & release", path: "market", icon: Store },
+  { label: "Rivalries", description: "Follow every feud", path: "rivalries", icon: Swords },
+  { label: "News", description: "Stories from your career", path: "news", icon: Newspaper },
+  { label: "History", description: "Revisit past shows", path: "history", icon: History },
 ];
 
-function getSavedSidebarMode(): SidebarMode {
-  try {
-    const saved = window.localStorage.getItem(sidebarStorageKey);
+const moneyFormatter = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
 
-    if (saved === "expanded" || saved === "collapsed" || saved === "hover") {
-      return saved;
-    }
-  } catch {
-    // Use the default when browser storage is unavailable.
-  }
+const fansFormatter = new Intl.NumberFormat("en-US");
 
-  return "expanded";
-}
+const morePaths = ["market", "rivalries", "news", "history", "budget", "fans", "record-book", "settings"];
 
 function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-const dashboard: NavigationItem = {
-  label: "Dashboard",
-  mobileLabel: "Home",
-  description: "Your career at a glance",
-  path: "",
-  icon: LayoutDashboard,
-};
-
-const roster: NavigationItem = {
-  label: "Roster",
-  description: "Wrestlers and contracts",
-  path: "roster",
-  icon: UsersRound,
-};
-
-const market: NavigationItem = {
-  label: "Market",
-  description: "Find your next signing",
-  path: "market",
-  icon: Store,
-};
-
-const records: NavigationItem = {
-  label: "Record Book",
-  mobileLabel: "Records",
-  description: "Milestones and career records",
-  path: "record-book",
-  icon: Trophy,
-};
-
-const booking: NavigationItem = {
-  label: "Booking",
-  description: "Build your next show",
-  path: "booking",
-  icon: CalendarPlus,
-};
-
-const rivalries: NavigationItem = {
-  label: "Rivalries",
-  description: "Follow every feud",
-  path: "rivalries",
-  icon: Swords,
-};
-
-const titles: NavigationItem = {
-  label: "Titles",
-  description: "Champions and title history",
-  path: "titles",
-  icon: Award,
-};
-
-const history: NavigationItem = {
-  label: "Show history",
-  description: "Revisit your past shows",
-  path: "history",
-  icon: History,
-};
-
-const news: NavigationItem = {
-  label: "News",
-  description: "Stories from your career",
-  path: "news",
-  icon: Newspaper,
-};
-
-const settings: NavigationItem = {
-  label: "Career settings",
-  description: "Manage your career",
-  path: "settings",
-  icon: Settings2,
-};
-
-const budget: NavigationItem = {
-  label: "Budget", description: "Balance, costs and adjustments", path: "budget", icon: Wallet,
-};
-const fans: NavigationItem = {
-  label: "Fans", description: "Audience growth and weekly changes", path: "fans", icon: UsersRound,
-};
-
-const navigationGroups = [
-  {
-    label: "Workspace",
-    items: [dashboard, booking, roster, market],
-  },
-  {
-    label: "Career",
-    items: [rivalries, titles, budget, fans, history, news, records],
-  },
-];
-
-const moreItems = [market, rivalries, titles, budget, fans, history, news, records, settings];
-
-export default function CareerNavigation({ careerPath, financesEnabled, fansEnabled }: CareerNavigationProps) {
+export default function CareerNavigation({ career, careerPath }: CareerNavigationProps) {
   const { pathname } = useLocation();
-
-  function isItemVisible(item: NavigationItem) {
-    if (item.path === "budget") return financesEnabled;
-    if (item.path === "fans") return fansEnabled;
-    return true;
-  }
-
-  const visibleMoreItems = moreItems.filter(isItemVisible);
-
-  const [sidebarMode, setSidebarMode] =
-    useState<SidebarMode>(getSavedSidebarMode);
-  const [isControlOpen, setIsControlOpen] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
-
-  const controlButtonRef = useRef<HTMLButtonElement>(null);
-  const controlRef = useRef<HTMLDivElement>(null);
+  const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
 
   const dialogRef = useRef<HTMLDialogElement>(null);
   const moreAnimationRef = useRef<Animation | null>(null);
@@ -181,80 +67,13 @@ export default function CareerNavigation({ careerPath, financesEnabled, fansEnab
   const backdropPointerRef = useRef(false);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
-  function getPath(item: NavigationItem) {
-    return item.path ? `${careerPath}/${item.path}` : careerPath;
-  }
+  const season = Math.floor((career.current_tick - 1) / 50) + 1;
+  const week = ((career.current_tick - 1) % 50) + 1;
+  const showLogo = career.brand_logo_url !== null && career.brand_logo_url !== failedLogoUrl;
 
-  const activeMoreItem = visibleMoreItems.find(
-    (item) =>
-      pathname === getPath(item) || pathname.startsWith(`${getPath(item)}/`),
-  );
-
-  const currentModeLabel =
-    sidebarModes.find((mode) => mode.value === sidebarMode)?.label ??
-    "Expanded";
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(sidebarStorageKey, sidebarMode);
-    } catch {
-      // The selected mode still works without persistence.
-    }
-  }, [sidebarMode]);
-
-  const closeSidebarControl = useCallback(() => {
-    const panel = controlRef.current;
-
-    if (panel?.matches(":popover-open")) {
-      panel.hidePopover();
-    }
-
-  }, []);
-
-  function toggleSidebarControl() {
-    const panel = controlRef.current;
-    const button = controlButtonRef.current;
-
-    if (!panel || !button) return;
-
-    if (panel.matches(":popover-open")) {
-      closeSidebarControl();
-      return;
-    }
-
-    const rect = button.getBoundingClientRect();
-    const width = Math.min(272, window.innerWidth - 24);
-
-    const left = Math.max(
-      12,
-      Math.min(rect.left, window.innerWidth - width - 12),
-    );
-
-    panel.style.width = `${width}px`;
-    panel.style.left = `${left}px`;
-    panel.style.bottom = `${window.innerHeight - rect.top + 10}px`;
-
-    panel.showPopover();
-
-    if (!prefersReducedMotion()) {
-      panel.animate(
-        [
-          { opacity: 0, transform: "translateY(6px)" },
-          { opacity: 1, transform: "translateY(0)" },
-        ],
-        {
-          duration: 160,
-          easing: "ease-out",
-        },
-      );
-    }
-  }
-
-  function selectSidebarMode(mode: SidebarMode) {
-    setSidebarMode(mode);
-    closeSidebarControl();
-    controlButtonRef.current?.focus({ preventScroll: true });
-  }
+  const pathFor = (path: string) => (path ? `${careerPath}/${path}` : careerPath);
+  const isWithin = (path: string) => pathname === pathFor(path) || pathname.startsWith(`${pathFor(path)}/`);
+  const activeMorePath = morePaths.find(isWithin);
 
   const finishMoreClose = useCallback(() => {
     moreAnimationRef.current?.cancel();
@@ -262,18 +81,13 @@ export default function CareerNavigation({ careerPath, financesEnabled, fansEnab
     isClosingRef.current = false;
 
     const dialog = dialogRef.current;
-
-    if (dialog?.open) {
-      dialog.close();
-    }
-
+    if (dialog?.open) dialog.close();
     dialog?.classList.remove("is-closing");
     backdropPointerRef.current = false;
   }, []);
 
   const closeMore = useCallback(() => {
     const dialog = dialogRef.current;
-
     if (!dialog?.open || isClosingRef.current) return;
 
     if (prefersReducedMotion()) {
@@ -282,40 +96,22 @@ export default function CareerNavigation({ careerPath, financesEnabled, fansEnab
     }
 
     isClosingRef.current = true;
-
     const computed = window.getComputedStyle(dialog);
-
-    const currentFrame = {
-      opacity: computed.opacity,
-      transform: computed.transform,
-    };
-
     moreAnimationRef.current?.cancel();
-
     dialog.classList.add("is-closing");
 
     const animation = dialog.animate(
       [
-        currentFrame,
-        {
-          opacity: 0,
-          transform: "translateY(32px)",
-        },
+        { opacity: computed.opacity, transform: computed.transform },
+        { opacity: 1, transform: "translateY(100%)" },
       ],
-      {
-        duration: 180,
-        easing: "cubic-bezier(0.4, 0, 1, 1)",
-        fill: "both",
-      },
+      { duration: 200, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "both" },
     );
 
     moreAnimationRef.current = animation;
-
     void animation.finished.then(
       () => {
-        if (moreAnimationRef.current === animation) {
-          finishMoreClose();
-        }
+        if (moreAnimationRef.current === animation) finishMoreClose();
       },
       () => {
         // Cancellation is expected when resizing or unmounting.
@@ -325,42 +121,22 @@ export default function CareerNavigation({ careerPath, financesEnabled, fansEnab
 
   function openMore() {
     const dialog = dialogRef.current;
-
     if (!dialog || dialog.open) return;
 
-    previousFocusRef.current =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     isClosingRef.current = false;
     dialog.classList.remove("is-closing");
-
     dialog.showModal();
     setIsMoreOpen(true);
 
     if (prefersReducedMotion()) return;
 
     const animation = dialog.animate(
-      [
-        {
-          opacity: 0,
-          transform: "translateY(48px)",
-        },
-        {
-          opacity: 1,
-          transform: "translateY(0)",
-        },
-      ],
-      {
-        duration: 280,
-        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-        fill: "both",
-      },
+      [{ transform: "translateY(100%)" }, { transform: "translateY(0)" }],
+      { duration: 280, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "both" },
     );
 
     moreAnimationRef.current = animation;
-
     void animation.finished.then(
       () => {
         if (moreAnimationRef.current === animation) {
@@ -375,24 +151,14 @@ export default function CareerNavigation({ careerPath, financesEnabled, fansEnab
   }
 
   function isOutsideDialog(clientX: number, clientY: number) {
-    const dialog = dialogRef.current;
-
-    if (!dialog) return false;
-
-    const rect = dialog.getBoundingClientRect();
-
-    return (
-      clientX < rect.left ||
-      clientX > rect.right ||
-      clientY < rect.top ||
-      clientY > rect.bottom
-    );
+    const rect = dialogRef.current?.getBoundingClientRect();
+    if (!rect) return false;
+    return clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom;
   }
 
   useEffect(() => {
     closeMore();
-    closeSidebarControl();
-  }, [pathname, closeMore, closeSidebarControl]);
+  }, [pathname, closeMore]);
 
   useEffect(() => {
     if (!isMoreOpen) return;
@@ -400,231 +166,88 @@ export default function CareerNavigation({ careerPath, financesEnabled, fansEnab
     const scrollArea = dialogRef.current
       ?.closest(".mygm-layout")
       ?.querySelector<HTMLElement>(".mygm-layout__content");
-
     const previousBodyOverflow = document.body.style.overflow;
     const previousContentOverflow = scrollArea?.style.overflow;
 
     document.body.style.overflow = "hidden";
-
-    if (scrollArea) {
-      scrollArea.style.overflow = "hidden";
-    }
+    if (scrollArea) scrollArea.style.overflow = "hidden";
 
     return () => {
       document.body.style.overflow = previousBodyOverflow;
-
-      if (scrollArea) {
-        scrollArea.style.overflow = previousContentOverflow ?? "";
-      }
+      if (scrollArea) scrollArea.style.overflow = previousContentOverflow ?? "";
 
       const previousFocus = previousFocusRef.current;
-
-      if (
-        previousFocus?.isConnected &&
-        previousFocus.getClientRects().length > 0
-      ) {
+      if (previousFocus?.isConnected && previousFocus.getClientRects().length > 0) {
         previousFocus.focus({ preventScroll: true });
       }
     };
   }, [isMoreOpen]);
 
+  // The sheet is phone-only: the desktop top bar already shows every section.
   useEffect(() => {
-    const desktopQuery = window.matchMedia("(min-width: 960px)");
-
+    const desktopQuery = window.matchMedia("(min-width: 1200px)");
     function handleBreakpointChange() {
-      if (desktopQuery.matches) {
-        finishMoreClose();
-      } else {
-        closeSidebarControl();
-      }
+      if (desktopQuery.matches) finishMoreClose();
     }
-
-    function handleResize() {
-      closeSidebarControl();
-    }
-
     desktopQuery.addEventListener("change", handleBreakpointChange);
-    window.addEventListener("resize", handleResize);
-
-    return () => {
-      desktopQuery.removeEventListener("change", handleBreakpointChange);
-      window.removeEventListener("resize", handleResize);
-    };
-  }, [finishMoreClose, closeSidebarControl]);
+    return () => desktopQuery.removeEventListener("change", handleBreakpointChange);
+  }, [finishMoreClose]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
-
     return () => {
       moreAnimationRef.current?.cancel();
       dialog?.close();
     };
   }, []);
 
-  function renderDesktopItem(item: NavigationItem) {
-    const Icon = item.icon;
-
+  function renderTab(label: string, path: string, Icon: LucideIcon) {
     return (
-      <NavLink
-        key={item.path}
-        to={getPath(item)}
-        end={item.path === ""}
-        title={item.label}
-        aria-label={item.label}
-        className={({ isActive }) =>
-          `career-navigation__desktop-item ${isActive ? "is-active" : ""}`
-        }
-      >
-        <span className="career-navigation__desktop-icon">
-          <Icon size={20} aria-hidden="true" />
-        </span>
-
-        <span className="career-navigation__text">{item.label}</span>
+      <NavLink to={pathFor(path)} end={path === ""} className="career-tabbar__item">
+        <Icon size={22} aria-hidden="true" />
+        {label}
       </NavLink>
     );
   }
 
-  function renderMobileItem(item: NavigationItem) {
+  function renderTile(item: MoreItem) {
     const Icon = item.icon;
-
     return (
-      <NavLink
-        key={item.path}
-        to={getPath(item)}
-        end={item.path === ""}
-        className={({ isActive }) =>
-          `career-navigation__mobile-item ${isActive ? "is-active" : ""}`
-        }
-      >
-        <span className="career-navigation__mobile-icon">
-          <Icon size={21} aria-hidden="true" />
-        </span>
-
-        <span className="career-navigation__mobile-label">
-          {item.mobileLabel ?? item.label}
-        </span>
+      <NavLink key={item.path} to={pathFor(item.path)} onClick={closeMore} className="career-more__tile">
+        <Icon size={24} aria-hidden="true" />
+        <b>{item.label}</b>
+        <small>{item.description}</small>
       </NavLink>
     );
   }
 
   return (
     <>
-      <nav
-        className="career-navigation__desktop"
-        data-sidebar-mode={sidebarMode}
-        aria-label="Career navigation"
-      >
-        <div className="career-navigation__groups">
-          {navigationGroups.map((group) => (
-            <section
-              className="career-navigation__group"
-              aria-label={group.label}
-              key={group.label}
-            >
-              <h2>{group.label}</h2>
-              {group.items.filter(isItemVisible).map(renderDesktopItem)}
-            </section>
-          ))}
-        </div>
+      <nav className="career-tabbar" aria-label="Career sections">
+        {renderTab("Home", "", House)}
+        {renderTab("Roster", "roster", UsersRound)}
 
-        <div className="career-navigation__footer">
-          {renderDesktopItem(settings)}
+        <NavLink to={pathFor("booking")} className="career-tabbar__item career-tabbar__book">
+          <span className="career-tabbar__fab">
+            <CalendarPlus size={24} aria-hidden="true" />
+          </span>
+          Book
+        </NavLink>
 
-          <button
-            ref={controlButtonRef}
-            className="career-navigation__control-button"
-            type="button"
-            title={`Sidebar: ${currentModeLabel}`}
-            aria-label={`Sidebar control. ${currentModeLabel}`}
-            aria-expanded={isControlOpen}
-            aria-controls="career-sidebar-control"
-            onClick={toggleSidebarControl}
-          >
-            <span className="career-navigation__desktop-icon">
-              <PanelLeft size={19} aria-hidden="true" />
-            </span>
-
-            <span className="career-navigation__text">Sidebar control</span>
-          </button>
-
-          <Link
-            className="career-navigation__desktop-item"
-            to="/mygm"
-            title="Back to careers"
-            aria-label="Back to careers"
-          >
-            <span className="career-navigation__desktop-icon">
-              <ArrowLeft size={19} aria-hidden="true" />
-            </span>
-
-            <span className="career-navigation__text">Back to careers</span>
-          </Link>
-        </div>
-      </nav>
-
-      <div
-        ref={controlRef}
-        id="career-sidebar-control"
-        className="career-sidebar-control"
-        popover="auto"
-        role="group"
-        aria-labelledby="career-sidebar-control-title"
-        onToggle={() => {
-          setIsControlOpen(
-            controlRef.current?.matches(":popover-open") ?? false,
-          );
-        }}
-      >
-        <p id="career-sidebar-control-title">Sidebar control</p>
-
-        <div>
-          {sidebarModes.map((mode) => (
-            <button
-              key={mode.value}
-              type="button"
-              aria-pressed={sidebarMode === mode.value}
-              onClick={() => selectSidebarMode(mode.value)}
-            >
-              <span
-                className="career-sidebar-control__dot"
-                aria-hidden="true"
-              />
-              {mode.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <nav
-        className="career-navigation__mobile"
-        aria-label="Mobile career navigation"
-      >
-        {renderMobileItem(dashboard)}
-        {renderMobileItem(roster)}
-        {renderMobileItem(booking)}
+        {renderTab("Titles", "titles", Award)}
 
         <button
-          className={`career-navigation__mobile-item ${
-            activeMoreItem ? "is-active" : ""
-          }`}
+          className={`career-tabbar__item ${activeMorePath ? "active" : ""}`}
           type="button"
           onClick={openMore}
           aria-haspopup="dialog"
-          aria-label={
-            activeMoreItem
-              ? `More, current section: ${activeMoreItem.label}`
-              : undefined
-          }
           aria-expanded={isMoreOpen}
           aria-controls="career-more-menu"
+          aria-label={activeMorePath ? "More, current section is in this menu" : undefined}
         >
-          <span className="career-navigation__mobile-icon">
-            <Ellipsis size={21} aria-hidden="true" />
-          </span>
-
-          <span className="career-navigation__mobile-label">More</span>
+          <Ellipsis size={22} aria-hidden="true" />
+          More
         </button>
-
       </nav>
 
       <dialog
@@ -632,13 +255,20 @@ export default function CareerNavigation({ careerPath, financesEnabled, fansEnab
         id="career-more-menu"
         className="career-more"
         aria-labelledby="career-more-title"
-        onKeyDown={event => {
+        onKeyDown={(event) => {
           if (event.key !== "Tab") return;
-          const controls = [...event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]')].filter(element => element.getClientRects().length > 0);
+          const controls = [
+            ...event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), a[href]"),
+          ].filter((element) => element.getClientRects().length > 0);
           const first = controls[0];
           const last = controls[controls.length - 1];
-          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last?.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first?.focus();
+          }
         }}
         onClose={() => setIsMoreOpen(dialogRef.current?.open ?? false)}
         onCancel={(event) => {
@@ -647,8 +277,7 @@ export default function CareerNavigation({ careerPath, financesEnabled, fansEnab
         }}
         onPointerDown={(event) => {
           backdropPointerRef.current =
-            event.target === event.currentTarget &&
-            isOutsideDialog(event.clientX, event.clientY);
+            event.target === event.currentTarget && isOutsideDialog(event.clientX, event.clientY);
         }}
         onPointerCancel={() => {
           backdropPointerRef.current = false;
@@ -658,65 +287,76 @@ export default function CareerNavigation({ careerPath, financesEnabled, fansEnab
             backdropPointerRef.current &&
             event.target === event.currentTarget &&
             isOutsideDialog(event.clientX, event.clientY);
-
           backdropPointerRef.current = false;
-
           if (shouldClose) closeMore();
         }}
       >
-        <header className="career-more__header">
-          <div>
-            <p>Your workspace</p>
-            <h2 id="career-more-title">Explore your career</h2>
-          </div>
+        <span className="career-more__grab" aria-hidden="true" />
+        <button className="career-more__close" type="button" onClick={closeMore} aria-label="Close menu" autoFocus>
+          <X size={20} aria-hidden="true" />
+        </button>
 
-          <button
-            className="career-more__close"
-            type="button"
-            onClick={closeMore}
-            aria-label="Close career menu"
-            autoFocus
-          >
-            <X size={20} aria-hidden="true" />
-          </button>
-        </header>
+        <div className="career-more__scroll">
+          <header className="career-more__head">
+            {showLogo && career.brand_logo_url && (
+              <img src={career.brand_logo_url} alt="" onError={() => setFailedLogoUrl(career.brand_logo_url)} />
+            )}
+            <div>
+              <b id="career-more-title">{career.name}</b>
+              <span>
+                Season {season} · Week {week} · {career.manager_name}
+              </span>
+            </div>
+            <Link className="career-more__switch" to="/mygm" onClick={closeMore}>
+              Switch ›
+            </Link>
+          </header>
 
-        <nav className="career-more__links" aria-label="More career options">
-          {visibleMoreItems.map((item) => {
-            const Icon = item.icon;
+          <section className="career-more__group" aria-labelledby="career-more-run">
+            <span id="career-more-run">Run the show</span>
+            <div className="career-more__tiles">{runTheShow.map(renderTile)}</div>
+          </section>
 
-            return (
+          <section className="career-more__group" aria-labelledby="career-more-resources">
+            <span id="career-more-resources">Resources</span>
+            <div className="career-more__tiles">
+              {career.finances_enabled && (
+                <NavLink to={pathFor("budget")} onClick={closeMore} className="career-more__tile career-more__tile--tex">
+                  <Wallet size={24} aria-hidden="true" />
+                  <b>Budget</b>
+                  <small className="career-more__value">{moneyFormatter.format(BigInt(career.budget_total))}</small>
+                </NavLink>
+              )}
+              {career.fans_enabled && (
+                <NavLink to={pathFor("fans")} onClick={closeMore} className="career-more__tile career-more__tile--tex">
+                  <UsersRound size={24} aria-hidden="true" />
+                  <b>Fans</b>
+                  <small className="career-more__value">{fansFormatter.format(BigInt(career.fans_total))}</small>
+                </NavLink>
+              )}
               <NavLink
-                key={item.path}
-                to={getPath(item)}
+                to={pathFor("record-book")}
                 onClick={closeMore}
-                className={({ isActive }) =>
-                  `career-more__link ${isActive ? "is-active" : ""}`
-                }
+                className="career-more__tile career-more__tile--wide career-more__tile--mask"
               >
-                <span className="career-more__icon">
-                  <Icon size={21} aria-hidden="true" />
-                </span>
-
-                <span className="career-more__copy">
-                  <strong>{item.label}</strong>
-                  <span>{item.description}</span>
-                </span>
-
-                <ChevronRight
-                  className="career-more__arrow"
-                  size={17}
-                  aria-hidden="true"
-                />
+                <Trophy size={24} aria-hidden="true" />
+                <b>Record Book</b>
+                <small>Milestones that define your career</small>
               </NavLink>
-            );
-          })}
-        </nav>
+            </div>
+          </section>
 
-        <Link className="career-more__exit" to="/mygm" onClick={closeMore}>
-          <ArrowLeft size={18} aria-hidden="true" />
-          Back to careers
-        </Link>
+          <footer className="career-more__foot">
+            <NavLink to={pathFor("settings")} onClick={closeMore}>
+              <Settings2 size={18} aria-hidden="true" />
+              Settings
+            </NavLink>
+            <Link to="/mygm" onClick={closeMore}>
+              <ArrowLeft size={18} aria-hidden="true" />
+              Careers
+            </Link>
+          </footer>
+        </div>
       </dialog>
     </>
   );

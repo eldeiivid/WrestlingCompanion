@@ -1,23 +1,32 @@
-import { useId, useState } from "react";
-import type { CSSProperties } from "react";
+import { useId } from "react";
 import {
-  ArrowDown,
-  ArrowUp,
+  ChevronDown,
+  ChevronUp,
+  Coins,
+  Hand,
   LoaderCircle,
   Mic2,
   Pencil,
   Swords,
   Trash2,
   Trophy,
-  UserRound,
 } from "lucide-react";
 
 import type { BookingSegmentSummary } from "../../types/booking/booking.types";
+import CareerSetupArtwork from "../career-setup/CareerSetupArtwork";
+import { Fact } from "../show-history/ShowDetailParts";
+import {
+  formatMoney,
+  matchSides,
+  segmentTitle,
+  sideNames,
+} from "./bookingPresentation";
 
 import "./BookingSegmentCard.scss";
 
 interface BookingSegmentCardProps {
   segment: BookingSegmentSummary;
+  role: "Opener" | "Main event" | null;
   financesEnabled: boolean;
   editable: boolean;
   isBusy: boolean;
@@ -27,92 +36,13 @@ interface BookingSegmentCardProps {
   onMove: (direction: "up" | "down") => void;
   onEdit: () => void;
   onDelete: () => void;
-  winningSide?: number | null;
 }
 
-interface Participant {
-  wrestler_id: string;
-  name: string;
-  image_url: string | null;
-}
-
-interface ParticipantGroup {
-  id: string;
-  label: string;
-  members: Participant[];
-}
-
-const currencyFormatter = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
-
-function AssetImage({
-  src,
-  fallback,
-}: {
-  src: string | null;
-  fallback: "wrestler" | "title" | "stipulation";
-}) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
-
-  if (src && src !== failedUrl) {
-    return (
-      <img
-        src={src}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        onError={() => setFailedUrl(src)}
-      />
-    );
-  }
-
-  if (fallback === "wrestler") {
-    return <UserRound size={56} strokeWidth={1.25} aria-hidden="true" />;
-  }
-
-  if (fallback === "title") {
-    return <Trophy size={32} strokeWidth={1.25} aria-hidden="true" />;
-  }
-
-  return <Swords size={24} strokeWidth={1.25} aria-hidden="true" />;
-}
-
-function getGroups(segment: BookingSegmentSummary): ParticipantGroup[] {
-  if (segment.kind === "match") {
-    const teams = new Map<number, Participant[]>();
-
-    for (const participant of segment.participants) {
-      const team = teams.get(participant.side) ?? [];
-
-      team.push(participant);
-      teams.set(participant.side, team);
-    }
-
-    return [...teams.entries()]
-      .sort(([firstSide], [secondSide]) => firstSide - secondSide)
-      .map(([side, members]) => ({
-        id: `side-${side}`,
-        label: `Side ${side}`,
-        members,
-      }));
-  }
-
-  return (["initiator", "target"] as const)
-    .map((role) => ({
-      id: role,
-      label: role === "initiator" ? "Initiators" : "Targets",
-      members: segment.participants.filter(
-        (participant) => participant.role === role,
-      ),
-    }))
-    .filter((group) => group.members.length > 0);
-}
-
+// One segment of the running order (c-booking.html §3): the same scene card as the show detail,
+// with the facts of what was booked and, on a draft, the tools to move, edit or delete it
 export default function BookingSegmentCard({
   segment,
+  role,
   financesEnabled,
   editable,
   isBusy,
@@ -122,271 +52,216 @@ export default function BookingSegmentCard({
   onMove,
   onEdit,
   onDelete,
-  winningSide,
 }: BookingSegmentCardProps) {
   const headingId = useId();
+  const title = segmentTitle(segment);
+  const isMain = role === "Main event";
+  const cost =
+    financesEnabled &&
+    (BigInt(segment.cost) === 0n ? "Free" : formatMoney(segment.cost));
 
-  const groups = getGroups(segment);
-  const isMatch = segment.kind === "match";
-  const isMultiSide = groups.length > 2;
+  const tools = editable && (
+    <div
+      className="booking-card__tools"
+      role="group"
+      aria-label={`Segment ${segment.position} actions`}
+    >
+      <button
+        type="button"
+        disabled={isBusy || isFirst}
+        aria-label={`Move segment ${segment.position} up: ${title}`}
+        onClick={() => onMove("up")}
+      >
+        {movingDirection === "up" ? (
+          <LoaderCircle className="booking-card__spin" size={18} aria-hidden="true" />
+        ) : (
+          <ChevronUp size={18} aria-hidden="true" />
+        )}
+      </button>
+      <button
+        type="button"
+        disabled={isBusy || isLast}
+        aria-label={`Move segment ${segment.position} down: ${title}`}
+        onClick={() => onMove("down")}
+      >
+        {movingDirection === "down" ? (
+          <LoaderCircle className="booking-card__spin" size={18} aria-hidden="true" />
+        ) : (
+          <ChevronDown size={18} aria-hidden="true" />
+        )}
+      </button>
+      <button
+        type="button"
+        disabled={isBusy}
+        aria-label={`Edit segment ${segment.position}: ${title}`}
+        onClick={onEdit}
+      >
+        <Pencil size={17} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        disabled={isBusy}
+        aria-label={`Delete segment ${segment.position}: ${title}`}
+        onClick={onDelete}
+      >
+        <Trash2 size={17} aria-hidden="true" />
+      </button>
+    </div>
+  );
 
-  const participantsLabel =
-    groups
-      .map((group) => group.members.map((member) => member.name).join(" & "))
-      .join(isMatch ? " vs " : " → ") || "Participants unavailable";
+  if (segment.kind === "promo") {
+    const speakers = segment.participants.filter((p) => p.role !== "target");
+    const targets = segment.participants.filter((p) => p.role === "target");
+    const shown = [...speakers, ...targets]
+      .filter((person) => person.image_url)
+      .slice(0, 2);
 
-  const positionLabel =
-    isFirst && isLast
-      ? "Only segment"
-      : isFirst
-        ? "Opener"
-        : isLast
-          ? isMatch
-            ? "Main event"
-            : "Final segment"
-          : null;
+    return (
+      <article
+        className={`booking-card is-promo${shown.length ? " has-faces" : ""}`}
+        aria-labelledby={headingId}
+        aria-busy={movingDirection !== null}
+      >
+        {shown.length > 0 && (
+          <span
+            className={`booking-card__promo-faces${shown.length > 1 ? " is-duo" : ""}`}
+            aria-hidden="true"
+          >
+            {shown.map((person) => (
+              <CareerSetupArtwork
+                key={person.wrestler_id}
+                src={person.image_url}
+                fallback={null}
+              />
+            ))}
+          </span>
+        )}
 
-  const teamsStyle = {
-    "--booking-side-count": Math.max(1, groups.length),
-  } as CSSProperties;
+        <div className="booking-card__copy">
+          <span className="booking-card__kick">
+            <Mic2 size={14} aria-hidden="true" />
+            {segment.label}
+          </span>
+          <h3 id={headingId}>
+            {speakers.length ? sideNames(speakers) : "Participants unavailable"}
+            {targets.length > 0 && (
+              <span className="booking-card__target"> → {sideNames(targets)}</span>
+            )}
+          </h3>
+        </div>
+
+        {cost && (
+          <ul className="booking-card__facts">
+            <Fact icon={<Coins size={16} aria-hidden="true" />}>
+              <b>{cost}</b>
+            </Fact>
+          </ul>
+        )}
+
+        {tools}
+      </article>
+    );
+  }
+
+  const sides = matchSides(segment.participants);
+  const isMulti = sides.length > 2;
+  const hasFaces = segment.participants.some((person) => person.image_url);
+  const classes = [
+    "booking-card",
+    "is-match",
+    isMain && "is-main",
+    isMulti && "is-multi",
+    hasFaces && "has-faces",
+  ].filter(Boolean);
 
   return (
     <article
-      className={`booking-segment-card booking-segment-card--${segment.kind}`}
+      className={classes.join(" ")}
       aria-labelledby={headingId}
       aria-busy={movingDirection !== null}
     >
-      <header className="booking-segment-card__header">
-        <div className="booking-segment-card__meta">
+      {hasFaces && (
+        <>
           <span
-            className="booking-segment-card__position"
-            aria-label={`Segment ${segment.position}`}
+            className={`show-part-faces booking-card__faces${isMulti ? " is-multi" : ""}`}
+            aria-hidden="true"
           >
-            {segment.position}
-          </span>
-
-          <span className="booking-segment-card__kind">
-            {isMatch ? (
-              <Swords size={14} aria-hidden="true" />
-            ) : (
-              <Mic2 size={14} aria-hidden="true" />
-            )}
-            {isMatch ? "Match" : "Promo"}
-          </span>
-
-          {positionLabel && (
-            <span className="booking-segment-card__position-label">
-              {positionLabel}
-            </span>
-          )}
-        </div>
-
-        {financesEnabled && (
-          <span className="booking-segment-card__cost">
-            <span className="booking-segment-card__cost-label">Cost</span>
-            {currencyFormatter.format(BigInt(segment.cost))}
-          </span>
-        )}
-
-        <div className="booking-segment-card__match-info">
-          {isMatch && segment.stipulation_image_url && (
-            <div
-              className="booking-segment-card__stipulation-image"
-              aria-hidden="true"
-            >
-              <AssetImage
-                src={segment.stipulation_image_url}
-                fallback="stipulation"
-              />
-            </div>
-          )}
-          <div className="booking-segment-card__match-copy">
-            <h3 id={headingId} className="booking-segment-card__format">
-              {segment.label}
-              <span className="booking-segment-card__sr-only">
-                {": "}
-                {participantsLabel}
+            {sides.map((side, index) => (
+              <span key={index} className="show-part-faces__side">
+                {side.slice(0, 2).map((person) => (
+                  <CareerSetupArtwork
+                    key={person.wrestler_id}
+                    src={person.image_url}
+                    fallback={null}
+                  />
+                ))}
               </span>
-            </h3>
-            {isMatch && segment.stipulation_name && (
-              <span className="booking-segment-card__stipulation">
-                {segment.stipulation_name}
-              </span>
-            )}
-          </div>
+            ))}
+          </span>
+          {sides.length === 2 && (
+            <span className="show-part-vs booking-card__vs" aria-hidden="true" />
+          )}
+        </>
+      )}
+
+      <div className="booking-card__copy">
+        {isMain && <span className="booking-card__label">Main event</span>}
+        <div className="booking-card__tags">
+          {role === "Opener" && <span className="booking-card__pill">Opener</span>}
+          <span className="booking-card__kick">
+            <Swords size={14} aria-hidden="true" />
+            {segment.label}
+            {segment.stipulation_name && ` · ${segment.stipulation_name}`}
+          </span>
         </div>
-      </header>
-
-      <div className="booking-segment-card__visual">
-        {groups.length > 0 ? (
-          <div
-            className={`booking-segment-card__teams${
-              isMultiSide ? " booking-segment-card__teams--multi" : ""
-            }${groups.length === 1 ? " booking-segment-card__teams--single" : ""}`}
-            style={teamsStyle}
-          >
-            {groups.map((group, groupIndex) => {
-              const isWinningTeam =
-                isMatch &&
-                winningSide != null &&
-                group.id === `side-${winningSide}`;
-
-              return (
-                <div
-                  key={group.id}
-                  className={`booking-segment-card__team${
-                    isWinningTeam ? " booking-segment-card__team--winner" : ""
-                  }`}
-                  role="group"
-                  aria-label={group.label}
-                >
-                  {!isMatch && groups.length > 1 && (
-                    <p className="booking-segment-card__group-label">
-                      {group.label}
-                    </p>
-                  )}
-                  <div className="booking-segment-card__members">
-                    {group.members.map((member) => (
-                      <figure
-                        className="booking-segment-card__participant"
-                        key={member.wrestler_id}
-                      >
-                        <div
-                          className="booking-segment-card__portrait"
-                          aria-hidden="true"
-                        >
-                          <AssetImage
-                            src={member.image_url}
-                            fallback="wrestler"
-                          />
-                        </div>
-
-                        <figcaption>{member.name}</figcaption>
-                      </figure>
-                    ))}
-                  </div>
-
-                  {isWinningTeam && (
-                    <span className="booking-segment-card__winner-label">
-                      {group.members.length === 1 ? "Winner" : "Winners"}
-                    </span>
-                  )}
-
-                  {groups.length === 2 && groupIndex === 0 && (
-                    <span
-                      className="booking-segment-card__versus"
-                      aria-hidden="true"
-                    >
-                      {isMatch ? "VS" : "→"}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="booking-segment-card__missing">
-            Participants unavailable
-          </p>
+        <h3 id={headingId}>
+          {sides.length === 0 || isMulti
+            ? sides.length === 0
+              ? "Participants unavailable"
+              : segment.label
+            : sides.map((side, index) => (
+                <span key={index}>
+                  {index > 0 && <span className="booking-card__vs-word"> vs </span>}
+                  {sideNames(side)}
+                </span>
+              ))}
+        </h3>
+        {isMulti && (
+          <span className="booking-card__note">
+            {sides.map(sideNames).join(" vs ")}
+          </span>
         )}
       </div>
 
-      {isMatch && segment.title && (
-        <div className="booking-segment-card__championship">
-          <div className="booking-segment-card__belt" aria-hidden="true">
-            <AssetImage src={segment.title.image_url} fallback="title" />
-          </div>
-
-          <div>
-            <p>Championship match</p>
-            <strong>{segment.title.name}</strong>
-          </div>
-        </div>
-      )}
-
-      {isMatch && segment.interference && (
-        <p className="booking-segment-card__interference">
-          <span>Interference</span>
-          <strong>
-            {segment.interference.wrestler_name}
-            {" → "}
-            {segment.interference.target_wrestler_name}
-          </strong>
-        </p>
-      )}
-
-      {editable && (
-        <footer className="booking-segment-card__actions">
-          <div
-            className="booking-segment-card__reorder"
-            role="group"
-            aria-label={`Reorder segment ${segment.position}`}
+      <ul className="booking-card__facts">
+        {segment.title && (
+          <Fact
+            isHot
+            icon={
+              segment.title.image_url ? (
+                <img src={segment.title.image_url} alt="" loading="lazy" />
+              ) : (
+                <Trophy size={16} aria-hidden="true" />
+              )
+            }
           >
-            <span className="booking-segment-card__reorder-label">Order</span>
-            <button
-              className="booking-segment-card__icon-button"
-              type="button"
-              disabled={isBusy || isFirst}
-              title="Move up"
-              aria-label={`Move segment ${segment.position} up: ${participantsLabel}`}
-              onClick={() => onMove("up")}
-            >
-              {movingDirection === "up" ? (
-                <LoaderCircle
-                  className="booking-segment-card__spinner"
-                  size={16}
-                  aria-hidden="true"
-                />
-              ) : (
-                <ArrowUp size={16} aria-hidden="true" />
-              )}
-            </button>
+            <b>{segment.title.name}</b> on the line
+          </Fact>
+        )}
+        {segment.interference && (
+          <Fact icon={<Hand size={16} aria-hidden="true" />}>
+            <b>{segment.interference.wrestler_name}</b> interferes on{" "}
+            {segment.interference.target_wrestler_name}
+          </Fact>
+        )}
+        {cost && (
+          <Fact icon={<Coins size={16} aria-hidden="true" />}>
+            <b>{cost}</b>
+          </Fact>
+        )}
+      </ul>
 
-            <button
-              className="booking-segment-card__icon-button"
-              type="button"
-              disabled={isBusy || isLast}
-              title="Move down"
-              aria-label={`Move segment ${segment.position} down: ${participantsLabel}`}
-              onClick={() => onMove("down")}
-            >
-              {movingDirection === "down" ? (
-                <LoaderCircle
-                  className="booking-segment-card__spinner"
-                  size={16}
-                  aria-hidden="true"
-                />
-              ) : (
-                <ArrowDown size={16} aria-hidden="true" />
-              )}
-            </button>
-          </div>
-
-          <div className="booking-segment-card__edit-actions">
-            <button
-              className="booking-segment-card__edit"
-              type="button"
-              disabled={isBusy}
-              aria-label={`Edit segment ${segment.position}: ${participantsLabel}`}
-              onClick={onEdit}
-            >
-              <Pencil size={15} aria-hidden="true" />
-              Edit
-            </button>
-
-            <button
-              className="booking-segment-card__icon-button booking-segment-card__icon-button--danger"
-              type="button"
-              disabled={isBusy}
-              title="Delete segment"
-              aria-label={`Delete segment ${segment.position}: ${participantsLabel}`}
-              onClick={onDelete}
-            >
-              <Trash2 size={16} aria-hidden="true" />
-            </button>
-          </div>
-        </footer>
-      )}
+      {tools}
     </article>
   );
 }

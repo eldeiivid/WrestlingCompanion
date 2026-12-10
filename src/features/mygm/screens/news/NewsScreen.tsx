@@ -1,49 +1,81 @@
-import { useMyGmCareerPath } from "../../hooks/useMyGmCareerPath";
 import { useId, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import {
-  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   Newspaper,
-  RefreshCw,
+  RotateCw,
   Search,
+  Tv,
 } from "lucide-react";
 
-import NewsHistoryCard from "../../components/news/NewsHistoryCard";
 import RivalryDetailModal from "../../components/dashboard/rivalries/RivalryDetailModal";
-
+import NewsStoryCard from "../../components/news/NewsStoryCard";
 import { useNewsHistory } from "../../hooks/news/useNewsHistory";
-
+import { useMyGmCareerPath } from "../../hooks/useMyGmCareerPath";
 import type { MyGmOutletContext } from "../../types/mygm.types";
+import type { MyGmNewsItem } from "../../types/news/news.types";
 import type { NewsEventType } from "../../types/news/newsHistory.types";
 
 import "./NewsScreen.scss";
 
-const eventTypeOptions: {
-  value: NewsEventType | "all";
-  label: string;
-}[] = [
+const typeTabs: { value: NewsEventType | "all"; label: string }[] = [
   { value: "all", label: "All news" },
   { value: "championship_won", label: "New champions" },
-  { value: "championship_defended", label: "Successful defenses" },
+  { value: "championship_defended", label: "Defenses" },
   { value: "rivalry_started", label: "New rivalries" },
   { value: "rivalry_ended", label: "Ended rivalries" },
 ];
 
-interface SelectedRivalry {
-  careerId: string;
-  feudId: string;
+interface Week {
+  key: string;
+  season: number;
+  week: number;
+  // The show of the week, when every story on it came from the same one
+  eventId: string | null;
+  items: MyGmNewsItem[];
 }
 
+function plural(count: number, word: string, many = `${word}s`) {
+  return `${count} ${count === 1 ? word : many}`;
+}
+
+// The API sorts by tick (newest first), so stories of a week are already together
+function groupByWeek(items: MyGmNewsItem[]): Week[] {
+  const weeks: Week[] = [];
+  for (const item of items) {
+    const key = `${item.season}:${item.week}`;
+    const last = weeks.at(-1);
+    if (last?.key === key) {
+      last.items.push(item);
+    } else {
+      weeks.push({
+        key,
+        season: item.season,
+        week: item.week,
+        eventId: item.event_id,
+        items: [item],
+      });
+    }
+  }
+  for (const week of weeks) {
+    if (week.items.some((item) => item.event_id !== week.eventId)) {
+      week.eventId = null;
+    }
+  }
+  return weeks;
+}
+
+// News (c-news.html): story type tabs and search, the top story, then the feed week by week
 export default function NewsScreen() {
   const careerPath = useMyGmCareerPath();
   const { career } = useOutletContext<MyGmOutletContext>();
   const headingId = useId();
-  const resultsHeadingId = useId();
 
-  const [selectedRivalry, setSelectedRivalry] =
-    useState<SelectedRivalry | null>(null);
+  const [selectedRivalry, setSelectedRivalry] = useState<{
+    careerId: string;
+    feudId: string;
+  } | null>(null);
 
   const {
     data,
@@ -59,124 +91,122 @@ export default function NewsScreen() {
   } = useNewsHistory(career.id);
 
   const hasFilters = filters.eventType !== "all" || filters.search !== "";
-
   const selectedFeudId =
     selectedRivalry?.careerId === career.id ? selectedRivalry.feudId : null;
 
-  function handleViewRivalry(feudId: string) {
-    setSelectedRivalry({
-      careerId: career.id,
-      feudId,
+  // Page 1 of the whole feed opens with the newest story; filtered views are a plain list
+  const items = data?.items ?? [];
+  const lead = !hasFilters && page === 1 ? (items[0] ?? null) : null;
+  const weeks = groupByWeek(lead ? items.slice(1) : items);
+
+  const viewRivalry = (feudId: string) =>
+    setSelectedRivalry({ careerId: career.id, feudId });
+  const titleSlug = (item: MyGmNewsItem) =>
+    "title" in item.data ? data?.titleSlugs.get(item.data.title.id) : undefined;
+
+  function changePage(next: number) {
+    goToPage(next);
+    document.getElementById(headingId)?.scrollIntoView({
+      block: "start",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
     });
   }
 
   return (
     <section className="news-screen" aria-labelledby={headingId}>
-      <header className="news-screen__header">
-        <div>
-          <p className="news-screen__eyebrow">Career news desk</p>
-
-          <h1 id={headingId}>News</h1>
-
-          <p className="news-screen__description">
-            Championship moments, rivalry developments and the stories shaping
-            your career.
-          </p>
-        </div>
-
+      <header className="news-screen__head">
+        <h1 id={headingId}>News</h1>
+        <span className="news-screen__sub">
+          {data && !isLoading ? (
+            data.available_count > 0 ? (
+              <>
+                <b>{plural(data.available_count, "story", "stories")}</b>
+                {lead && ` · latest Season ${lead.season} · Week ${lead.week}`}
+              </>
+            ) : (
+              "Your career headlines"
+            )
+          ) : (
+            " "
+          )}
+        </span>
         <button
-          className="news-screen__button news-screen__refresh"
+          className="news-screen__icon"
           type="button"
           disabled={isLoading}
           aria-label="Refresh news"
+          title="Refresh news"
           onClick={retry}
         >
-          <RefreshCw size={17} aria-hidden="true" />
-          <span>Refresh</span>
+          <RotateCw size={17} aria-hidden="true" />
         </button>
       </header>
 
-      <fieldset className="news-screen__filters">
-        <legend className="news-screen__sr-only">Filter news</legend>
+      <div className="news-screen__tabs" role="group" aria-label="News type">
+        {typeTabs.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={filters.eventType === option.value}
+            onClick={() => updateFilters({ eventType: option.value })}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
 
+      <div className="news-screen__tools">
         <label className="news-screen__search">
-          <span className="news-screen__sr-only">
-            Search wrestlers, championships or rivalries
+          <span className="news-screen__sr">
+            Search stories, wrestlers or titles
           </span>
-
           <Search size={18} aria-hidden="true" />
-
           <input
             type="search"
-            value={filters.search}
+            placeholder="Search stories, wrestlers or titles"
+            autoComplete="off"
             maxLength={200}
-            placeholder="Search stories or wrestlers"
+            value={filters.search}
             onChange={(event) => updateFilters({ search: event.target.value })}
           />
         </label>
-
-        <label className="news-screen__type-filter">
-          <span className="news-screen__sr-only">News type</span>
-
-          <select
-            value={filters.eventType}
-            onChange={(event) => {
-              const option = eventTypeOptions.find(
-                (item) => item.value === event.target.value,
-              );
-
-              if (option) {
-                updateFilters({ eventType: option.value });
-              }
-            }}
-          >
-            {eventTypeOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </fieldset>
-
-      <section
-        className="news-screen__results"
-        aria-labelledby={resultsHeadingId}
-        aria-busy={isLoading}
-      >
-        <div className="news-screen__results-header">
-          <div>
-            <h2 id={resultsHeadingId}>
-              {hasFilters ? "Search results" : "News feed"}
-            </h2>
-            {!isLoading && !errorMessage && data && (
-              <p className="news-screen__count" role="status">
-                {data.total_count} {data.total_count === 1 ? "story" : "stories"}
-                {hasFilters && ` · ${data.available_count} in your career`}
-              </p>
-            )}
-          </div>
-
-          {hasFilters && (
+        {hasFilters && data && !isLoading && (
+          <>
+            <span className="news-screen__count" role="status">
+              <b>{plural(data.total_count, "story", "stories")}</b> of{" "}
+              {data.available_count}
+            </span>
             <button
-              className="news-screen__reset"
+              className="news-screen__clear"
               type="button"
               onClick={resetFilters}
             >
-              Reset filters
+              Clear
             </button>
-          )}
-        </div>
+          </>
+        )}
+      </div>
 
+      <div className="news-screen__body" aria-busy={isLoading}>
         {isLoading ? (
-          <p className="news-screen__state" role="status">
-            {isSearching ? "Searching news…" : "Loading news…"}
-          </p>
+          <>
+            {!hasFilters && page === 1 && (
+              <span className="news-screen__skeleton is-lead" />
+            )}
+            <div className="news-screen__stories">
+              <span className="news-screen__skeleton" />
+              <span className="news-screen__skeleton" />
+            </div>
+            <p className="news-screen__sr" role="status">
+              {isSearching ? "Searching news…" : "Loading news…"}
+            </p>
+          </>
         ) : errorMessage ? (
-          <div className="news-screen__state">
+          <div className="news-screen__empty">
             <h2>News could not be loaded</h2>
             <p role="alert">{errorMessage}</p>
-
             <button
               className="news-screen__button"
               type="button"
@@ -185,94 +215,110 @@ export default function NewsScreen() {
               Try again
             </button>
           </div>
-        ) : data ? (
-          <>
-            {data.items.length === 0 ? (
-              <div className="news-screen__state news-screen__empty">
-                <Newspaper size={34} strokeWidth={1.25} aria-hidden="true" />
-
-                <h2>
-                  {hasFilters
-                    ? "No matching stories"
-                    : "Your story is still being written"}
-                </h2>
-
-                <p>
-                  {hasFilters
-                    ? "Try another search or reset your filters."
-                    : "Complete shows with championship or rivalry developments to build your news archive."}
-                </p>
-
-                {hasFilters ? (
-                  <button
-                    className="news-screen__button"
-                    type="button"
-                    onClick={resetFilters}
-                  >
-                    Reset filters
-                  </button>
-                ) : (
-                  <Link
-                    className="news-screen__button news-screen__button--primary"
-                    to={`${careerPath}/booking`}
-                  >
-                    Go to booking
-                    <ArrowUpRight size={16} aria-hidden="true" />
-                  </Link>
-                )}
-              </div>
+        ) : !data || items.length === 0 ? (
+          <div className="news-screen__empty">
+            {hasFilters ? (
+              <Search size={30} aria-hidden="true" />
             ) : (
-              <ul className="news-screen__list">
-                {data.items.map((item, index) => {
-                  const featured = !hasFilters && page === 1 && index === 0;
-
-                  return (
-                    <li key={item.id} data-featured={featured}>
-                      <NewsHistoryCard
-                        titleSlug={"title" in item.data ? data.titleSlugs.get(item.data.title.id) : undefined}
-                        item={item}
-                        featured={featured}
-                        onViewRivalry={handleViewRivalry}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
+              <Newspaper size={30} aria-hidden="true" />
+            )}
+            <h2>
+              {hasFilters
+                ? "No matching stories"
+                : "Your story is still being written"}
+            </h2>
+            <p>
+              {hasFilters
+                ? "Try another type or search for a wrestler or championship."
+                : "Titles changing hands, successful defenses and rivalries starting or ending show up here when you close a show."}
+            </p>
+            {hasFilters ? (
+              <button
+                className="news-screen__button"
+                type="button"
+                onClick={resetFilters}
+              >
+                Show all news
+              </button>
+            ) : (
+              <Link
+                className="news-screen__button is-primary"
+                to={`${careerPath}/booking`}
+              >
+                Book a show
+              </Link>
+            )}
+          </div>
+        ) : (
+          <>
+            {lead && (
+              <NewsStoryCard
+                item={lead}
+                titleSlug={titleSlug(lead)}
+                isLead
+                onViewRivalry={viewRivalry}
+              />
             )}
 
-            {data.total_pages > 1 && (
-              <nav
-                className="news-screen__pagination"
-                aria-label="News pagination"
+            {weeks.map((week) => (
+              <section
+                key={week.key}
+                className="news-screen__week"
+                aria-label={`Season ${week.season}, week ${week.week}`}
               >
+                <div className="news-screen__week-head">
+                  <span className="news-screen__when">
+                    Week {week.week}
+                    <small>Season {week.season}</small>
+                  </span>
+                  {week.eventId && (
+                    <Link to={`${careerPath}/history/${week.eventId}`}>
+                      <Tv size={16} aria-hidden="true" />
+                      View show
+                    </Link>
+                  )}
+                </div>
+                <ul className="news-screen__stories">
+                  {week.items.map((item) => (
+                    <li key={item.id}>
+                      <NewsStoryCard
+                        item={item}
+                        titleSlug={titleSlug(item)}
+                        showShowLink={!week.eventId}
+                        onViewRivalry={viewRivalry}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+
+            {data.total_pages > 1 && (
+              <nav className="news-screen__pages" aria-label="News pagination">
                 <button
-                  className="news-screen__button"
                   type="button"
                   disabled={page <= 1}
                   aria-label="Previous page"
-                  onClick={() => goToPage(page - 1)}
+                  onClick={() => changePage(page - 1)}
                 >
-                  <ChevronLeft size={18} aria-hidden="true" />
+                  <ChevronLeft size={20} aria-hidden="true" />
                 </button>
-
                 <span>
-                  Page {page} of {data.total_pages}
+                  Page <b>{page}</b> of {data.total_pages}
                 </span>
-
                 <button
-                  className="news-screen__button"
                   type="button"
                   disabled={page >= data.total_pages}
                   aria-label="Next page"
-                  onClick={() => goToPage(page + 1)}
+                  onClick={() => changePage(page + 1)}
                 >
-                  <ChevronRight size={18} aria-hidden="true" />
+                  <ChevronRight size={20} aria-hidden="true" />
                 </button>
               </nav>
             )}
           </>
-        ) : null}
-      </section>
+        )}
+      </div>
 
       {selectedFeudId && (
         <RivalryDetailModal

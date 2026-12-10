@@ -1,8 +1,9 @@
 import { useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowRight, Check, ChevronDown, CircleAlert, Trophy } from "lucide-react";
+import { Check, Flame, Hand, Trophy, X } from "lucide-react";
+
 import { useBookingMatchOptions } from "../../hooks/booking/useBookingMatchOptions";
-import { getMatchFeudSuggestions } from "../../rules/booking/matchParticipantRules";
+import { getMatchFeudFits, getMatchFeudSuggestions } from "../../rules/booking/matchParticipantRules";
 import type {
   MatchFeudSuggestion,
   MatchGenderFilter,
@@ -12,25 +13,35 @@ import {
   getEligibleMatchTitles,
   getSuggestedInterference,
   getSuggestedInterferenceTargetId,
-  getSuggestedMatchTitleId,
 } from "../../rules/booking/matchRules";
 import { addMatch, updateMatch } from "../../services/booking/bookingService";
 import type {
   AddBookingMatchInput,
   BookingEditableMatch,
+  BookingMatchFormat,
   BookingMatchInterferenceInput,
   BookingMatchOptions,
   BookingMatchTitleOption,
 } from "../../types/booking/booking.types";
-import "./MatchEditor.scss";
-import MatchParticipantPicker, {
-  MatchEditorImage,
-} from "./MatchParticipantPicker";
+import CareerSetupArtwork from "../career-setup/CareerSetupArtwork";
+import BookingDialog from "./BookingDialog";
+import {
+  EditorFoot,
+  EditorHead,
+  EditorStep,
+  WrestlerPickerDialog,
+  WrestlerSlot,
+} from "./BookingEditorParts";
+import type { PickerWrestler } from "./BookingEditorParts";
+import { formatMoney, nextEmptySlot } from "./bookingPresentation";
+
+import "./BookingEditor.scss";
 
 interface MatchEditorProps {
   careerId: string;
   eventId: string;
   segmentId?: string;
+  position: number;
   financesEnabled: boolean;
   budgetAvailable: string;
   currentCardCost: string;
@@ -44,19 +55,25 @@ interface MatchEditorFormProps extends MatchEditorProps {
   initialSegment: BookingEditableMatch | null;
 }
 
+type FormatGroup = "singles" | "tag" | "handicap";
+
+const formatGroups: { id: FormatGroup; label: string }[] = [
+  { id: "singles", label: "Singles" },
+  { id: "tag", label: "Tag" },
+  { id: "handicap", label: "Handicap" },
+];
+
 const emptyInterference: BookingMatchInterferenceInput = {
   wrestler_id: "",
   target_wrestler_id: "",
 };
 
-const currencyFormatter = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
-
-function formatMoney(value: string | bigint) {
-  return currencyFormatter.format(BigInt(value));
+// Every side of one → singles (incl. triple threat, fatal 4-way); equal teams → tag; else handicap
+function getFormatGroup(format: BookingMatchFormat): FormatGroup {
+  const sizes = format.team_sizes;
+  if (sizes.every((size) => size === 1)) return "singles";
+  if (sizes.every((size) => size === sizes[0])) return "tag";
+  return "handicap";
 }
 
 function getInitialParticipantIds(
@@ -86,94 +103,95 @@ function getInitialGenderFilter(
   segment: BookingEditableMatch | null,
 ): MatchGenderFilter {
   const ids = getInitialParticipantIds(options, segment);
-
-  const selected = options.wrestlers.filter((wrestler) =>
-    ids.includes(wrestler.id),
-  );
+  const selected = options.wrestlers.filter((wrestler) => ids.includes(wrestler.id));
 
   if (selected.length === 0) return "all";
-
-  if (selected.every((wrestler) => wrestler.gender === "male")) {
-    return "male";
-  }
-
-  if (selected.every((wrestler) => wrestler.gender === "female")) {
-    return "female";
-  }
-
+  if (selected.every((wrestler) => wrestler.gender === "male")) return "male";
+  if (selected.every((wrestler) => wrestler.gender === "female")) return "female";
   return "all";
 }
 
+// A title stays picked only while it is still compatible with the wrestlers
 function resolveTitleSelection(
   eligibleTitles: BookingMatchTitleOption[],
   currentTitleId: string,
 ): string {
-  if (eligibleTitles.some((title) => title.id === currentTitleId)) {
-    return currentTitleId;
-  }
+  return eligibleTitles.some((title) => title.id === currentTitleId) ? currentTitleId : "";
+}
 
-  return getSuggestedMatchTitleId(eligibleTitles) ?? "";
+function getSaveErrorMessage(error: unknown): string {
+  return typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "P0001" &&
+    "message" in error &&
+    typeof error.message === "string"
+    ? error.message
+    : "Unable to save the match. Please try again.";
 }
 
 export default function MatchEditor(props: MatchEditorProps) {
-  const { data, segment, isLoading, errorMessage, retry } =
-    useBookingMatchOptions(props.careerId, props.eventId, props.segmentId);
+  const headingId = useId();
+  const { data, segment, isLoading, errorMessage, retry } = useBookingMatchOptions(
+    props.careerId,
+    props.eventId,
+    props.segmentId,
+  );
 
   const canRenderForm = data !== null && (!props.segmentId || segment !== null);
 
   return (
-    <section className="match-editor">
-      <p className="match-editor__description">
-        {props.segmentId
-          ? "Update the match configuration."
-          : "Choose the format, stipulation and participants."}
-      </p>
-
-      {isLoading && (
-        <p role="status">
-          {props.segmentId ? "Loading match…" : "Loading match options…"}
-        </p>
-      )}
-
-      {errorMessage && (
-        <div className="match-editor__error" role="alert">
-          <p>{errorMessage}</p>
-
-          <button
-            className="match-editor__button"
-            type="button"
-            onClick={retry}
-          >
-            Try again
-          </button>
-        </div>
-      )}
-
-      {canRenderForm && data && (
+    <BookingDialog
+      className="booking-editor"
+      labelledBy={headingId}
+      onRequestClose={props.onCancel}
+    >
+      {canRenderForm && data ? (
         <MatchEditorForm
           key={`${props.careerId}:${props.eventId}:${props.segmentId ?? "new"}`}
           {...props}
+          headingId={headingId}
           options={data}
           initialSegment={segment}
         />
+      ) : (
+        <>
+          <EditorHead
+            headingId={headingId}
+            kind="match"
+            kicker={`Segment ${props.position} · ${props.segmentId ? "Edit match" : "New match"}`}
+            title={props.segmentId ? "Edit match" : "New match"}
+            isEmpty
+            meta="Format · stipulation · title"
+            sides={[]}
+            isBusy={false}
+            onClose={props.onCancel}
+          />
+          <div className="booking-editor__body">
+            {isLoading && (
+              <p className="booking-editor__state" role="status">
+                {props.segmentId ? "Loading match…" : "Loading match options…"}
+              </p>
+            )}
+            {errorMessage && (
+              <div className="booking-editor__state">
+                <p role="alert">{errorMessage}</p>
+                <button className="booking-editor__button" type="button" onClick={retry}>
+                  Try again
+                </button>
+              </div>
+            )}
+          </div>
+        </>
       )}
-
-      {!canRenderForm && (
-        <button
-          className="match-editor__button"
-          type="button"
-          onClick={props.onCancel}
-        >
-          Cancel
-        </button>
-      )}
-    </section>
+    </BookingDialog>
   );
 }
 
 function MatchEditorForm({
   careerId,
   eventId,
+  position,
   financesEnabled,
   budgetAvailable,
   currentCardCost,
@@ -182,67 +200,52 @@ function MatchEditorForm({
   onSavingChange,
   options,
   initialSegment,
-}: MatchEditorFormProps) {
+  headingId,
+}: MatchEditorFormProps & { headingId: string }) {
   const isEditing = initialSegment !== null;
-  const participantsTitleId = useId();
-  const saveReadinessId = useId();
-  const stipulationOptionsId = useId();
-  const stipulationToggleRef = useRef<HTMLButtonElement>(null);
+  const readinessId = useId();
+  const switchId = useId();
 
   const [segmentId] = useState(() => initialSegment?.id ?? crypto.randomUUID());
-
   const [formatId, setFormatId] = useState(initialSegment?.format_id ?? "");
-
-  const [stipulationId, setStipulationId] = useState(
-    initialSegment?.stipulation_id ?? "",
-  );
-  const [stipulationsExpanded, setStipulationsExpanded] = useState(false);
-
+  const [group, setGroup] = useState<FormatGroup>(() => {
+    const format = options.formats.find((item) => item.id === initialSegment?.format_id);
+    return format ? getFormatGroup(format) : "singles";
+  });
+  const [stipulationId, setStipulationId] = useState(initialSegment?.stipulation_id ?? "");
   const [participantIds, setParticipantIds] = useState<string[]>(() =>
     getInitialParticipantIds(options, initialSegment),
   );
-
   const [genderFilter, setGenderFilter] = useState<MatchGenderFilter>(() =>
     getInitialGenderFilter(options, initialSegment),
   );
-
-  const [rivalrySuggestions, setRivalrySuggestions] = useState<
-    MatchFeudSuggestion[]
-  >([]);
-
+  const [rivalrySuggestions, setRivalrySuggestions] = useState<MatchFeudSuggestion[]>([]);
   const [rivalryNotice, setRivalryNotice] = useState("");
-
-  const [titleMatchEnabled, setTitleMatchEnabled] = useState(
-    Boolean(initialSegment?.title_id),
-  );
-
   const [titleId, setTitleId] = useState(initialSegment?.title_id ?? "");
-
   const [interferenceEnabled, setInterferenceEnabled] = useState(
     Boolean(initialSegment?.interference),
   );
-
-  const [attackerId, setAttackerId] = useState(
-    initialSegment?.interference?.wrestler_id ?? "",
-  );
-
+  const [attackerId, setAttackerId] = useState(initialSegment?.interference?.wrestler_id ?? "");
   const [targetId, setTargetId] = useState(
     initialSegment?.interference?.target_wrestler_id ?? "",
   );
-
+  const [pickingSlot, setPickingSlot] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
-
   const savingRef = useRef(false);
 
-  const selectedFormat = options.formats.find(
-    (format) => format.id === formatId,
+  const groupsPresent = formatGroups.filter((item) =>
+    options.formats.some((format) => getFormatGroup(format) === item.id),
   );
-
+  const wrestlerCount = (format: BookingMatchFormat) =>
+    format.team_sizes.reduce((total, size) => total + size, 0);
+  const groupFormats = options.formats
+    .filter((format) => getFormatGroup(format) === group)
+    .sort((first, second) => wrestlerCount(first) - wrestlerCount(second));
+  const selectedFormat = options.formats.find((format) => format.id === formatId);
   const availableStipulations = options.stipulations.filter((stipulation) =>
     stipulation.format_ids.includes(formatId),
   );
-
   const selectedStipulation = availableStipulations.find(
     (stipulation) => stipulation.id === stipulationId,
   );
@@ -252,6 +255,7 @@ function MatchEditorForm({
       Array.from({ length: size }, (_, memberIndex) => ({
         side: teamIndex + 1,
         member: memberIndex + 1,
+        size,
       })),
     ) ?? [];
 
@@ -261,14 +265,13 @@ function MatchEditorForm({
       ids.length === participantSlots.length &&
       new Set(ids).size === participantSlots.length &&
       ids.every((id) =>
-        options.wrestlers.some(
-          (wrestler) => wrestler.id === id && wrestler.is_available,
-        ),
+        options.wrestlers.some((wrestler) => wrestler.id === id && wrestler.is_available),
       )
     );
   }
 
   const hasValidParticipants = hasValidParticipantSelection(participantIds);
+  const filledCount = participantIds.filter(Boolean).length;
 
   const eligibleTitles = getEligibleMatchTitles({
     format: selectedFormat,
@@ -276,16 +279,13 @@ function MatchEditorForm({
     wrestlers: options.wrestlers,
     titles: options.titles,
   });
-
   const selectedTitle = eligibleTitles.find((title) => title.id === titleId);
-
-  const hasValidTitle = !titleMatchEnabled || selectedTitle !== undefined;
+  const hasValidTitle = titleId === "" || selectedTitle !== undefined;
 
   const eligibleAttackers = getEligibleInterferenceAttackers({
     participantIds,
     wrestlers: options.wrestlers,
   });
-
   const hasValidInterference =
     !interferenceEnabled ||
     (hasValidParticipants &&
@@ -293,24 +293,16 @@ function MatchEditorForm({
       participantIds.includes(targetId) &&
       attackerId !== targetId);
 
-  const stipulationCost =
-    financesEnabled && selectedStipulation
-      ? BigInt(selectedStipulation.cost)
-      : 0n;
-
+  const cardWithoutThis =
+    BigInt(currentCardCost) - (initialSegment ? BigInt(initialSegment.cost) : 0n);
+  const budget = BigInt(budgetAvailable);
   const interferenceCost =
-    financesEnabled && interferenceEnabled
-      ? BigInt(options.interference_cost)
-      : 0n;
-
+    financesEnabled && interferenceEnabled ? BigInt(options.interference_cost) : 0n;
+  const stipulationCost =
+    financesEnabled && selectedStipulation ? BigInt(selectedStipulation.cost) : 0n;
   const matchCost = stipulationCost + interferenceCost;
-
-  const previousCost = initialSegment ? BigInt(initialSegment.cost) : 0n;
-
-  const projectedCost = BigInt(currentCardCost) - previousCost + matchCost;
-
-  const exceedsBudget =
-    financesEnabled && projectedCost > BigInt(budgetAvailable);
+  const projectedCost = cardWithoutThis + matchCost;
+  const exceedsBudget = financesEnabled && projectedCost > budget;
 
   const canSave =
     Boolean(selectedFormat) &&
@@ -320,53 +312,73 @@ function MatchEditorForm({
     hasValidInterference &&
     !exceedsBudget;
 
-  const saveRequirements = [
-    !selectedFormat && "Choose a match format.",
-    !selectedStipulation && "Choose a stipulation.",
-    !hasValidParticipants &&
-      "Fill every participant slot with an available wrestler.",
-    !hasValidTitle && "Choose a compatible championship or turn off Title match.",
-    !hasValidInterference &&
-      "Choose an available attacker and target or turn off Interference.",
-    exceedsBudget && "Reduce the card cost to fit the available budget.",
-  ].filter((requirement): requirement is string => Boolean(requirement));
+  const todo = !selectedFormat
+    ? "Choose a match format"
+    : !hasValidParticipants
+      ? `Fill ${participantSlots.length - filledCount || "every"} wrestler ${participantSlots.length - filledCount === 1 ? "slot" : "slots"}`
+      : !selectedStipulation
+        ? "Choose a stipulation"
+        : !hasValidTitle
+          ? "Choose a compatible title or No title"
+          : !hasValidInterference
+            ? "Choose the attacker and the target"
+            : exceedsBudget
+              ? "Bring the card under the budget"
+              : "";
 
-  const selectedAttacker = eligibleAttackers.find(
-    (item) => item.id === attackerId,
+  // Wrestlers sharing an active rivalry with someone already in the match
+  const rivalsOfSelection = new Set(
+    options.feuds
+      .filter((feud) => feud.members.some((member) => participantIds.includes(member.wrestler_id)))
+      .flatMap((feud) => feud.members.map((member) => member.wrestler_id)),
   );
-  const selectedTarget = options.wrestlers.find((item) => item.id === targetId);
 
-  function applyInterferenceSelection(
-    selection: BookingMatchInterferenceInput,
-  ) {
+  // Rivalries that can go straight into the empty slots
+  const isMultiWay = (selectedFormat?.team_sizes.length ?? 0) > 2;
+  const feudFits = getMatchFeudFits({
+    format: selectedFormat,
+    participantIds,
+    genderFilter,
+    wrestlers: options.wrestlers,
+    feuds: options.feuds,
+  });
+
+  function applyFeudFit(fit: MatchFeudSuggestion) {
+    applyParticipantSelection(fit.participantIds);
+    setRivalrySuggestions([]);
+
+    const first = options.wrestlers.find((wrestler) => wrestler.id === fit.participantIds[0]);
+    if (first && (first.gender === "male" || first.gender === "female") &&
+        fit.participantIds.every((id) => options.wrestlers.find((w) => w.id === id)?.gender === first.gender)) {
+      setGenderFilter(first.gender);
+    }
+
+    setRivalryNotice(
+      `${isMultiWay ? "Added" : "Booked"} ${fit.label} from an active rivalry. You can change these picks.`,
+    );
+  }
+
+  function applyInterferenceSelection(selection: BookingMatchInterferenceInput) {
     setAttackerId(selection.wrestler_id);
     setTargetId(selection.target_wrestler_id);
   }
 
-  function resolveInterferenceSelection(
-    nextParticipantIds: string[],
-  ): BookingMatchInterferenceInput {
-    if (!hasValidParticipantSelection(nextParticipantIds)) {
-      return emptyInterference;
-    }
+  function resolveInterferenceSelection(nextIds: string[]): BookingMatchInterferenceInput {
+    if (!hasValidParticipantSelection(nextIds)) return emptyInterference;
 
     const nextAttackers = getEligibleInterferenceAttackers({
-      participantIds: nextParticipantIds,
+      participantIds: nextIds,
       wrestlers: options.wrestlers,
     });
 
-    const canKeepAttacker = nextAttackers.some(
-      (wrestler) => wrestler.id === attackerId,
-    );
-
-    if (canKeepAttacker) {
+    if (nextAttackers.some((wrestler) => wrestler.id === attackerId)) {
       return {
         wrestler_id: attackerId,
-        target_wrestler_id: nextParticipantIds.includes(targetId)
+        target_wrestler_id: nextIds.includes(targetId)
           ? targetId
           : (getSuggestedInterferenceTargetId({
               attackerId,
-              participantIds: nextParticipantIds,
+              participantIds: nextIds,
               feuds: options.feuds,
             }) ?? ""),
       };
@@ -374,31 +386,28 @@ function MatchEditorForm({
 
     return (
       getSuggestedInterference({
-        participantIds: nextParticipantIds,
+        participantIds: nextIds,
         wrestlers: options.wrestlers,
         feuds: options.feuds,
       }) ?? emptyInterference
     );
   }
 
-  function applyParticipantSelection(nextParticipantIds: string[]) {
-    setParticipantIds(nextParticipantIds);
+  function applyParticipantSelection(nextIds: string[]) {
+    setParticipantIds(nextIds);
 
-    if (titleMatchEnabled) {
+    if (titleId) {
       const nextEligibleTitles = getEligibleMatchTitles({
         format: selectedFormat,
-        participantIds: nextParticipantIds,
+        participantIds: nextIds,
         wrestlers: options.wrestlers,
         titles: options.titles,
       });
-
       setTitleId(resolveTitleSelection(nextEligibleTitles, titleId));
     }
 
     if (interferenceEnabled) {
-      applyInterferenceSelection(
-        resolveInterferenceSelection(nextParticipantIds),
-      );
+      applyInterferenceSelection(resolveInterferenceSelection(nextIds));
     }
 
     setSaveError("");
@@ -409,29 +418,20 @@ function MatchEditorForm({
     setRivalrySuggestions([]);
 
     const addedNames = suggestion.addedWrestlerIds
-      .map(
-        (id) =>
-          options.wrestlers.find((wrestler) => wrestler.id === id)?.name ??
-          "Unknown wrestler",
-      )
+      .map((id) => options.wrestlers.find((wrestler) => wrestler.id === id)?.name ?? "Unknown wrestler")
       .join(", ");
 
-    setRivalryNotice(
-      `Added ${addedNames} from an active rivalry. You can change these selections.`,
-    );
+    setRivalryNotice(`Added ${addedNames} from an active rivalry. You can change these picks.`);
   }
 
   function handleFormatChange(nextFormatId: string) {
-    const nextFormat = options.formats.find(
-      (format) => format.id === nextFormatId,
-    );
+    if (nextFormatId === formatId) return;
 
-    const participantCount =
-      nextFormat?.team_sizes.reduce((total, size) => total + size, 0) ?? 0;
+    const nextFormat = options.formats.find((format) => format.id === nextFormatId);
+    const participantCount = nextFormat?.team_sizes.reduce((total, size) => total + size, 0) ?? 0;
 
     setFormatId(nextFormatId);
     setStipulationId("");
-    setStipulationsExpanded(false);
     setParticipantIds(Array<string>(participantCount).fill(""));
     setTitleId("");
     setRivalrySuggestions([]);
@@ -440,37 +440,27 @@ function MatchEditorForm({
     setSaveError("");
   }
 
-  function handleGenderFilterChange(value: string) {
-    if (value !== "all" && value !== "male" && value !== "female") {
-      return;
-    }
-
+  function handleGenderFilterChange(value: MatchGenderFilter) {
     setGenderFilter(value);
     setRivalrySuggestions([]);
     setRivalryNotice("");
   }
 
-  function handleParticipantChange(index: number, wrestlerId: string) {
-    if (index < 0 || index >= participantSlots.length) {
-      return;
-    }
+  function handleParticipantChange(index: number, wrestlerId: string): string[] | null {
+    if (index < 0 || index >= participantSlots.length) return null;
 
     const wrestler = options.wrestlers.find((item) => item.id === wrestlerId);
 
     if (
       wrestlerId &&
       (!wrestler?.is_available ||
-        participantIds.some(
-          (id, currentIndex) => id === wrestlerId && currentIndex !== index,
-        ))
+        participantIds.some((id, currentIndex) => id === wrestlerId && currentIndex !== index))
     ) {
-      return;
+      return null;
     }
 
-    const nextParticipantIds = participantSlots.map((_, currentIndex) =>
-      currentIndex === index
-        ? wrestlerId
-        : (participantIds[currentIndex] ?? ""),
+    const nextIds = participantSlots.map((_, currentIndex) =>
+      currentIndex === index ? wrestlerId : (participantIds[currentIndex] ?? ""),
     );
 
     let nextGenderFilter = genderFilter;
@@ -488,13 +478,13 @@ function MatchEditorForm({
     setRivalrySuggestions([]);
 
     if (!wrestlerId) {
-      applyParticipantSelection(nextParticipantIds);
-      return;
+      applyParticipantSelection(nextIds);
+      return nextIds;
     }
 
     const suggestions = getMatchFeudSuggestions({
       format: selectedFormat,
-      participantIds: nextParticipantIds,
+      participantIds: nextIds,
       changedIndex: index,
       genderFilter: nextGenderFilter,
       wrestlers: options.wrestlers,
@@ -503,33 +493,19 @@ function MatchEditorForm({
 
     if (suggestions.length === 1) {
       applyRivalrySuggestion(suggestions[0]);
-      return;
+      return suggestions[0].participantIds;
     }
 
-    applyParticipantSelection(nextParticipantIds);
+    applyParticipantSelection(nextIds);
 
-    if (suggestions.length > 1) {
-      setRivalrySuggestions(suggestions);
-    }
-  }
+    if (suggestions.length > 1) setRivalrySuggestions(suggestions);
 
-  function handleTitleMatchChange(enabled: boolean) {
-    setTitleMatchEnabled(enabled);
-
-    setTitleId(enabled ? resolveTitleSelection(eligibleTitles, titleId) : "");
-
-    setSaveError("");
+    return nextIds;
   }
 
   function handleInterferenceChange(enabled: boolean) {
     setInterferenceEnabled(enabled);
-
-    applyInterferenceSelection(
-      enabled
-        ? resolveInterferenceSelection(participantIds)
-        : emptyInterference,
-    );
-
+    applyInterferenceSelection(enabled ? resolveInterferenceSelection(participantIds) : emptyInterference);
     setSaveError("");
   }
 
@@ -544,11 +520,7 @@ function MatchEditorForm({
         participantIds,
         feuds: options.feuds,
       });
-
-      setTargetId(
-        suggestedTargetId ??
-          (participantIds.includes(targetId) ? targetId : ""),
-      );
+      setTargetId(suggestedTargetId ?? (participantIds.includes(targetId) ? targetId : ""));
     }
 
     setSaveError("");
@@ -571,12 +543,9 @@ function MatchEditorForm({
         segmentId,
         formatId,
         stipulationId,
-        titleId: titleMatchEnabled ? titleId : null,
+        titleId: titleId || null,
         interference: interferenceEnabled
-          ? {
-              wrestler_id: attackerId,
-              target_wrestler_id: targetId,
-            }
+          ? { wrestler_id: attackerId, target_wrestler_id: targetId }
           : null,
         participants: participantSlots.map((slot, index) => ({
           wrestler_id: participantIds[index] ?? "",
@@ -592,17 +561,7 @@ function MatchEditorForm({
 
       onSaved();
     } catch (error: unknown) {
-      const message =
-        typeof error === "object" &&
-        error !== null &&
-        "code" in error &&
-        error.code === "P0001" &&
-        "message" in error &&
-        typeof error.message === "string"
-          ? error.message
-          : "Unable to save the match. Please try again.";
-
-      setSaveError(message);
+      setSaveError(getSaveErrorMessage(error));
     } finally {
       savingRef.current = false;
       setIsSaving(false);
@@ -610,499 +569,475 @@ function MatchEditorForm({
     }
   }
 
+  function wrestlerById(id: string | undefined) {
+    return id ? options.wrestlers.find((wrestler) => wrestler.id === id) : undefined;
+  }
+
+  // ── Head preview ──
+  const sides = (selectedFormat?.team_sizes ?? []).map((_, sideIndex) =>
+    participantSlots
+      .map((slot, index) => ({ slot, wrestler: wrestlerById(participantIds[index]) }))
+      .filter(({ slot, wrestler }) => slot.side === sideIndex + 1 && wrestler)
+      .map(({ wrestler }) => wrestler!),
+  );
+  const filledSides = sides.filter((side) => side.length > 0);
+  const headTitle =
+    filledSides.length === 0 ? (
+      isEditing ? "Edit match" : "New match"
+    ) : sides.length > 2 ? (
+      selectedFormat?.name
+    ) : (
+      sides.map((side, index) => (
+        <span key={index}>
+          {index > 0 && <span className="booking-editor__vs-word"> vs </span>}
+          {side.length ? side.map((wrestler) => wrestler.name).join(" & ") : "TBD"}
+        </span>
+      ))
+    );
+  const meta = [
+    selectedFormat?.name ?? "Format",
+    selectedStipulation?.name ?? "stipulation",
+    selectedTitle ? selectedTitle.name : "no title",
+  ].join(" · ");
+
+  // ── Picker list for the slot being filled ──
+  const pickerWrestlers: PickerWrestler[] =
+    pickingSlot === null
+      ? []
+      : options.wrestlers.map((wrestler) => {
+          const slotIndex = participantIds.indexOf(wrestler.id);
+          const state: PickerWrestler["state"] =
+            slotIndex === pickingSlot
+              ? "here"
+              : slotIndex >= 0 || !wrestler.is_available
+                ? "blocked"
+                : "free";
+
+          return {
+            id: wrestler.id,
+            name: wrestler.name,
+            image_url: wrestler.image_url,
+            gender: wrestler.gender === "male" || wrestler.gender === "female" ? wrestler.gender : undefined,
+            state,
+            reason: slotIndex >= 0 && slotIndex !== pickingSlot ? "In this match" : !wrestler.is_available ? "Booked" : undefined,
+            isBooked: !wrestler.is_available && slotIndex < 0,
+            inRivalry: rivalsOfSelection.has(wrestler.id),
+          };
+        });
+
+  function slotLabel(slot: { side: number; member: number; size: number }) {
+    const isTeam = slot.size > 1;
+    return isTeam ? `Team ${slot.side} · Wrestler ${slot.member}` : `Side ${slot.side}`;
+  }
+
   return (
-    <form onSubmit={handleSubmit}>
-      <fieldset className="match-editor__fields" disabled={isSaving}>
-        <legend className="match-editor__legend">Match configuration</legend>
+    <>
+      <form className="booking-editor__form" onSubmit={handleSubmit} aria-busy={isSaving}>
+        <EditorHead
+          headingId={headingId}
+          kind="match"
+          kicker={`Segment ${position} · ${isEditing ? "Edit match" : "New match"}`}
+          title={headTitle}
+          isEmpty={filledSides.length === 0}
+          meta={meta}
+          sides={sides.map((side) => side.map((wrestler) => ({ id: wrestler.id, image_url: wrestler.image_url })))}
+          isBusy={isSaving}
+          onClose={onCancel}
+        />
 
-        <section className="match-editor__setup" aria-label="Match setup">
-          <div className="match-editor__section-heading">
-            <h3>Match setup</h3>
-            <span className="match-editor__section-note">Format & stipulation</span>
-          </div>
-          <label className="match-editor__field">
-            <span>Match format</span>
+        <fieldset className="booking-editor__body" disabled={isSaving}>
+          <legend className="booking-editor__sr">Match</legend>
 
-            <select
-              value={formatId}
-              required
-              onChange={(event) => handleFormatChange(event.target.value)}
-            >
-              <option value="">Select a format</option>
-
-              {options.formats.map((format) => (
-                <option key={format.id} value={format.id}>
-                  {format.name}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <fieldset
-            className="match-editor__stipulations"
-            disabled={!formatId}
-            onKeyDown={(event) => {
-              if (event.key !== "Escape" || !stipulationsExpanded) return;
-              event.preventDefault();
-              event.stopPropagation();
-              setStipulationsExpanded(false);
-              stipulationToggleRef.current?.focus();
-            }}
+          <EditorStep
+            number={1}
+            title="Format"
+            note={selectedFormat?.name ?? "How many wrestlers and sides"}
+            isDone={Boolean(selectedFormat)}
           >
-            <legend>Stipulation</legend>
+            {groupsPresent.length > 1 && (
+              <div className="booking-editor__tabs" role="group" aria-label="Format type">
+                {groupsPresent.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={group === item.id}
+                    onClick={() => setGroup(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="booking-editor__formats" role="radiogroup" aria-label="Match format">
+              {groupFormats.map((format) => {
+                const wrestlers = format.team_sizes.reduce((total, size) => total + size, 0);
+                const isTeams = format.team_sizes.some((size) => size > 1);
 
-            {!formatId ? (
-              <p className="match-editor__hint">
-                Choose a format to see its available stipulations.
-              </p>
-            ) : availableStipulations.length === 0 ? (
-              <p className="match-editor__hint">
-                No stipulations are available for this format.
-              </p>
+                return (
+                  <button
+                    key={format.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={formatId === format.id}
+                    className="booking-editor__tile"
+                    onClick={() => handleFormatChange(format.id)}
+                  >
+                    <span className="booking-editor__diagram" aria-hidden="true">
+                      {format.team_sizes.map((size, index) => (
+                        <span key={index}>
+                          {index > 0 && <em>vs</em>}
+                          {Array.from({ length: size }, (_, dot) => (
+                            <i key={dot} />
+                          ))}
+                        </span>
+                      ))}
+                    </span>
+                    <b>{format.name}</b>
+                    <small>
+                      {wrestlers} wrestlers · {format.team_sizes.length} {isTeams ? "teams" : "sides"}
+                    </small>
+                  </button>
+                );
+              })}
+            </div>
+          </EditorStep>
+
+          <EditorStep
+            number={2}
+            title="Wrestlers"
+            note={
+              selectedFormat
+                ? `${filledCount} / ${participantSlots.length} picked`
+                : "Choose a format first"
+            }
+            isDone={hasValidParticipants}
+          >
+            {!selectedFormat ? (
+              <p className="booking-editor__hint">The slots appear once you pick a format.</p>
             ) : (
               <>
-                <button
-                  ref={stipulationToggleRef}
-                  className="match-editor__stipulation match-editor__stipulation-toggle"
-                  type="button"
-                  aria-expanded={stipulationsExpanded}
-                  aria-controls={stipulationOptionsId}
-                  onClick={() => setStipulationsExpanded((expanded) => !expanded)}
-                >
-                  <span className="match-editor__stipulation-copy">
-                    <strong>{selectedStipulation?.name ?? "Choose a stipulation"}</strong>
-                    {selectedStipulation && financesEnabled && (
-                      <span>{formatMoney(selectedStipulation.cost)}</span>
-                    )}
-                  </span>
-                  <ChevronDown size={18} aria-hidden="true" />
-                </button>
-
                 <div
-                  className="match-editor__stipulation-grid"
-                  id={stipulationOptionsId}
-                  hidden={!stipulationsExpanded}
+                  className={`booking-editor__sides${selectedFormat.team_sizes.length === 2 ? " is-duel" : ""}`}
                 >
-                  {stipulationsExpanded && availableStipulations.map((stipulation) => (
-                    <button
-                      className="match-editor__stipulation"
-                      key={stipulation.id}
-                      type="button"
-                      aria-pressed={stipulationId === stipulation.id}
-                      onClick={() => {
-                        setStipulationId(stipulation.id);
-                        setStipulationsExpanded(false);
-                        setSaveError("");
-                        stipulationToggleRef.current?.focus();
-                      }}
-                    >
-                      <span className="match-editor__stipulation-image" aria-hidden="true">
-                        <MatchEditorImage src={stipulation.image_url} />
-                      </span>
-                      <span className="match-editor__stipulation-copy">
-                        <strong>{stipulation.name}</strong>
-                        {financesEnabled && <span>{formatMoney(stipulation.cost)}</span>}
-                      </span>
-                      {stipulationId === stipulation.id && <Check size={18} aria-hidden="true" />}
-                    </button>
+                  {selectedFormat.team_sizes.map((_, sideIndex) => (
+                    <div key={sideIndex} className="booking-editor__side">
+                      {sideIndex > 0 && selectedFormat.team_sizes.length === 2 && (
+                        <span className="booking-editor__side-vs" aria-hidden="true">
+                          VS
+                        </span>
+                      )}
+                      {participantSlots.map((slot, index) =>
+                        slot.side !== sideIndex + 1 ? null : (
+                          <WrestlerSlot
+                            key={index}
+                            wrestler={wrestlerById(participantIds[index])}
+                            label={slotLabel(slot)}
+                            note={
+                              participantIds[index] && rivalsOfSelection.has(participantIds[index]) &&
+                              options.feuds.some(
+                                (feud) =>
+                                  feud.members.some((m) => m.wrestler_id === participantIds[index]) &&
+                                  feud.members.some(
+                                    (m) => m.wrestler_id !== participantIds[index] && participantIds.includes(m.wrestler_id),
+                                  ),
+                              )
+                                ? `${slotLabel(slot)} · Rivalry`
+                                : undefined
+                            }
+                            disabled={isSaving}
+                            onPick={() => setPickingSlot(index)}
+                            onClear={() => handleParticipantChange(index, "")}
+                          />
+                        ),
+                      )}
+                    </div>
                   ))}
                 </div>
+
+                {feudFits.length > 0 && (
+                  <div className="booking-editor__assist">
+                    <p>
+                      <Flame size={16} aria-hidden="true" />
+                      {!isMultiWay
+                        ? "Active rivalries that fit:"
+                        : filledCount > 0
+                          ? "Add another rivalry to the empty sides:"
+                          : "Add active rivalries, two sides each:"}
+                    </p>
+                    <div>
+                      {feudFits.map((fit) => (
+                        <button
+                          key={fit.feudId}
+                          type="button"
+                          disabled={isSaving}
+                          onClick={() => applyFeudFit(fit)}
+                        >
+                          {fit.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {rivalrySuggestions.length > 1 && (
+                  <div className="booking-editor__assist">
+                    <p>
+                      <Flame size={16} aria-hidden="true" />
+                      Several active rivalries fit. Fill the empty slots with one:
+                    </p>
+                    <div>
+                      {rivalrySuggestions.map((suggestion) => (
+                        <button
+                          key={suggestion.feudId}
+                          type="button"
+                          onClick={() => applyRivalrySuggestion(suggestion)}
+                        >
+                          {suggestion.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {rivalryNotice && (
+                  <p className="booking-editor__notice" role="status">
+                    <Flame size={16} aria-hidden="true" />
+                    {rivalryNotice}
+                  </p>
+                )}
               </>
             )}
-          </fieldset>
-        </section>
+          </EditorStep>
 
-        {selectedFormat && (
-          <section
-            className="match-editor__participants"
-            aria-labelledby={participantsTitleId}
+          <EditorStep
+            number={3}
+            title="Stipulation"
+            note={selectedStipulation?.name ?? (selectedFormat ? `${availableStipulations.length} for this format` : "Choose a format first")}
+            isDone={Boolean(selectedStipulation)}
           >
-            <div className="match-editor__section-heading">
-              <h3 id={participantsTitleId}>Participants</h3>
-              <span className="match-editor__selection-count" role="status">
-                {participantIds.filter(Boolean).length} / {participantSlots.length}{" "}
-                selected
-              </span>
-            </div>
+            {!selectedFormat ? (
+              <p className="booking-editor__hint">Each format has its own stipulations.</p>
+            ) : availableStipulations.length === 0 ? (
+              <p className="booking-editor__hint">No stipulations are available for this format.</p>
+            ) : (
+              <div className="booking-editor__stips" role="radiogroup" aria-label="Stipulation">
+                {availableStipulations.map((stipulation) => {
+                  const isOver =
+                    financesEnabled &&
+                    stipulation.id !== stipulationId &&
+                    cardWithoutThis + interferenceCost + BigInt(stipulation.cost) > budget;
 
-            <p className="match-editor__hint">
-              Wrestlers booked in other matches or interferences are
-              unavailable.
-            </p>
+                  return (
+                    <button
+                      key={stipulation.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={stipulationId === stipulation.id}
+                      className={`booking-editor__stip${isOver ? " is-over" : ""}`}
+                      onClick={() => {
+                        setStipulationId(stipulation.id);
+                        setSaveError("");
+                      }}
+                    >
+                      <span className="booking-editor__stip-art" aria-hidden="true">
+                        <CareerSetupArtwork src={stipulation.image_url} fallback={null} />
+                      </span>
+                      {stipulationId === stipulation.id && (
+                        <span className="booking-editor__check" aria-hidden="true">
+                          <Check size={14} />
+                        </span>
+                      )}
+                      <b>{stipulation.name}</b>
+                      {financesEnabled && (
+                        <small>
+                          {BigInt(stipulation.cost) === 0n ? "Free" : formatMoney(stipulation.cost)}
+                          {isOver && <span> · over budget</span>}
+                        </small>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </EditorStep>
 
-            <div className="match-editor__participant-toolbar">
-              <label className="match-editor__field">
-                <span>Gender filter</span>
-
-                <select
-                  value={genderFilter}
-                  onChange={(event) =>
-                    handleGenderFilterChange(event.target.value)
-                  }
-                >
-                  <option value="all">All</option>
-                  <option value="male">Male</option>
-                  <option value="female">Female</option>
-                </select>
-              </label>
-
-              <p className="match-editor__hint">
-                The first selection sets the filter automatically. Choose All to
-                include every gender. Existing selections are preserved.
+          <EditorStep
+            number={4}
+            title="On the line"
+            note={selectedTitle ? selectedTitle.name : "Title and interference"}
+            isDone={hasValidParticipants && hasValidTitle && hasValidInterference}
+          >
+            {!hasValidParticipants ? (
+              <p className="booking-editor__hint">
+                Fill every wrestler slot to see the titles they can fight for.
               </p>
-            </div>
-
-            {rivalrySuggestions.length > 1 && (
-              <div className="match-editor__rivalry-assistance">
-                <label className="match-editor__field">
-                  <span>Rivalry assistance</span>
-
-                  <select
-                    value=""
-                    onChange={(event) => {
-                      const suggestion = rivalrySuggestions.find(
-                        (item) => item.feudId === event.target.value,
-                      );
-
-                      if (suggestion) {
-                        applyRivalrySuggestion(suggestion);
-                      }
+            ) : (
+              <div className="booking-editor__belts" role="radiogroup" aria-label="Championship">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={titleId === ""}
+                  className="booking-editor__belt is-none"
+                  onClick={() => {
+                    setTitleId("");
+                    setSaveError("");
+                  }}
+                >
+                  <span className="booking-editor__belt-art" aria-hidden="true">
+                    <X size={26} strokeWidth={1.5} />
+                  </span>
+                  <b>No title</b>
+                  <small>Non-title match</small>
+                </button>
+                {eligibleTitles.map((title) => (
+                  <button
+                    key={title.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={titleId === title.id}
+                    className="booking-editor__belt"
+                    onClick={() => {
+                      setTitleId(title.id);
+                      setSaveError("");
                     }}
                   >
-                    <option value="">Keep participants as selected</option>
-
-                    {rivalrySuggestions.map((suggestion) => (
-                      <option key={suggestion.feudId} value={suggestion.feudId}>
-                        {suggestion.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <p className="match-editor__hint">
-                  Several active rivalries fit this format. Choose one to fill
-                  the empty slots, or continue selecting participants manually.
-                </p>
+                    <span className="booking-editor__belt-art" aria-hidden="true">
+                      <CareerSetupArtwork
+                        src={title.image_url}
+                        fallback={<Trophy size={28} strokeWidth={1.3} />}
+                      />
+                    </span>
+                    <b>{title.name}</b>
+                    <small>
+                      {title.is_vacant
+                        ? "Vacant"
+                        : title.holders.length
+                          ? title.holders.map((holder) => holder.name).join(" & ")
+                          : "Holder unavailable"}
+                    </small>
+                  </button>
+                ))}
+                {eligibleTitles.length === 0 && (
+                  <p className="booking-editor__hint">
+                    No championship fits this format and these wrestlers.
+                  </p>
+                )}
               </div>
             )}
 
-            {rivalryNotice && (
-              <p className="match-editor__rivalry-notice" role="status">
-                {rivalryNotice}
-              </p>
-            )}
+            <div className={`booking-editor__switch${interferenceEnabled ? " is-on" : ""}`}>
+              <label htmlFor={switchId}>
+                <Hand size={20} aria-hidden="true" />
+                <span>
+                  <b>Interference</b>
+                  <small>Someone off the card attacks a wrestler in the match.</small>
+                </span>
+                {financesEnabled && (
+                  <em>+{formatMoney(options.interference_cost)}</em>
+                )}
+              </label>
+              <input
+                id={switchId}
+                type="checkbox"
+                role="switch"
+                checked={interferenceEnabled}
+                onChange={(event) => handleInterferenceChange(event.target.checked)}
+              />
+            </div>
 
-            <MatchParticipantPicker
-              key={selectedFormat.id}
-              slots={participantSlots}
-              participantIds={participantIds}
-              wrestlers={options.wrestlers}
-              genderFilter={genderFilter}
-              disabled={isSaving}
-              onChange={handleParticipantChange}
-            />
-          </section>
-        )}
-
-        <section className="match-editor__championship" aria-label="Championship">
-          <label className="match-editor__title-toggle">
-            <input
-              type="checkbox"
-              checked={titleMatchEnabled}
-              onChange={(event) => handleTitleMatchChange(event.target.checked)}
-            />
-
-            <span className="match-editor__toggle-copy">
-              <strong>Title match</strong>
-              <small>Put a compatible championship on the line.</small>
-            </span>
-          </label>
-
-          {titleMatchEnabled && (
-            <>
-              {options.titles.length === 0 ? (
-                <p className="match-editor__hint">
-                  No championships are available for this brand.
-                </p>
-              ) : !hasValidParticipants ? (
-                <p className="match-editor__hint">
-                  Select all participants to see compatible championships.
-                </p>
-              ) : eligibleTitles.length === 0 ? (
-                <p className="match-editor__hint">
-                  No championships are compatible with this format and its
-                  participants.
+            {interferenceEnabled &&
+              (!hasValidParticipants ? (
+                <p className="booking-editor__hint">Fill every wrestler slot first.</p>
+              ) : eligibleAttackers.length === 0 ? (
+                <p className="booking-editor__hint">
+                  Nobody is free to interfere. Turn off Interference or change the card.
                 </p>
               ) : (
-                <>
-                  <label className="match-editor__field">
-                    <span>Championship</span>
-
+                <div className="booking-editor__attack">
+                  <label>
+                    <span>Attacker</span>
                     <select
-                      value={titleId}
+                      value={attackerId}
                       required
-                      onChange={(event) => {
-                        setTitleId(event.target.value);
-                        setSaveError("");
-                      }}
+                      onChange={(event) => handleAttackerChange(event.target.value)}
                     >
-                      <option value="">Select a championship</option>
-
-                      {eligibleTitles.map((title) => (
-                        <option key={title.id} value={title.id}>
-                          {title.name}
-                          {title.is_vacant ? " — Vacant" : ""}
+                      <option value="">Choose the attacker</option>
+                      {eligibleAttackers.map((wrestler) => (
+                        <option key={wrestler.id} value={wrestler.id}>
+                          {wrestler.name}
                         </option>
                       ))}
                     </select>
                   </label>
-
-                </>
-              )}
-
-              {selectedTitle && (
-                <div className="match-editor__title-preview">
-                  <div className="match-editor__title-image" aria-hidden="true">
-                    {selectedTitle.image_url ? (
-                      <MatchEditorImage src={selectedTitle.image_url} />
-                    ) : (
-                      <Trophy size={32} strokeWidth={1.25} />
-                    )}
-                  </div>
-
-                  <div>
-                    <strong>{selectedTitle.name}</strong>
-
-                    <p className="match-editor__title-status">
-                      {selectedTitle.is_vacant
-                        ? "This championship is vacant."
-                        : selectedTitle.holders.length > 0
-                          ? `Current champions: ${selectedTitle.holders
-                              .map((holder) => holder.name)
-                              .join(" & ")}`
-                          : "Holder unavailable"}
-                    </p>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-        </section>
-
-        <section className="match-editor__interference" aria-label="Interference">
-          <label className="match-editor__interference-toggle">
-            <input
-              type="checkbox"
-              checked={interferenceEnabled}
-              onChange={(event) =>
-                handleInterferenceChange(event.target.checked)
-              }
-            />
-
-            <span className="match-editor__toggle-copy">
-              <strong>Interference</strong>
-              <small>Send another wrestler to attack a participant.</small>
-            </span>
-
-            {financesEnabled && (
-              <span className="match-editor__option-cost">
-                {formatMoney(options.interference_cost)}
-              </span>
-            )}
-          </label>
-
-          {interferenceEnabled && (
-            <>
-              {!hasValidParticipants ? (
-                <p className="match-editor__hint">
-                  Select all participants before configuring the interference.
-                </p>
-              ) : eligibleAttackers.length === 0 ? (
-                <p className="match-editor__hint">
-                  No attackers are available for this match. Turn off
-                  Interference or adjust the card.
-                </p>
-              ) : (
-                <>
-                  <p className="match-editor__hint">
-                    The attacker cannot compete in a match, perform a promo or
-                    interfere elsewhere on this show.
-                  </p>
-
-                  <div className="match-editor__configuration">
-                    <label className="match-editor__field">
-                      <span>Attacker</span>
-
-                      <select
-                        value={attackerId}
-                        required
-                        onChange={(event) =>
-                          handleAttackerChange(event.target.value)
-                        }
-                      >
-                        <option value="">Select an attacker</option>
-
-                        {eligibleAttackers.map((wrestler) => (
-                          <option key={wrestler.id} value={wrestler.id}>
+                  <span className="booking-editor__arrow" aria-hidden="true">
+                    →
+                  </span>
+                  <label>
+                    <span>Target</span>
+                    <select
+                      value={targetId}
+                      required
+                      onChange={(event) => {
+                        setTargetId(event.target.value);
+                        setSaveError("");
+                      }}
+                    >
+                      <option value="">Choose the target</option>
+                      {participantIds.map((id) => {
+                        const wrestler = wrestlerById(id);
+                        return wrestler ? (
+                          <option key={id} value={id}>
                             {wrestler.name}
                           </option>
-                        ))}
-                      </select>
-                    </label>
-
-                    <label className="match-editor__field">
-                      <span>Target</span>
-
-                      <select
-                        value={targetId}
-                        required
-                        onChange={(event) => {
-                          setTargetId(event.target.value);
-                          setSaveError("");
-                        }}
-                      >
-                        <option value="">Select a target</option>
-
-                        {participantIds.map((id) => {
-                          const wrestler = options.wrestlers.find(
-                            (item) => item.id === id,
-                          );
-
-                          if (!wrestler) return null;
-
-                          return (
-                            <option key={id} value={id}>
-                              {wrestler.name}
-                            </option>
-                          );
-                        })}
-                      </select>
-                    </label>
-                  </div>
-
-                  {hasValidInterference && selectedAttacker && selectedTarget && (
-                    <div className="match-editor__interference-preview">
-                      <span>{selectedAttacker.name}</span>
-                      <ArrowRight size={16} aria-hidden="true" />
-                      <span className="match-editor__sr-only">attacks</span>
-                      <strong>{selectedTarget.name}</strong>
-                    </div>
-                  )}
-
-                  {attackerId &&
-                    !eligibleAttackers.some(
-                      (wrestler) => wrestler.id === attackerId,
-                    ) && (
-                      <p className="match-editor__error">
-                        The selected attacker is no longer available. Choose
-                        another attacker.
-                      </p>
-                    )}
-                </>
-              )}
-            </>
-          )}
-        </section>
-
-        {financesEnabled && selectedStipulation && (
-          <div className="match-editor__cost" aria-live="polite">
-            <h3>Cost summary</h3>
-            <p>
-              Stipulation
-              <strong>{formatMoney(stipulationCost)}</strong>
-            </p>
-
-            {interferenceEnabled && (
-              <p>
-                Interference
-                <strong>{formatMoney(interferenceCost)}</strong>
-              </p>
-            )}
-
-            <p className="match-editor__cost-total">
-              Match total
-              <strong>{formatMoney(matchCost)}</strong>
-            </p>
-
-            <p>
-              {isEditing
-                ? "Card total after changes"
-                : "Card total after adding"}
-              <strong>{formatMoney(projectedCost)}</strong>
-            </p>
-
-            <p>
-              Available budget
-              <strong>{formatMoney(budgetAvailable)}</strong>
-            </p>
-            <p
-              className={exceedsBudget
-                ? "match-editor__budget-error"
-                : "match-editor__budget-remaining"}
-            >
-              {exceedsBudget ? "Over budget" : "Budget after this card"}
-              <strong>
-                {formatMoney(exceedsBudget
-                  ? projectedCost - BigInt(budgetAvailable)
-                  : BigInt(budgetAvailable) - projectedCost)}
-              </strong>
-            </p>
-
-            {exceedsBudget && (
-              <p className="match-editor__budget-error">
-                This match exceeds the available budget. Choose a cheaper
-                stipulation or turn off Interference.
-              </p>
-            )}
-          </div>
-        )}
-
-        {saveError && (
-          <p className="match-editor__error" role="alert">
-            {saveError}
-          </p>
-        )}
-
-        <div
-          className={`match-editor__readiness${canSave ? " match-editor__readiness--ready" : ""}`}
-          id={saveReadinessId}
-        >
-          <p>
-            {canSave ? (
-              <Check size={16} aria-hidden="true" />
-            ) : (
-              <CircleAlert size={16} aria-hidden="true" />
-            )}
-            {isSaving ? "Saving your match…" : canSave ? "Ready to save" : "Before you save"}
-          </p>
-          {!canSave && (
-            <ul>
-              {saveRequirements.map((requirement) => (
-                <li key={requirement}>{requirement}</li>
+                        ) : null;
+                      })}
+                    </select>
+                  </label>
+                  <p className="booking-editor__hint">
+                    The attacker can't wrestle, cut a promo or interfere anywhere else on this show.
+                  </p>
+                </div>
               ))}
-            </ul>
+          </EditorStep>
+
+          {saveError && (
+            <p className="booking-editor__error" role="alert">
+              {saveError}
+            </p>
           )}
-        </div>
+        </fieldset>
 
-        <div className="match-editor__actions">
-          <button
-            className="match-editor__button"
-            type="button"
-            onClick={onCancel}
-          >
-            Cancel
-          </button>
+        <EditorFoot
+          kind="match"
+          financesEnabled={financesEnabled}
+          segmentCost={matchCost}
+          cardTotal={projectedCost}
+          budget={budget}
+          todo={todo}
+          isSaving={isSaving}
+          isEditing={isEditing}
+          canSave={canSave}
+          readinessId={readinessId}
+          onCancel={onCancel}
+        />
+      </form>
 
-          <button
-            className="match-editor__button match-editor__button--primary"
-            type="submit"
-            disabled={!canSave}
-            aria-describedby={saveReadinessId}
-          >
-            {isSaving ? "Saving…" : isEditing ? "Save changes" : "Save match"}
-          </button>
-        </div>
-      </fieldset>
-    </form>
+      {pickingSlot !== null && participantSlots[pickingSlot] && (
+        <WrestlerPickerDialog
+          kicker={slotLabel(participantSlots[pickingSlot])}
+          wrestlers={pickerWrestlers}
+          genderFilter={genderFilter}
+          onGenderFilterChange={handleGenderFilterChange}
+          progress={`${filledCount} / ${participantSlots.length} picked`}
+          onPick={(id) => {
+            const index = pickingSlot;
+            const isUnpick = participantIds[index] === id;
+            const applied = handleParticipantChange(index, isUnpick ? "" : id);
+            setPickingSlot(isUnpick || !applied ? null : nextEmptySlot(applied, index));
+          }}
+          onClose={() => setPickingSlot(null)}
+        />
+      )}
+    </>
   );
 }

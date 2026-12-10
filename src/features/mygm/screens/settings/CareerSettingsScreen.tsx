@@ -1,145 +1,104 @@
 import { useId, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
+import { RefreshCw } from "lucide-react";
 
 import CareerDangerZone from "../../components/settings/CareerDangerZone";
-import CareerNameForm from "../../components/settings/CareerNameForm";
 import CareerRulesOverview from "../../components/settings/CareerRulesOverview";
+import CareerSettingsCard from "../../components/settings/CareerSettingsCard";
 import { useCareerSettings } from "../../hooks/settings/useCareerSettings";
-import { RefreshCw, Settings2 } from "lucide-react";
 import type { MyGmOutletContext } from "../../types/mygm.types";
-import type {
-  CareerSettingsData,
-  DeleteCareerResult,
-  RenameCareerResult,
-} from "../../types/settings/careerSettings.types";
+import type { DeleteCareerResult } from "../../types/settings/careerSettings.types";
 
 import "./CareerSettingsScreen.scss";
 
-interface CareerSettingsContentProps {
-  data: CareerSettingsData;
-  onRenamed: () => void;
-  onDeleted: (result: DeleteCareerResult) => void;
+// Remove this career's local results drafts when storage is available.
+function clearResultDrafts(careerId: string) {
+  try {
+    const prefix = `wc:mygm:results:v1:${careerId}:`;
+    const keysToRemove: string[] = [];
+
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (key?.startsWith(prefix)) keysToRemove.push(key);
+    }
+
+    for (const key of keysToRemove) localStorage.removeItem(key);
+  } catch {
+    // Storage cleanup must not prevent navigation after deletion.
+  }
 }
 
-function CareerSettingsContent({
-  data,
-  onRenamed,
-  onDeleted,
-}: CareerSettingsContentProps) {
-  const [currentName, setCurrentName] = useState(data.career.name);
-
-  function handleNameSaved(result: RenameCareerResult) {
-    setCurrentName(result.name);
-    onRenamed();
-  }
-
+function SettingsSkeleton() {
   return (
-    <div className="career-settings-screen__sections">
-      <CareerNameForm
-        careerId={data.career.id}
-        initialName={data.career.name}
-        onSaved={handleNameSaved}
-      />
-
-      <CareerRulesOverview data={data} />
-
-      <CareerDangerZone
-        careerId={data.career.id}
-        careerName={currentName}
-        onDeleted={onDeleted}
-      />
+    <div className="settings-screen__skeleton" aria-hidden="true">
+      <span className="is-card" />
+      <span className="is-title" />
+      <div>
+        <span />
+        <span />
+        <span />
+      </div>
+      <div className="is-track">
+        <span />
+        <span />
+        <span />
+      </div>
     </div>
   );
 }
 
+// Career settings (c-settings.html): the save on its brand's stage with inline rename, the rules
+// chosen at creation with what the app tracks, and the danger zone
 export default function CareerSettingsScreen() {
-  const { career, refreshCareer } = useOutletContext<MyGmOutletContext>();
-
+  const { career, careerPath, refreshCareer } =
+    useOutletContext<MyGmOutletContext>();
   const navigate = useNavigate();
   const headingId = useId();
-  const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
-  const brandLogoUrl = career.brand_logo_url;
-
   const { data, isLoading, errorMessage, retry } = useCareerSettings(career.id);
+  // The rename returns the saved name before the career header refreshes
+  const [renamedName, setRenamedName] = useState<string | null>(null);
 
   function handleDeleted(result: DeleteCareerResult) {
-    // Remove this career's local results drafts when storage is available.
-    try {
-      const prefix = `wc:mygm:results:v1:${result.career_id}:`;
-      const keysToRemove: string[] = [];
-
-      for (let index = 0; index < localStorage.length; index += 1) {
-        const key = localStorage.key(index);
-
-        if (key?.startsWith(prefix)) {
-          keysToRemove.push(key);
-        }
-      }
-
-      for (const key of keysToRemove) {
-        localStorage.removeItem(key);
-      }
-    } catch {
-      // Storage cleanup must not prevent navigation after deletion.
-    }
-
+    clearResultDrafts(result.career_id);
     navigate("/mygm", { replace: true });
   }
 
   return (
-    <section className="career-settings-screen" aria-labelledby={headingId}>
-      <header className="career-settings-screen__header">
-        <div className="career-settings-screen__intro">
-          <span className="career-settings-screen__brand" aria-hidden="true">
-            {brandLogoUrl && brandLogoUrl !== failedLogoUrl ? (
-              <img
-                src={brandLogoUrl}
-                alt=""
-                onError={() => setFailedLogoUrl(brandLogoUrl)}
-              />
-            ) : (
-              <Settings2 size={25} />
-            )}
-          </span>
-
-          <div className="career-settings-screen__title">
-            <p className="career-settings-screen__eyebrow">MyGM</p>
-
-            <h1 id={headingId}>Career settings</h1>
-
-            <p className="career-settings-screen__identity">
-              {career.brand_name} · {career.manager_name}
-            </p>
-          </div>
+    <section className="settings-screen" aria-labelledby={headingId}>
+      <header className="settings-screen__head">
+        <h1 id={headingId}>Settings</h1>
+        <span className="settings-screen__sub">
+          Your save, its rules and how to remove it
+        </span>
+        <div className="settings-screen__actions">
+          <button
+            className="settings-screen__icon-button"
+            type="button"
+            aria-label="Refresh career settings"
+            disabled={isLoading}
+            onClick={retry}
+          >
+            <RefreshCw size={18} aria-hidden="true" />
+          </button>
         </div>
-
-        <button
-          className="career-settings-screen__button career-settings-screen__refresh"
-          type="button"
-          aria-label="Refresh career settings"
-          disabled={isLoading}
-          onClick={retry}
-        >
-          <RefreshCw size={17} aria-hidden="true" />
-          <span>Refresh</span>
-        </button>
       </header>
 
-      <div className="career-settings-screen__body" aria-busy={isLoading}>
+      <div className="settings-screen__body" aria-busy={isLoading}>
         {isLoading && (
-          <div className="career-settings-screen__state">
-            <p role="status">Loading career settings…</p>
-          </div>
+          <>
+            <p className="settings-screen__sr" role="status">
+              Loading career settings…
+            </p>
+            <SettingsSkeleton />
+          </>
         )}
 
         {!isLoading && errorMessage && (
-          <div className="career-settings-screen__state">
-            <h2>Career settings could not be loaded</h2>
-
+          <div className="settings-screen__state">
+            <h2>Settings could not be loaded</h2>
             <p role="alert">{errorMessage}</p>
-
             <button
-              className="career-settings-screen__button"
+              className="settings-screen__button is-primary"
               type="button"
               onClick={retry}
             >
@@ -149,12 +108,24 @@ export default function CareerSettingsScreen() {
         )}
 
         {!isLoading && !errorMessage && data && (
-          <CareerSettingsContent
-            key={`settings:${data.career.id}`}
-            data={data}
-            onRenamed={refreshCareer}
-            onDeleted={handleDeleted}
-          />
+          <>
+            <CareerSettingsCard
+              key={`settings:${data.career.id}`}
+              career={career}
+              data={data}
+              onRenamed={(result) => {
+                setRenamedName(result.name);
+                refreshCareer();
+              }}
+            />
+            <CareerRulesOverview data={data} careerPath={careerPath} />
+            <CareerDangerZone
+              careerId={data.career.id}
+              careerName={renamedName ?? data.career.name}
+              brandLogoUrl={career.brand_logo_url}
+              onDeleted={handleDeleted}
+            />
+          </>
         )}
       </div>
     </section>

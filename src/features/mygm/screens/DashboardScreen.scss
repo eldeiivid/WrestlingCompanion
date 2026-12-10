@@ -1,22 +1,33 @@
 @use "../../../styles/tokens" as t;
+@use "../components/dashboard/dashboard";
+
+// The dashboard opts out of the layout container so its stage hero can span the screen
+.mygm-layout__container:has(> .dashboard-screen) {
+  max-width: none;
+}
 
 .dashboard-screen {
-  --dashboard-accent: var(--career-accent, #{t.$text-muted});
-
-  --dashboard-ink: color-mix(in srgb, var(--dashboard-accent) 60%, #{t.$text});
-
   display: grid;
-  gap: 32px;
+  gap: 40px;
   min-width: 0;
-  max-width: 1280px;
   width: 100%;
   font-size: 1rem;
 
+  @media (min-width: t.$screen-lg-min) {
+    gap: 32px;
+  }
+
+  // The hero is full-bleed; every section below sits in the shared container
   &__sections {
+    @include t.container;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 36px;
     min-width: 0;
+
+    @media (min-width: t.$screen-lg-min) {
+      gap: 48px;
+    }
   }
 
   &__block {
@@ -31,149 +42,63 @@
     }
   }
 
-  &__loading,
-  &__error {
-    min-width: 0;
+  &__sr {
+    @include dashboard.sr-only;
+  }
 
-    h2 {
-      margin: 0 0 14px;
-      font-size: 1.125rem;
-      font-weight: 600;
-      letter-spacing: -0.025em;
+  // Championships loading and error, shaped like the Championships shelf
+  &__head {
+    @include dashboard.shelf-head;
+  }
+
+  &__skeletons {
+    display: flex;
+    gap: 14px;
+    overflow: hidden;
+
+    > span {
+      @include t.skeleton;
+      flex: 0 0 180px;
+      height: 320px;
+
+      @media (min-width: t.$screen-md-min) {
+        flex-basis: 230px;
+        height: 350px;
+      }
+    }
+  }
+
+  &__error {
+    > div {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      padding: 20px;
+      background: var(--card);
+      border-radius: t.$radius-card;
     }
 
     p {
       margin: 0;
-      color: t.$text-muted;
-      font-size: 1rem;
-      line-height: 1.7;
+      color: t.$error;
+      font-size: 14px;
     }
-  }
-
-  &__skeletons {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 18px;
-
-    > span {
-      display: block;
-      height: 180px;
-      background: linear-gradient(145deg, t.$surface-raised, t.$surface);
-      border: 1px solid rgba(t.$text, 0.04);
-      border-radius: 20px;
-    }
-  }
-
-  &__error {
-    padding: 24px;
-    background: t.$surface;
-    border: 1px solid rgba(t.$text, 0.08);
-    border-radius: 20px;
 
     button {
-      min-height: 44px;
-      margin-top: 18px;
-      padding: 10px 16px;
-      background: t.$surface-raised;
-      border: 1px solid t.$border;
-      border-radius: 12px;
-      color: t.$text;
-      font-size: 1rem;
-      font-weight: 600;
+      min-height: 40px;
+      padding: 8px 16px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 0;
+      border-radius: 999px;
+      color: var(--text);
+      @include t.display(700, false);
+      font-size: 15px;
 
-      &:hover {
-        border-color: var(--dashboard-accent);
+      &:focus-visible {
+        outline: 2px solid var(--accent-text);
+        outline-offset: 2px;
       }
     }
-  }
-}
-
-@media (min-width: t.$screen-sm-min) {
-  .dashboard-screen {
-    &__skeletons {
-      gap: 16px;
-    }
-  }
-}
-
-@media (min-width: t.$screen-lg-min) {
-  .dashboard-screen {
-    gap: 32px;
-
-    &__sections {
-      gap: 48px;
-    }
-  }
-}
-
-@keyframes dashboard-enter {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes dashboard-loading {
-  50% {
-    opacity: 0.5;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .dashboard-screen {
-    animation: dashboard-enter 220ms ease-out both;
-
-    &__error button {
-      transition:
-        background-color 160ms ease,
-        border-color 160ms ease;
-    }
-
-    &__skeletons > span {
-      animation: dashboard-loading 1.5s ease-in-out infinite;
-    }
-  }
-}
-
-// Consistent secondary actions for Dashboard section headings.
-.dashboard-screen .dashboard-section-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  gap: 9px;
-  box-sizing: border-box;
-  min-height: 44px;
-  max-width: 100%;
-  padding: 10px 14px;
-  background: rgba(t.$text, .035);
-  border: 1px solid rgba(t.$text, .12);
-  border-radius: 12px;
-  color: t.$text;
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.5;
-  text-decoration: none;
-
-  svg { flex-shrink: 0; color: var(--dashboard-ink); }
-  &:focus-visible {
-    outline: 2px solid var(--dashboard-ink);
-    outline-offset: 3px;
-  }
-  @media (hover: hover) {
-    &:hover {
-      background: color-mix(in srgb, var(--dashboard-accent) 10%, transparent);
-      border-color: color-mix(in srgb, var(--dashboard-accent) 45%, transparent);
-      color: t.$text;
-    }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    transition: background-color 160ms ease, border-color 160ms ease;
   }
 }

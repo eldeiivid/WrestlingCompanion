@@ -1,514 +1,544 @@
 @use "../../../../styles/tokens" as t;
+@use "../../components/dashboard/dashboard";
+@use "../../components/career-setup/setup";
 
+// Market (c-market.html): free agency header, best available, search + sort + filter dialog,
+// then a grid of free agent cards that sign straight from the list.
 .market-screen {
-  --market-accent: var(--career-accent, #{t.$text-muted});
-  --market-ink: color-mix(in srgb, var(--market-accent) 60%, #{t.$text});
-
-  container-type: inline-size;
+  @include t.enter;
   display: grid;
-  gap: 24px;
+  gap: 28px;
   min-width: 0;
   width: 100%;
-  max-width: 1200px;
 
-  &__header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 4px;
-
-    > div {
-      min-width: 0;
-    }
-
-    h1 {
-      margin: 0;
-      color: t.$text;
-      font-size: clamp(1.875rem, 4vw, 2.625rem);
-      font-weight: 700;
-      letter-spacing: -0.045em;
-      line-height: 1.15;
-      overflow-wrap: anywhere;
-    }
+  @media (min-width: t.$screen-md-min) {
+    gap: 36px;
   }
 
-  &__eyebrow {
-    margin: 0 0 8px;
-    color: var(--market-ink);
-    font-size: 0.6875rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    line-height: 1.5;
-    text-transform: uppercase;
+  :focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
   }
 
-  &__description {
-    margin: 12px 0 0;
-    color: t.$text-muted;
-    font-size: 0.875rem;
-    line-height: 1.7;
+  &__sr {
+    @include dashboard.sr-only;
   }
 
-  &__button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    gap: 8px;
-    min-height: 44px;
-    padding: 10px 14px;
-    background: t.$surface;
-    border: 1px solid rgba(t.$text, 0.12);
-    border-radius: 10px;
-    color: t.$text;
-    font: inherit;
-    font-size: 0.75rem;
-    font-weight: 500;
-    line-height: 1.5;
+  &__icon {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 0;
+    border-radius: 50%;
+    color: var(--text);
     cursor: pointer;
 
-    svg {
-      flex-shrink: 0;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--market-accent);
-      outline-offset: 3px;
+    &:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.14);
     }
 
     &:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
+      opacity: 0.4;
     }
   }
 
-  &__refresh {
-    flex-shrink: 0;
-    width: 44px;
-    padding: 0;
-    background: t.$surface;
-    border-radius: 13px;
-    color: t.$text-muted;
-
-    > span {
-      display: none;
-    }
-  }
-
-  &__title {
+  // Note after signing from the list
+  &__signed {
     display: flex;
-    align-items: center;
     flex-wrap: wrap;
-    gap: 12px;
-  }
-
-  &__total {
-    padding: 4px 8px;
-    background: t.$surface;
-    border-radius: 8px;
-    color: t.$text-muted;
-    font-size: 0.75rem;
-    font-variant-numeric: tabular-nums;
-  }
-
-  &__header-actions {
-    display: flex;
     align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
-    margin-top: 24px;
+    gap: 8px 14px;
+    margin: 0;
+    padding: 12px 12px 12px 16px;
+    background:
+      radial-gradient(
+        60% 120% at 0% 0%,
+        color-mix(in srgb, var(--accent) 18%, transparent),
+        transparent 70%
+      ),
+      var(--card);
+    border-radius: t.$radius-card;
+    font-size: 15px;
+
+    a {
+      @include dashboard.more-link;
+      margin-left: 0;
+    }
+
+    button {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      margin-left: auto;
+      background: rgba(255, 255, 255, 0.06);
+      border: 0;
+      border-radius: 50%;
+      color: var(--text);
+      cursor: pointer;
+    }
   }
 
-  &__roster {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    box-sizing: border-box;
-    width: 44px;
-    height: 44px;
-    background: color-mix(in srgb, var(--market-accent) 12%, #{t.$background});
-    border: 1px solid color-mix(in srgb, var(--market-accent) 28%, transparent);
-    border-radius: 13px;
-    color: var(--market-ink);
-    font-size: 0.75rem;
-    text-decoration: none;
-    > span { display: none; }
-    &:focus-visible { outline: 2px solid var(--market-ink); outline-offset: 3px; }
-  }
-
+  // Search, sort and the Filters button; phones put search on its own row
   &__tools {
     display: grid;
-    gap: 12px;
-    min-width: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 4px;
+
+    @media (min-width: t.$screen-md-min) {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+    }
   }
 
   &__search {
+    @include setup.field(52px);
+    grid-column: 1 / -1;
+
+    @media (min-width: t.$screen-md-min) {
+      grid-column: auto;
+    }
+
+    input {
+      width: 0;
+    }
+  }
+
+  &__select {
     position: relative;
     display: flex;
     align-items: center;
     min-width: 0;
-    border-radius: 14px;
 
-    &:focus-within {
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--market-accent) 12%, transparent);
+    select {
+      width: 100%;
+      min-height: 52px;
+      padding: 0 38px 0 14px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 0;
+      border-radius: t.$radius-card;
+      color: var(--text);
+      @include t.display(700, false);
+      font-size: 16px;
+      appearance: none;
+      cursor: pointer;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      option {
+        background: var(--card);
+        color: var(--text);
+        font-family: t.$font-body;
+        text-transform: none;
+      }
     }
 
     > svg {
       position: absolute;
-      left: 14px;
-      color: t.$text-muted;
+      right: 14px;
+      color: var(--muted);
       pointer-events: none;
     }
-
-    input {
-      box-sizing: border-box;
-      width: 100%;
-      min-width: 0;
-      min-height: 50px;
-      padding: 12px 14px 12px 42px;
-      background: t.$surface;
-      border: 1px solid t.$border;
-      border-radius: 14px;
-      color: t.$text;
-      font: inherit;
-      font-size: 1rem;
-
-      &::placeholder {
-        color: t.$text-muted;
-      }
-
-      &:focus-visible {
-        outline: none;
-        border-color: var(--market-accent);
-      }
-    }
-  }
-
-  &__tool-actions {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-    gap: 12px;
-    min-width: 0;
-
-    > .market-screen__field > span {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-  }
-
-  &__field {
-    display: grid;
-    gap: 8px;
-    min-width: 0;
-
-    > span {
-      color: t.$text-muted;
-      font-size: 0.6875rem;
-      line-height: 1.5;
-    }
-
-    select {
-      box-sizing: border-box;
-      width: 100%;
-      min-width: 0;
-      min-height: 48px;
-      padding: 10px 12px;
-      background: t.$surface;
-      border: 1px solid rgba(t.$text, 0.12);
-      border-radius: 10px;
-      color: t.$text;
-      font: inherit;
-      font-size: 1rem;
-      color-scheme: dark;
-
-      &:focus-visible {
-        outline: 2px solid var(--market-accent);
-        outline-offset: 2px;
-      }
-    }
-  }
-
-  &__filter-toggle {
-    min-height: 48px;
-
-    &[aria-expanded="true"] {
-      border-color: var(--market-ink);
-      color: var(--market-ink);
-    }
-  }
-
-  &__filter-count {
-    display: grid;
-    place-items: center;
-    min-width: 20px;
-    height: 20px;
-    padding-inline: 4px;
-    background: color-mix(in srgb, var(--market-accent) 18%, transparent);
-    border-radius: 6px;
-    color: var(--market-ink);
-    font-size: 0.6875rem;
-    font-variant-numeric: tabular-nums;
   }
 
   &__filters {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 0 18px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 0;
+    border-radius: t.$radius-card;
+    color: var(--text);
+    @include t.display(700, false);
+    font-size: 16px;
+    cursor: pointer;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    b {
+      display: grid;
+      place-items: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      background: var(--accent-fill);
+      border-radius: 999px;
+      color: var(--accent-on);
+      font-size: 13px;
+    }
+  }
+
+  // Active filters as removable pills
+  &__active {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    grid-column: 1 / -1;
+  }
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 4px 8px 4px 12px;
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    border: 0;
+    border-radius: 999px;
+    color: var(--text);
+    @include t.display(700, false);
+    font-size: 14px;
+    cursor: pointer;
+
+    small {
+      color: var(--muted);
+      font: 500 11px t.$font-body;
+      text-transform: none;
+    }
+
+    svg {
+      box-sizing: content-box;
+      padding: 3px;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 50%;
+    }
+
+    &:hover svg {
+      background: var(--accent-fill);
+      color: var(--accent-on);
+    }
+  }
+
+  &__clear {
+    min-height: 36px;
+    padding: 0 6px;
+    background: none;
+    border: 0;
+    color: var(--accent-text);
+    @include t.display(700, false);
+    font-size: 15px;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+  }
+
+  &__body {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+    gap: 14px;
     min-width: 0;
-    margin: 0;
-    padding: 20px;
-    background: t.$surface;
-    border: 1px solid rgba(t.$text, 0.08);
-    border-radius: 16px;
-
-    &[hidden] {
-      display: none;
-    }
-
-    select {
-      background: t.$background;
-    }
+    scroll-margin-top: 90px;
   }
 
   &__results {
-    min-width: 0;
-  }
-
-  &__results-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px 16px;
-    margin-bottom: 16px;
-
-    &:has(> div:empty):not(:has(> button)) {
-      display: none;
-    }
-  }
-
-  &__count {
+    @include dashboard.shelf-head;
     margin: 0;
-    color: t.$text-muted;
-    font-size: 0.75rem;
-    line-height: 1.6;
-
-    strong {
-      color: t.$text;
-      font-weight: 600;
-    }
 
     > span {
-      display: block;
-      margin-top: 3px;
-      font-size: 0.6875rem;
+      @media (min-width: t.$screen-md-min) {
+        margin-left: auto;
+      }
     }
   }
 
-  &__reset {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0;
-    background: transparent;
-    border: 0;
-    border-radius: 4px;
-    color: var(--market-ink);
-    font: inherit;
-    font-size: 0.75rem;
-    cursor: pointer;
-
-    &:focus-visible {
-      outline: 2px solid var(--market-accent);
-      outline-offset: 4px;
-    }
-  }
-
+  // 2 columns on phones, then 3, 4 and 6
   &__grid {
+    @include t.enter-children(12, 0ms, 35ms);
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    gap: 10px;
     margin: 0;
     padding: 0;
     list-style: none;
+
+    @media (min-width: t.$screen-md-min) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (min-width: t.$screen-lg-min) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    @media (min-width: t.$screen-c-min) {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
 
     > li {
       display: flex;
       min-width: 0;
 
-      > .market-wrestler-card {
+      > * {
         width: 100%;
       }
     }
   }
 
-  &__message,
-  &__error,
-  &__empty {
-    padding-block: 40px;
-    text-align: center;
-    > svg { margin-bottom: 14px; color: var(--market-ink); }
-    > button { margin-top: 20px; }
-    min-width: 0;
-    margin: 0;
-    padding: 24px 20px;
-    background: t.$surface;
-    border: 1px solid rgba(t.$text, 0.08);
-    border-radius: 20px;
-    color: t.$text-muted;
-    font-size: 0.8125rem;
-    line-height: 1.7;
-    overflow-wrap: anywhere;
-  }
+  &__skeleton {
+    @include t.skeleton;
+    height: 318px;
 
-  &__error {
-    p {
-      margin: 0 0 16px;
+    @media (min-width: t.$screen-md-min) {
+      height: 372px;
     }
   }
 
+  &__state,
   &__empty {
-    h2 {
-      margin: 0 0 8px;
-      color: t.$text;
-      font-size: 1rem;
-      font-weight: 600;
-      line-height: 1.5;
-    }
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 18px;
+    padding: 28px 22px;
+    background: var(--card);
+    border-radius: t.$radius-card;
 
     p {
       margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    [role="alert"] {
+      color: t.$error;
+    }
+
+    button {
+      padding: 10px 18px;
+      background: var(--accent-fill);
+      border: 0;
+      color: var(--accent-on);
+      @include t.cut-s;
+      @include t.display(800, false);
+      font-size: 15px;
+      cursor: pointer;
+
+      @media (min-width: t.$screen-sm-min) {
+        margin-left: auto;
+      }
+
+      &:focus-visible {
+        clip-path: none;
+      }
     }
   }
 
-  &__pagination {
+  &__empty {
+    > svg {
+      flex: none;
+      color: var(--accent-text);
+    }
+
+    h3 {
+      margin: 0 0 4px;
+      @include t.display;
+      font-size: 26px;
+    }
+  }
+
+  &__pages {
     display: flex;
     align-items: center;
     justify-content: center;
-    flex-wrap: wrap;
-    gap: 16px;
-    margin-top: 24px;
+    gap: 14px;
+    padding-top: 8px;
+    color: var(--muted);
+    font-size: 14px;
 
-    > span {
-      color: t.$text-muted;
-      font-size: 0.75rem;
-      font-variant-numeric: tabular-nums;
+    button {
+      min-height: 42px;
+      padding: 0 16px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 0;
+      border-radius: 999px;
+      color: var(--text);
+      @include t.display(700, false);
+      font-size: 15px;
+      cursor: pointer;
+
+      &:hover:not(:disabled) {
+        background: var(--accent-fill);
+        color: var(--accent-on);
+      }
+
+      &:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
     }
-
-    > button {
-      width: 44px;
-      padding: 0;
-    }
-  }
-
-  &__sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
   }
 }
 
-@container (min-width: 560px) {
-  .market-screen {
-    &__roster {
-      width: auto;
-      padding: 10px 14px;
-      > span { display: inline; }
-    }
-    &__refresh {
-      width: auto;
-      padding: 10px 14px;
+// 1. Free agency header: the market floor, with the budget always in sight
+.market-floor {
+  @include dashboard.textured("wwe_mask-3.jpg");
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: 16px;
+  margin-inline: -5.5556%;
+  padding: 26px 5.5556% 18px;
+  overflow: hidden;
 
-      > span {
-        display: inline;
+  @media (min-width: t.$screen-md-min) {
+    margin-inline: 0;
+    padding: 30px 32px;
+    border-radius: t.$radius-card;
+  }
+
+  @media (min-width: t.$screen-xl-min) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 20px 32px;
+  }
+
+  &::before {
+    background:
+      linear-gradient(
+        90deg,
+        var(--card) 10%,
+        color-mix(in srgb, var(--card) 40%, transparent) 70%
+      ),
+      linear-gradient(0deg, var(--card) 30%, transparent 70%);
+
+    @media (min-width: t.$screen-md-min) {
+      background: linear-gradient(
+        90deg,
+        var(--card) 22%,
+        color-mix(in srgb, var(--card) 55%, transparent) 60%,
+        color-mix(in srgb, var(--card) 30%, transparent)
+      );
+    }
+  }
+
+  // The best free agents fade in on the right: who is out there
+  &__crowd {
+    position: absolute;
+    z-index: -2;
+    inset: 0 0 30% 30%;
+    display: flex;
+
+    @media (min-width: t.$screen-md-min) {
+      inset: 0 0 0 46%;
+    }
+
+    img {
+      flex: 1;
+      min-width: 0;
+      object-fit: cover;
+      object-position: top center;
+      opacity: 0.55;
+      filter: grayscale(1);
+
+      + img {
+        margin-left: -6%;
+      }
+    }
+  }
+
+  &__kick {
+    @include dashboard.kick;
+  }
+
+  h1 {
+    margin: 4px 0 6px;
+    @include t.display;
+    font-size: 52px;
+    line-height: 0.9;
+
+    @media (min-width: t.$screen-md-min) {
+      font-size: 72px;
+    }
+  }
+
+  p {
+    max-width: 520px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+
+    @media (min-width: t.$screen-md-min) {
+      font-size: 15px;
+    }
+  }
+
+  &__ledger {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+
+    > div {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+      padding: 10px 12px;
+      background: rgba(0, 0, 0, 0.5);
+      border-radius: t.$radius-card;
+      backdrop-filter: blur(6px);
+
+      @media (min-width: t.$screen-md-min) {
+        flex: none;
+        min-width: 130px;
+        padding: 12px 16px;
       }
     }
 
-    &__filters {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-}
-
-@container (min-width: 576px) {
-  .market-screen__grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@container (min-width: 768px) {
-  .market-screen {
-    &__tools {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
-      align-items: end;
+    dt {
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
 
-    &__filters {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
-}
+    dd {
+      margin: 0;
+      @include t.display;
+      font-size: 24px;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
 
-@container (min-width: 960px) {
-  .market-screen__grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@container (min-width: 1200px) {
-  .market-screen__grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@container (min-width: 1500px) {
-  .market-screen__grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-.market-screen__spinner {
-  display: inline-block;
-  margin-right: 8px;
-  vertical-align: middle;
-  color: var(--market-ink);
-}
-
-@container (max-width: 359px) {
-  .market-screen__header { flex-wrap: wrap; }
-  .market-screen__header-actions { margin-top: 0; }
-  .market-screen__grid { grid-template-columns: minmax(0, 1fr); }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .market-screen__spinner { animation: market-loading-spin 900ms linear infinite; }
-}
-
-@keyframes market-loading-spin { to { transform: rotate(360deg); } }
-
-@media (hover: hover) {
-  .market-screen {
-    &__button:hover:not(:disabled) {
-      border-color: var(--market-ink);
-      color: var(--market-ink);
+      @media (min-width: t.$screen-md-min) {
+        font-size: 30px;
+      }
     }
 
-    &__reset:hover {
-      text-decoration: underline;
-      text-underline-offset: 4px;
+    .is-money dd {
+      color: var(--accent-text);
     }
+  }
+
+  &__actions {
+    position: absolute;
+    top: 14px;
+    right: 5.5556%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    @media (min-width: t.$screen-md-min) {
+      top: 18px;
+      right: 20px;
+    }
+  }
+
+  &__more {
+    @include dashboard.more-link;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
   }
 }

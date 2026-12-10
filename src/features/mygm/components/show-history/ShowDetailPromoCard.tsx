@@ -1,9 +1,18 @@
-import { useId, useState } from "react";
-import { Mic2, UserRound } from "lucide-react";
+import { useId } from "react";
+import { Coins, Mic2, Repeat2, UsersRound } from "lucide-react";
 
-import ShowDetailRivalryOutcome from "./ShowDetailRivalryOutcome";
-
+import {
+  countChangeFormatter,
+  formatAmount,
+  isGain,
+  moneyChangeFormatter,
+  moneyFormatter,
+  segmentRivalries,
+  sideNames,
+} from "../../rules/showDetail";
 import type { ShowDetailPromo } from "../../types/show-history/showDetail.types";
+import CareerSetupArtwork from "../career-setup/CareerSetupArtwork";
+import { Fact, RivalryFact } from "./ShowDetailParts";
 
 import "./ShowDetailPromoCard.scss";
 
@@ -12,216 +21,114 @@ interface ShowDetailPromoCardProps {
   financesRecorded: boolean;
 }
 
-const moneyFormatter = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
-
-const moneyChangeFormatter = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-  signDisplay: "exceptZero",
-});
-
-const fanChangeFormatter = new Intl.NumberFormat("en-US", {
-  signDisplay: "exceptZero",
-});
-
-function ParticipantPortrait({ src }: { src: string | null }) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
-
-  return (
-    <span className="show-promo-card__portrait" aria-hidden="true">
-      {src && src !== failedUrl ? (
-        <img
-          src={src}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          onError={() => setFailedUrl(src)}
-        />
-      ) : (
-        <UserRound size={48} strokeWidth={1.25} />
-      )}
-    </span>
-  );
-}
-
+// A promo of the running order (c-show-detail.html §3): a slimmer card, the speakers on the right
+// at the render's own proportions so the whole body shows, the rating word as a pill
 export default function ShowDetailPromoCard({
   promo,
   financesRecorded,
 }: ShowDetailPromoCardProps) {
   const headingId = useId();
-
-  const performers = promo.participants.filter(
-    (participant) => participant.role === "initiator",
-  );
-
-  const targets = promo.participants.filter(
-    (participant) => participant.role === "target",
-  );
-
-  const supportingParticipants = promo.participants.filter(
-    (participant) => participant.role === "support",
-  );
-
-  const groups = [
-    {
-      id: "performers",
-      label: performers.length > 1 ? "Performers" : "Performer",
-      members: performers,
-    },
-    ...(targets.length > 0
-      ? [
-          {
-            id: "targets",
-            label: targets.length > 1 ? "Targets" : "Target",
-            members: targets,
-          },
-        ]
-      : []),
-  ];
-
-  const hasReportedAmounts =
-    promo.reported_money_change !== null || promo.reported_fan_change !== null;
-
-  const rivalries = promo.rivalries?.length ? promo.rivalries : [promo.rivalry];
+  const speakers = promo.participants.filter((p) => p.role === "initiator");
+  const targets = promo.participants.filter((p) => p.role === "target");
+  const support = promo.participants.filter((p) => p.role === "support");
+  const shown = [...speakers, ...targets]
+    .filter((person) => person.image_url)
+    .slice(0, 2);
+  const fans = formatAmount(promo.reported_fan_change, countChangeFormatter);
+  const money = formatAmount(promo.reported_money_change, moneyChangeFormatter);
+  const cost = financesRecorded
+    ? formatAmount(promo.cost, moneyFormatter)
+    : null;
 
   return (
-    <article className="show-promo-card" aria-labelledby={headingId}>
-      <div>
-        <header className="show-promo-card__header">
-          <div className="show-promo-card__identity">
-            <p className="show-promo-card__position">
-              <span>{promo.position}</span>
-              <Mic2 size={14} aria-hidden="true" />
-              Promo
-            </p>
-
-            <h3 id={headingId}>{promo.label}</h3>
-          </div>
-
-          <div className="show-promo-card__rating">
-            <span>Promo rating</span>
-            <strong>{promo.promo_rating?.name ?? "Not recorded"}</strong>
-          </div>
-        </header>
-
-        <div className="show-promo-card__participants">
-          {groups.map((group) => (
-            <section
-              className="show-promo-card__group"
-              key={group.id}
-              aria-label={group.label}
-            >
-              <h4>{group.label}</h4>
-
-              {group.members.length > 0 ? (
-                <ul className="show-promo-card__members">
-                  {group.members.map((participant) => (
-                    <li
-                      className="show-promo-card__member"
-                      key={participant.wrestler_id}
-                    >
-                      <ParticipantPortrait src={participant.image_url} />
-                      <span>{participant.name}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="show-promo-card__missing">Not recorded</p>
-              )}
-            </section>
+    <article
+      className={`show-promo${shown.length ? " has-faces" : ""}`}
+      aria-labelledby={headingId}
+    >
+      {shown.length > 0 && (
+        <span
+          className={`show-promo__faces${shown.length > 1 ? " is-duo" : ""}`}
+          aria-hidden="true"
+        >
+          {shown.map((person) => (
+            <CareerSetupArtwork
+              key={person.wrestler_id}
+              src={person.image_url}
+              fallback={null}
+            />
           ))}
-        </div>
+        </span>
+      )}
 
-        {supportingParticipants.length > 0 && (
-          <section
-            className="show-promo-card__support"
-            aria-label="Supporting participants"
+      <div className="show-promo__copy">
+        <div className="show-promo__tags">
+          <span className="show-promo__kick">
+            <Mic2 size={14} aria-hidden="true" />
+            {promo.label}
+          </span>
+          <span
+            className={`show-promo__pill${promo.promo_rating?.id === "excellent" ? " is-hot" : ""}`}
           >
-            <h4>Supporting participants</h4>
-
-            <ul>
-              {supportingParticipants.map((participant) => (
-                <li key={participant.wrestler_id}>
-                  <ParticipantPortrait src={participant.image_url} />
-                  <span>{participant.name}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
+            <span className="show-promo__sr">Promo rating: </span>
+            {promo.promo_rating?.name ?? "Not rated"}
+          </span>
+        </div>
+        <h3 id={headingId}>
+          {speakers.length ? sideNames(speakers) : "Speaker not recorded"}
+          {targets.length > 0 && (
+            <span className="show-promo__target"> → {sideNames(targets)}</span>
+          )}
+        </h3>
+        {support.length > 0 && (
+          <span className="show-promo__note">
+            With <b>{sideNames(support)}</b>
+          </span>
         )}
       </div>
 
-      <div className="show-promo-card__content">
-        {hasReportedAmounts && (
-          <section className="show-promo-card__section">
-            <h4>Reported promo outcome</h4>
-
-            <dl className="show-promo-card__amounts">
-              {promo.reported_money_change !== null && (
-                <div>
-                  <dt>Money change</dt>
-                  <dd>
-                    {moneyChangeFormatter.format(
-                      BigInt(promo.reported_money_change),
-                    )}
-                  </dd>
-                </div>
-              )}
-
-              {promo.reported_fan_change !== null && (
-                <div>
-                  <dt>Fan change</dt>
-                  <dd>
-                    {fanChangeFormatter.format(
-                      BigInt(promo.reported_fan_change),
-                    )}
-                  </dd>
-                </div>
-              )}
-            </dl>
-
-            <p className="show-promo-card__hint">
-              Included in the overall show change. Displayed here for reference.
-            </p>
-          </section>
+      <ul className="show-promo__facts">
+        {fans && (
+          <Fact icon={<UsersRound size={16} aria-hidden="true" />}>
+            <span
+              className={
+                isGain(promo.reported_fan_change) ? "is-up" : undefined
+              }
+            >
+              {fans}
+            </span>{" "}
+            fans
+          </Fact>
         )}
-
+        {money && (
+          <Fact icon={<Coins size={16} aria-hidden="true" />}>
+            <span
+              className={
+                isGain(promo.reported_money_change) ? "is-up" : undefined
+              }
+            >
+              {money}
+            </span>
+          </Fact>
+        )}
         {promo.promo_type_id === "turn" && (
-          <section className="show-promo-card__section">
-            <h4>Applied change</h4>
-            <p>The performing wrestler switched between Face and Heel.</p>
-          </section>
+          <Fact icon={<Repeat2 size={16} aria-hidden="true" />}>
+            Switched between <b>Face</b> and <b>Heel</b>
+          </Fact>
         )}
-
         {promo.promo_type_id === "class_change" && (
-          <section className="show-promo-card__section">
-            <h4>Applied change</h4>
-            <p>
-              The performing wrestler’s primary and secondary classes were
-              swapped.
-            </p>
-          </section>
+          <Fact icon={<Repeat2 size={16} aria-hidden="true" />}>
+            Primary and secondary <b>classes swapped</b>
+          </Fact>
         )}
-
-        {rivalries.map((rivalry) => (
-          <ShowDetailRivalryOutcome
-            key={rivalry.id ?? `${promo.id}:no-rivalry`}
-            rivalry={rivalry}
-          />
+        {segmentRivalries(promo).map((rivalry, index) => (
+          <RivalryFact key={rivalry.id ?? index} rivalry={rivalry} />
         ))}
-
-        {financesRecorded && (
-          <p className="show-promo-card__cost">
-            <span>Promo cost</span>
-            <strong>{moneyFormatter.format(BigInt(promo.cost))}</strong>
-          </p>
+        {cost && (
+          <Fact icon={<Coins size={16} aria-hidden="true" />}>
+            Cost <b>{cost}</b>
+          </Fact>
         )}
-      </div>
+      </ul>
     </article>
   );
 }

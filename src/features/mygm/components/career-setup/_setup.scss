@@ -1,0 +1,168 @@
+@use "../../../../styles/tokens" as t;
+
+// Pieces shared by the career setup steps (STYLE-GUIDE §7, §12). The accent comes from the setup frame.
+
+@mixin sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// Step heading: h2 + one line of help
+@mixin heading {
+  margin-bottom: 22px;
+
+  h2 {
+    margin: 0;
+    @include t.display;
+    font-size: 32px;
+    line-height: 0.95;
+
+    @media (min-width: t.$screen-md-min) {
+      font-size: 40px;
+    }
+  }
+
+  p {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 15px;
+  }
+}
+
+// Small uppercase label above a group
+@mixin sub {
+  display: block;
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+// Borderless field with the skewed accent slab on focus (auth forms). Inputs stay at 16px or more:
+// under 16px iOS Safari zooms in on focus.
+@mixin field($height: 52px) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: $height;
+  padding: 0 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: t.$radius-card;
+
+  &::after {
+    content: "";
+    position: absolute;
+    right: 6px;
+    bottom: 0;
+    left: 6px;
+    height: 3px;
+    background: var(--accent);
+    transform: skewX(-20deg) scaleX(0);
+    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  &:focus-within::after {
+    transform: skewX(-20deg) scaleX(1);
+  }
+
+  > svg {
+    flex: none;
+    color: var(--muted);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: $height;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--text);
+    font: 500 16px t.$font-body;
+    outline: none;
+
+    &::placeholder {
+      color: var(--muted);
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+  }
+}
+
+// Rounded pill; the selected one wears the accent fill
+@mixin pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 0;
+  border-radius: 999px;
+  color: var(--muted);
+  @include t.display(700, false);
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text);
+  }
+}
+
+@mixin pill-on {
+  background: var(--accent-fill);
+  color: var(--accent-on);
+}
+
+// On/off switch (role="switch" button)
+@mixin switch {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 30px;
+  margin-left: auto;
+  background: rgba(255, 255, 255, 0.14);
+  border: 0;
+  border-radius: 999px;
+  transition: background 0.2s;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  &[aria-checked="true"] {
+    background: var(--accent);
+
+    &::after {
+      background: var(--accent-on);
+      transform: translateX(22px);
+    }
+  }
+
+  &:disabled {
+    opacity: 0.4;
+  }
+}

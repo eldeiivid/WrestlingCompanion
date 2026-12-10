@@ -1,366 +1,207 @@
-import { useId, useState } from "react";
+import { useId } from "react";
 import { useOutletContext } from "react-router-dom";
+import { Trophy } from "lucide-react";
+
 import {
-  ChevronLeft,
-  ChevronRight,
-  RefreshCw,
-  Search,
-  SlidersHorizontal,
-  Trophy,
-} from "lucide-react";
-
-import ChampionshipCard from "../../components/championships/ChampionshipCard";
-import { useChampionships } from "../../hooks/championships/useChampionships";
-
+  ChampionshipBriefcase,
+  ChampionshipCase,
+  ChampionshipCrown,
+} from "../../components/championships/ChampionshipShowcase";
+import {
+  longestReignId,
+  titleHolders,
+} from "../../components/championships/showcaseReign";
+import { useChampionshipShowcase } from "../../hooks/championships/useChampionshipShowcase";
+import { useMyGmCareerPath } from "../../hooks/useMyGmCareerPath";
+import { myGmTitlePath } from "../../routes/mygmPaths";
 import type {
   ChampionshipCategory,
-  ChampionshipGender,
-  ChampionshipStatusFilter,
+  ChampionshipListItem,
 } from "../../types/championships/championships.types";
 import type { MyGmOutletContext } from "../../types/mygm.types";
 
 import "./ChampionshipsScreen.scss";
 
-const genderOptions: {
-  value: ChampionshipGender | "all";
-  label: string;
-}[] = [
-  { value: "all", label: "All genders" },
-  { value: "male", label: "Men" },
-  { value: "female", label: "Women" },
-  { value: "mixed", label: "Mixed" },
-  { value: "open", label: "Open" },
+// Display cases below the main event, in order of importance
+const caseShelves: { category: ChampionshipCategory; label: string }[] = [
+  { category: "midcard", label: "Midcard" },
+  { category: "tag_team", label: "Tag team" },
+  { category: "other", label: "Other titles" },
 ];
 
-const categoryOptions: {
-  value: ChampionshipCategory | "all";
-  label: string;
-}[] = [
-  { value: "all", label: "All categories" },
-  { value: "world", label: "World" },
-  { value: "midcard", label: "Midcard" },
-  { value: "tag_team", label: "Tag Team" },
-  { value: "mitb", label: "Money in the Bank" },
-  { value: "other", label: "Other" },
-];
+function heldSummary(titles: ChampionshipListItem[]) {
+  const held = titles.filter((title) => titleHolders(title).length > 0).length;
+  if (held === titles.length) return "All held";
+  if (held === 0) return "All vacant";
+  return `${held} held · ${titles.length - held} vacant`;
+}
 
-const statusOptions: {
-  value: ChampionshipStatusFilter;
-  label: string;
-}[] = [
-  { value: "all", label: "All titles" },
-  { value: "held", label: "Held" },
-  { value: "vacant", label: "Vacant / Unclaimed" },
-];
-
+// Titles (c-titles.html): a trophy room. World titles under the spotlight, the other belts in
+// display cases by category, then the Money in the Bank briefcases. No search or paging: a brand
+// has a handful of titles.
 export default function ChampionshipsScreen() {
+  const careerPath = useMyGmCareerPath();
   const { career } = useOutletContext<MyGmOutletContext>();
-
   const headingId = useId();
-  const filtersId = useId();
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const { items, isLoading, errorMessage, retry } = useChampionshipShowcase(
+    career.id,
+  );
 
-  const {
-    data,
-    filters,
-    page,
-    isLoading,
-    isSearching,
-    errorMessage,
-    updateFilters,
-    resetFilters,
-    goToPage,
-    retry,
-  } = useChampionships(career.id);
+  const belts = items.filter((title) => title.category !== "mitb");
+  const briefcases = items.filter((title) => title.category === "mitb");
+  const world = items.filter((title) => title.category === "world");
+  const held = belts.filter((title) => titleHolders(title).length > 0).length;
+  const heldBriefcases = briefcases.filter(
+    (title) => titleHolders(title).length > 0,
+  ).length;
+  const longestId = longestReignId(items);
+  const ready = !isLoading && !errorMessage;
 
-  const activeFilterCount = [
-    filters.gender !== "all",
-    filters.category !== "all",
-  ].filter(Boolean).length;
-
-  const hasFilters =
-    activeFilterCount > 0 || filters.status !== "all" || filters.search !== "";
+  const to = (title: ChampionshipListItem) =>
+    title.slug ? myGmTitlePath(careerPath, title.slug) : null;
 
   return (
     <section className="championships-screen" aria-labelledby={headingId}>
-      <header className="championships-screen__header">
-        <div>
-          <p className="championships-screen__eyebrow">Your brand’s gold</p>
-
-          <h1 id={headingId}>Championships</h1>
-
-          <p className="championships-screen__description">
-            Follow your champions, their reigns and the history behind each
-            title.
-          </p>
-        </div>
-
-        <button
-          className="championships-screen__button championships-screen__refresh"
-          type="button"
-          disabled={isLoading}
-          aria-label="Refresh championships"
-          onClick={retry}
-        >
-          <RefreshCw size={17} aria-hidden="true" />
-          <span>Refresh</span>
-        </button>
+      {/* 1. The hall: title, one line and the gold count as a plaque */}
+      <header className="title-hall">
+        <span className="title-hall__kick">Your brand’s gold</span>
+        <h1 id={headingId}>Championships</h1>
+        <p>Every title on your brand, who holds it and for how long.</p>
+        <dl className="title-hall__plaque">
+          <div>
+            <dt>Titles</dt>
+            <dd>{ready ? belts.length : "—"}</dd>
+          </div>
+          <div className="is-held">
+            <dt>Held</dt>
+            <dd>{ready ? held : "—"}</dd>
+          </div>
+          <div>
+            <dt>Vacant</dt>
+            <dd>{ready ? belts.length - held : "—"}</dd>
+          </div>
+          {(!ready || briefcases.length > 0) && (
+            <div>
+              <dt>Briefcases</dt>
+              <dd>{ready ? heldBriefcases : "—"}</dd>
+            </div>
+          )}
+        </dl>
       </header>
 
-      {data && !errorMessage && (
-        <section aria-label="Championship overview">
-          <dl className="championships-screen__summary">
-            <div>
-              <dt>Championships</dt>
-              <dd>{data.summary.championship_count}</dd>
-            </div>
-
-            <div>
-              <dt>Occupied</dt>
-              <dd>{data.summary.occupied_count}</dd>
-            </div>
-
-            <div>
-              <dt>Vacant</dt>
-              <dd>{data.summary.vacant_count}</dd>
-            </div>
-
-            {data.summary.briefcase_count > 0 && (
-              <div>
-                <dt>MITB briefcases</dt>
-                <dd>{data.summary.briefcase_count}</dd>
-              </div>
-            )}
-          </dl>
-        </section>
-      )}
-
-      <div
-        className="championships-screen__statuses"
-        role="group"
-        aria-label="Filter by championship status"
-      >
-        {statusOptions.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={filters.status === option.value}
-            onClick={() => updateFilters({ status: option.value })}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="championships-screen__tools">
-        <label className="championships-screen__search">
-          <span className="championships-screen__sr-only">
-            Search by title name
-          </span>
-
-          <Search size={18} aria-hidden="true" />
-
-          <input
-            type="search"
-            value={filters.search}
-            maxLength={200}
-            placeholder="Search championships"
-            onChange={(event) => updateFilters({ search: event.target.value })}
-          />
-        </label>
-
-        <button
-          className="championships-screen__button championships-screen__filter-toggle"
-          type="button"
-          aria-expanded={filtersOpen}
-          aria-controls={filtersId}
-          onClick={() => setFiltersOpen((open) => !open)}
-        >
-          <SlidersHorizontal size={16} aria-hidden="true" />
-          Filters
-          {activeFilterCount > 0 && (
-            <span className="championships-screen__filter-count">
-              <span className="championships-screen__sr-only">
-                Active filters:{" "}
-              </span>
-              {activeFilterCount}
-            </span>
-          )}
-        </button>
-      </div>
-
-      <fieldset
-        className="championships-screen__filters"
-        id={filtersId}
-        hidden={!filtersOpen}
-      >
-        <legend className="championships-screen__sr-only">
-          Additional championship filters
-        </legend>
-
-        <label className="championships-screen__field">
-          <span>Gender</span>
-
-          <select
-            value={filters.gender}
-            onChange={(event) => {
-              const option = genderOptions.find(
-                (item) => item.value === event.target.value,
-              );
-
-              if (option) {
-                updateFilters({ gender: option.value });
-              }
-            }}
-          >
-            {genderOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="championships-screen__field">
-          <span>Category</span>
-
-          <select
-            value={filters.category}
-            onChange={(event) => {
-              const option = categoryOptions.find(
-                (item) => item.value === event.target.value,
-              );
-
-              if (option) {
-                updateFilters({ category: option.value });
-              }
-            }}
-          >
-            {categoryOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </fieldset>
-
-      <section
-        className="championships-screen__results"
-        aria-label="Championship results"
-        aria-busy={isLoading}
-      >
-        <div className="championships-screen__results-header">
-          <div>
-            {!isLoading && !errorMessage && data && (
-              <p className="championships-screen__count" role="status">
-                <strong>{data.total_count}</strong>{" "}
-                {data.total_count === 1 ? "title" : "titles"} found
-              </p>
-            )}
-          </div>
-
-          {hasFilters && (
-            <button
-              className="championships-screen__reset"
-              type="button"
-              onClick={resetFilters}
-            >
-              Reset filters
-            </button>
-          )}
-        </div>
-
-        {isLoading ? (
-          <p className="championships-screen__state" role="status">
-            {isSearching
-              ? "Searching championships…"
-              : "Loading championships…"}
+      {isLoading ? (
+        <div className="championships-screen__loading" aria-busy="true">
+          <p className="championships-screen__sr" role="status">
+            Loading championships…
           </p>
-        ) : errorMessage ? (
-          <div className="championships-screen__state">
+          <div className="championships-screen__crowns" aria-hidden="true">
+            <span className="championships-screen__skeleton is-crown" />
+            <span className="championships-screen__skeleton is-crown" />
+          </div>
+          <div className="championships-screen__shelf" aria-hidden="true">
+            {Array.from({ length: 4 }, (_, index) => (
+              <span key={index} className="championships-screen__skeleton" />
+            ))}
+          </div>
+        </div>
+      ) : errorMessage ? (
+        <div className="championships-screen__state">
+          <div>
             <h2>Championships could not be loaded</h2>
             <p role="alert">{errorMessage}</p>
-
-            <button
-              className="championships-screen__button"
-              type="button"
-              onClick={retry}
-            >
-              Try again
-            </button>
           </div>
-        ) : data ? (
-          <>
-            {data.items.length === 0 ? (
-              <div className="championships-screen__state championships-screen__empty">
-                <Trophy size={34} strokeWidth={1.25} aria-hidden="true" />
-
-                <h2>
-                  {hasFilters ? "No matching titles" : "No championships yet"}
-                </h2>
-
-                <p>
-                  {hasFilters
-                    ? "Try another search or reset your filters."
-                    : "No active titles are assigned to this brand."}
-                </p>
-
-                {hasFilters && (
-                  <button
-                    className="championships-screen__button"
-                    type="button"
-                    onClick={resetFilters}
-                  >
-                    Reset filters
-                  </button>
-                )}
-              </div>
-            ) : (
-              <ul className="championships-screen__grid">
-                {data.items.map((championship) => (
-                  <li key={championship.id}>
-                    <ChampionshipCard
-                      championship={championship}
+          <button type="button" onClick={retry}>
+            Try again
+          </button>
+        </div>
+      ) : items.length === 0 ? (
+        <div className="championships-screen__state">
+          <Trophy size={30} aria-hidden="true" />
+          <div>
+            <h2>No championships yet</h2>
+            <p>No active titles are assigned to this brand.</p>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* 2. Main event: the world titles */}
+          {world.length > 0 && (
+            <section
+              className="championships-screen__block"
+              aria-labelledby={`${headingId}-world`}
+            >
+              <header className="championships-screen__head">
+                <h2 id={`${headingId}-world`}>Main event</h2>
+                <span>World titles · {heldSummary(world)}</span>
+              </header>
+              <ul className="championships-screen__crowns">
+                {world.map((title) => (
+                  <li key={title.id}>
+                    <ChampionshipCrown
+                      title={title}
+                      to={to(title)}
+                      isLongest={title.id === longestId}
                     />
                   </li>
                 ))}
               </ul>
-            )}
+            </section>
+          )}
 
-            {data.total_pages > 1 && (
-              <nav
-                className="championships-screen__pagination"
-                aria-label="Championships pagination"
-              >
-                <button
-                  className="championships-screen__button"
-                  type="button"
-                  disabled={page <= 1}
-                  aria-label="Previous page"
-                  onClick={() => goToPage(page - 1)}
+          {/* 3. Display cases by category */}
+          <div className="championships-screen__cases">
+            {caseShelves.map(({ category, label }) => {
+              const titles = items.filter(
+                (title) => title.category === category,
+              );
+              if (titles.length === 0) return null;
+
+              return (
+                <section
+                  key={category}
+                  aria-labelledby={`${headingId}-${category}`}
                 >
-                  <ChevronLeft size={18} aria-hidden="true" />
-                </button>
+                  <header className="championships-screen__head">
+                    <h2 id={`${headingId}-${category}`}>{label}</h2>
+                    <span>{heldSummary(titles)}</span>
+                  </header>
+                  <ul className="championships-screen__shelf">
+                    {titles.map((title) => (
+                      <li key={title.id}>
+                        <ChampionshipCase
+                          title={title}
+                          to={to(title)}
+                          isLongest={title.id === longestId}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
 
-                <span>
-                  Page {page} of {data.total_pages}
-                </span>
-
-                <button
-                  className="championships-screen__button"
-                  type="button"
-                  disabled={page >= data.total_pages}
-                  aria-label="Next page"
-                  onClick={() => goToPage(page + 1)}
-                >
-                  <ChevronRight size={18} aria-hidden="true" />
-                </button>
-              </nav>
-            )}
-          </>
-        ) : null}
-      </section>
+          {/* 4. Money in the Bank */}
+          {briefcases.length > 0 && (
+            <section
+              className="championships-screen__block"
+              aria-labelledby={`${headingId}-mitb`}
+            >
+              <header className="championships-screen__head">
+                <h2 id={`${headingId}-mitb`}>Money in the Bank</h2>
+                <span>A guaranteed title match, whenever they choose</span>
+              </header>
+              <ul className="championships-screen__briefcases">
+                {briefcases.map((title) => (
+                  <li key={title.id}>
+                    <ChampionshipBriefcase title={title} to={to(title)} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
     </section>
   );
 }

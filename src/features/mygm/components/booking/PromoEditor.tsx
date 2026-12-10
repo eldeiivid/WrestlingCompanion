@@ -1,26 +1,12 @@
 import { useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import {
-  Check,
-  CircleAlert,
-  Clapperboard,
-  Dumbbell,
-  Flag,
-  HeartHandshake,
-  Megaphone,
-  Mic2,
-  Repeat2,
-  Shuffle,
-  Users,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { Check, Flame, Info, Mic2 } from "lucide-react";
 
-import PromoParticipantPicker from "./PromoParticipantPicker";
-
+import { useBookingCardFeuds } from "../../hooks/booking/useBookingCardFeuds";
 import { useBookingPromoOptions } from "../../hooks/booking/useBookingPromoOptions";
-import { getPromoParticipantSlots } from "../../rules/booking/promoRules";
+import { getPromoFeudFits, getPromoParticipantSlots } from "../../rules/booking/promoRules";
+import type { PromoFeudFit } from "../../rules/booking/promoRules";
 import { addPromo, updatePromo } from "../../services/booking/bookingService";
-
 import type {
   AddBookingPromoInput,
   BookingEditablePromo,
@@ -28,13 +14,24 @@ import type {
   BookingPromoTypeId,
   BookingPromoWrestler,
 } from "../../types/booking/booking.types";
+import BookingDialog from "./BookingDialog";
+import {
+  EditorFoot,
+  EditorHead,
+  EditorStep,
+  WrestlerPickerDialog,
+  WrestlerSlot,
+} from "./BookingEditorParts";
+import type { PickerWrestler } from "./BookingEditorParts";
+import { formatMoney, promoPresentation, nextEmptySlot } from "./bookingPresentation";
 
-import "./PromoEditor.scss";
+import "./BookingEditor.scss";
 
 interface PromoEditorProps {
   careerId: string;
   eventId: string;
   segmentId?: string;
+  position: number;
   financesEnabled: boolean;
   budgetAvailable: string;
   currentCardCost: string;
@@ -46,73 +43,14 @@ interface PromoEditorProps {
 interface PromoEditorFormProps extends PromoEditorProps {
   options: BookingPromoOptions;
   initialSegment: BookingEditablePromo | null;
+  headingId: string;
 }
 
-const promoPresentation: Record<
-  BookingPromoTypeId,
-  { icon: LucideIcon; description: string }
-> = {
-  ad_break: {
-    icon: Clapperboard,
-    description: "Schedule an advertising segment.",
-  },
-  call_out: {
-    icon: Megaphone,
-    description: "Challenge another wrestler.",
-  },
-  charity: {
-    icon: HeartHandshake,
-    description: "Book a charity appearance.",
-  },
-  class_change: {
-    icon: Repeat2,
-    description: "Swap a wrestler’s primary and secondary classes.",
-  },
-  invasion: {
-    icon: Flag,
-    description: "Book a brand invasion.",
-  },
-  self_promo: {
-    icon: Mic2,
-    description: "Give a wrestler the microphone.",
-  },
-  tag_call_out: {
-    icon: Users,
-    description: "Set up a confrontation between teams.",
-  },
-  training: {
-    icon: Dumbbell,
-    description: "Schedule a training segment.",
-  },
-  turn: {
-    icon: Shuffle,
-    description: "Change a wrestler’s role.",
-  },
-};
-
-const currencyFormatter = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
-
-function formatMoney(value: string | bigint) {
-  return currencyFormatter.format(BigInt(value));
-}
-
-function getInitialParticipantIds(
-  segment: BookingEditablePromo | null,
-): string[] {
+function getInitialParticipantIds(segment: BookingEditablePromo | null): string[] {
   if (!segment) return [];
 
-  const initiators = segment.participants.filter(
-    (participant) => participant.role === "initiator",
-  );
-
-  const targets = segment.participants.filter(
-    (participant) => participant.role === "target",
-  );
-
+  const initiators = segment.participants.filter((p) => p.role === "initiator");
+  const targets = segment.participants.filter((p) => p.role === "target");
   let initiatorIndex = 0;
   let targetIndex = 0;
 
@@ -130,68 +68,64 @@ function getInitialParticipantIds(
 }
 
 export default function PromoEditor(props: PromoEditorProps) {
-  const { data, segment, isLoading, errorMessage, retry } =
-    useBookingPromoOptions(props.careerId, props.eventId, props.segmentId);
+  const headingId = useId();
+  const { data, segment, isLoading, errorMessage, retry } = useBookingPromoOptions(
+    props.careerId,
+    props.eventId,
+    props.segmentId,
+  );
 
   const canRenderForm =
-    !isLoading &&
-    !errorMessage &&
-    data !== null &&
-    (!props.segmentId || segment !== null);
+    !isLoading && !errorMessage && data !== null && (!props.segmentId || segment !== null);
 
   return (
-    <section className="promo-editor">
-      <p className="promo-editor__description">
-        {props.segmentId
-          ? "Update the promo type or its participants."
-          : "Choose a promo, then select who takes part."}
-      </p>
-
-      {isLoading && (
-        <p className="promo-editor__hint" role="status">
-          {props.segmentId ? "Loading promo…" : "Loading promo options…"}
-        </p>
-      )}
-
-      {errorMessage && (
-        <div className="promo-editor__error">
-          <p role="alert">{errorMessage}</p>
-
-          <button
-            className="promo-editor__button"
-            type="button"
-            onClick={retry}
-          >
-            Try again
-          </button>
-        </div>
-      )}
-
-      {canRenderForm && data && (
+    <BookingDialog className="booking-editor" labelledBy={headingId} onRequestClose={props.onCancel}>
+      {canRenderForm && data ? (
         <PromoEditorForm
           key={`${props.careerId}:${props.eventId}:${props.segmentId ?? "new"}`}
           {...props}
+          headingId={headingId}
           options={data}
           initialSegment={segment}
         />
+      ) : (
+        <>
+          <EditorHead
+            headingId={headingId}
+            kind="promo"
+            kicker={`Segment ${props.position} · ${props.segmentId ? "Edit promo" : "New promo"}`}
+            title={props.segmentId ? "Edit promo" : "New promo"}
+            isEmpty
+            meta="Type · who takes the mic"
+            sides={[]}
+            isBusy={false}
+            onClose={props.onCancel}
+          />
+          <div className="booking-editor__body">
+            {isLoading && (
+              <p className="booking-editor__state" role="status">
+                {props.segmentId ? "Loading promo…" : "Loading promo options…"}
+              </p>
+            )}
+            {errorMessage && (
+              <div className="booking-editor__state">
+                <p role="alert">{errorMessage}</p>
+                <button className="booking-editor__button" type="button" onClick={retry}>
+                  Try again
+                </button>
+              </div>
+            )}
+          </div>
+        </>
       )}
-
-      {!canRenderForm && (
-        <button
-          className="promo-editor__button"
-          type="button"
-          onClick={props.onCancel}
-        >
-          Cancel
-        </button>
-      )}
-    </section>
+    </BookingDialog>
   );
 }
 
 function PromoEditorForm({
   careerId,
   eventId,
+  position,
   financesEnabled,
   budgetAvailable,
   currentCardCost,
@@ -200,38 +134,36 @@ function PromoEditorForm({
   onSavingChange,
   options,
   initialSegment,
+  headingId,
 }: PromoEditorFormProps) {
   const isEditing = initialSegment !== null;
-  const formId = useId();
-  const participantsTitleId = useId();
-  const saveHintId = useId();
+  const readinessId = useId();
 
   const [segmentId] = useState(() => initialSegment?.id ?? crypto.randomUUID());
-
   const [promoTypeId, setPromoTypeId] = useState<BookingPromoTypeId | "">(
     initialSegment?.promo_type_id ?? "",
   );
-
   const [participantIds, setParticipantIds] = useState<string[]>(() =>
     getInitialParticipantIds(initialSegment),
   );
-
+  const [pickingSlot, setPickingSlot] = useState<number | null>(null);
+  const [rivalryNotice, setRivalryNotice] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
-
   const savingRef = useRef(false);
+
+  // Rivalries only speed up picking; if they fail to load the editor still works.
+  const feuds = useBookingCardFeuds(careerId, eventId);
 
   const selectedType = options.types.find((type) => type.id === promoTypeId);
   const slots = selectedType ? getPromoParticipantSlots(selectedType.id) : [];
 
-  const promoCost =
-    financesEnabled && selectedType ? BigInt(selectedType.cost) : 0n;
-
-  const previousCost = initialSegment ? BigInt(initialSegment.cost) : 0n;
-  const projectedCost = BigInt(currentCardCost) - previousCost + promoCost;
-
-  const exceedsBudget =
-    financesEnabled && projectedCost > BigInt(budgetAvailable);
+  const cardWithoutThis =
+    BigInt(currentCardCost) - (initialSegment ? BigInt(initialSegment.cost) : 0n);
+  const budget = BigInt(budgetAvailable);
+  const promoCost = financesEnabled && selectedType ? BigInt(selectedType.cost) : 0n;
+  const projectedCost = cardWithoutThis + promoCost;
+  const exceedsBudget = financesEnabled && projectedCost > budget;
 
   const participantsAreValid =
     slots.length > 0 &&
@@ -241,81 +173,85 @@ function PromoEditorForm({
       const wrestler = options.wrestlers.find((item) => item.id === id);
 
       if (!wrestler) return false;
-
-      if (slots[index].role === "initiator" && !wrestler.can_initiate) {
-        return false;
-      }
-
+      if (slots[index].role === "initiator" && !wrestler.can_initiate) return false;
       return promoTypeId !== "class_change" || wrestler.can_swap_classes;
     });
 
-  const canSave =
-    Boolean(selectedType) && participantsAreValid && !exceedsBudget;
+  const canSave = Boolean(selectedType) && participantsAreValid && !exceedsBudget;
+  const missing = slots.length - participantIds.filter(Boolean).length;
 
-  const saveHint = !selectedType
-    ? "Choose a promo type to get started."
+  const todo = !selectedType
+    ? "Choose a promo type"
     : !participantsAreValid
-      ? "Choose an eligible wrestler for every position."
+      ? missing > 0
+        ? `Fill ${missing} wrestler ${missing === 1 ? "slot" : "slots"}`
+        : "Choose an eligible wrestler for every slot"
       : exceedsBudget
-        ? "The card total must fit your available budget."
-        : "Your promo is ready to save.";
+        ? "Bring the card under the budget"
+        : "";
 
-  function getUnavailableReason(
-    wrestler: BookingPromoWrestler,
-    index: number,
-  ): string {
-    if (
-      participantIds.some(
-        (id, selectedIndex) => id === wrestler.id && selectedIndex !== index,
-      )
-    ) {
-      return "Selected in another position";
+  function getUnavailableReason(wrestler: BookingPromoWrestler, index: number): string {
+    if (participantIds.some((id, selectedIndex) => id === wrestler.id && selectedIndex !== index)) {
+      return "In this promo";
     }
 
-    if (slots[index]?.role === "initiator" && !wrestler.can_initiate) {
-      return "Already booked for a promo or interference";
-    }
+    if (slots[index]?.role === "initiator" && !wrestler.can_initiate) return "Booked";
 
-    if (promoTypeId === "class_change" && !wrestler.can_swap_classes) {
-      return "Class Change unavailable";
-    }
+    if (promoTypeId === "class_change" && !wrestler.can_swap_classes) return "Can't change class";
 
     return "";
   }
 
-  function handleTypeChange(value: string) {
-    if (savingRef.current) return;
+  function handleTypeChange(nextId: BookingPromoTypeId) {
+    if (savingRef.current || nextId === promoTypeId) return;
 
-    const nextType = options.types.find((type) => type.id === value);
-
-    setPromoTypeId(nextType?.id ?? "");
-
-    setParticipantIds(
-      nextType
-        ? Array<string>(getPromoParticipantSlots(nextType.id).length).fill("")
-        : [],
-    );
-
+    setPromoTypeId(nextId);
+    setParticipantIds(getPromoParticipantSlots(nextId).map(() => ""));
+    setRivalryNotice("");
     setSaveError("");
   }
 
-  function handleParticipantChange(index: number, wrestlerId: string) {
-    if (savingRef.current || index < 0 || index >= slots.length) return;
+  function handleParticipantChange(index: number, wrestlerId: string): string[] | null {
+    if (savingRef.current || index < 0 || index >= slots.length) return null;
 
     if (wrestlerId) {
       const wrestler = options.wrestlers.find((item) => item.id === wrestlerId);
-
-      if (!wrestler || getUnavailableReason(wrestler, index)) return;
+      if (!wrestler || getUnavailableReason(wrestler, index)) return null;
     }
 
-    setParticipantIds((current) =>
-      slots.map((_, currentIndex) =>
-        currentIndex === index ? wrestlerId : (current[currentIndex] ?? ""),
-      ),
+    const nextIds = slots.map((_, currentIndex) =>
+      currentIndex === index ? wrestlerId : (participantIds[currentIndex] ?? ""),
     );
 
+    setRivalryNotice("");
+    setSaveError("");
+
+    // One rivalry fits the pick: fill the rest of the Call Out with it.
+    const fits = wrestlerId
+      ? getPromoFeudFits({ typeId: promoTypeId, participantIds: nextIds, wrestlers: options.wrestlers, feuds })
+      : [];
+
+    if (fits.length === 1) {
+      applyFeudFit(fits[0]);
+      return fits[0].participantIds;
+    }
+
+    setParticipantIds(nextIds);
+    return nextIds;
+  }
+
+  function applyFeudFit(fit: PromoFeudFit) {
+    if (savingRef.current) return;
+
+    setParticipantIds(fit.participantIds);
+    setRivalryNotice(`Booked ${fit.label} from an active rivalry. You can change these picks.`);
     setSaveError("");
   }
+
+  // Rivalries that can fill the whole Call Out while no slot is picked yet
+  const feudFits = participantIds.some(Boolean)
+    ? []
+    : getPromoFeudFits({ typeId: promoTypeId, participantIds, wrestlers: options.wrestlers, feuds });
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -365,174 +301,231 @@ function PromoEditorForm({
     }
   }
 
+  const wrestlerById = (id: string | undefined) =>
+    id ? options.wrestlers.find((wrestler) => wrestler.id === id) : undefined;
+
+  const speakers = slots
+    .map((slot, index) => ({ slot, wrestler: wrestlerById(participantIds[index]) }))
+    .filter(({ slot, wrestler }) => slot.role === "initiator" && wrestler)
+    .map(({ wrestler }) => wrestler!);
+  const targets = slots
+    .map((slot, index) => ({ slot, wrestler: wrestlerById(participantIds[index]) }))
+    .filter(({ slot, wrestler }) => slot.role === "target" && wrestler)
+    .map(({ wrestler }) => wrestler!);
+
+  const headTitle =
+    speakers.length === 0 && targets.length === 0 ? (
+      selectedType?.name ?? (isEditing ? "Edit promo" : "New promo")
+    ) : (
+      <>
+        {speakers.map((wrestler) => wrestler.name).join(" & ") || "TBD"}
+        {targets.length > 0 && (
+          <span className="booking-editor__vs-word"> → {targets.map((w) => w.name).join(" & ")}</span>
+        )}
+      </>
+    );
+
+  const pickerWrestlers: PickerWrestler[] =
+    pickingSlot === null
+      ? []
+      : options.wrestlers.map((wrestler) => {
+          const isHere = participantIds[pickingSlot] === wrestler.id;
+          const reason = isHere ? "" : getUnavailableReason(wrestler, pickingSlot);
+
+          return {
+            id: wrestler.id,
+            name: wrestler.name,
+            image_url: wrestler.image_url,
+            state: isHere ? "here" : reason ? "blocked" : "free",
+            reason: reason || undefined,
+            isBooked: reason === "Booked",
+          };
+        });
+
+  const SelectedIcon = selectedType ? promoPresentation[selectedType.id].icon : Mic2;
+
   return (
-    <form onSubmit={handleSubmit} aria-busy={isSaving}>
-      <fieldset className="promo-editor__fields" disabled={isSaving}>
-        <legend className="promo-editor__legend">Promo configuration</legend>
+    <>
+      <form className="booking-editor__form" onSubmit={handleSubmit} aria-busy={isSaving}>
+        <EditorHead
+          headingId={headingId}
+          kind="promo"
+          kicker={`Segment ${position} · ${selectedType?.name ?? (isEditing ? "Edit promo" : "New promo")}`}
+          title={headTitle}
+          isEmpty={speakers.length === 0 && targets.length === 0}
+          meta={selectedType ? promoPresentation[selectedType.id].description : "Type · who takes the mic"}
+          sides={[speakers, targets].map((side) => side.map((w) => ({ id: w.id, image_url: w.image_url })))}
+          isBusy={isSaving}
+          onClose={onCancel}
+        />
 
-        <fieldset className="promo-editor__types">
-          <legend>Promo type</legend>
+        <fieldset className="booking-editor__body" disabled={isSaving}>
+          <legend className="booking-editor__sr">Promo</legend>
 
-          <div className="promo-editor__type-grid">
-            {options.types.map((type) => {
-              const presentation = promoPresentation[type.id];
-              const Icon = presentation.icon;
+          <EditorStep
+            number={1}
+            title="Promo type"
+            note={selectedType?.name ?? "What happens on the mic"}
+            isDone={Boolean(selectedType)}
+          >
+            {options.types.length === 0 ? (
+              <p className="booking-editor__hint">No promo types are available for this show.</p>
+            ) : (
+              <div className="booking-editor__types" role="radiogroup" aria-label="Promo type">
+                {options.types.map((type) => {
+                  const { icon: Icon, description } = promoPresentation[type.id];
+                  const isOver =
+                    financesEnabled &&
+                    type.id !== promoTypeId &&
+                    cardWithoutThis + BigInt(type.cost) > budget;
 
-              return (
-                <label className="promo-editor__type" key={type.id}>
-                  <input
-                    type="radio"
-                    name={`${formId}-promo-type`}
-                    value={type.id}
-                    checked={promoTypeId === type.id}
-                    required
-                    onChange={() => handleTypeChange(type.id)}
-                  />
+                  return (
+                    <button
+                      key={type.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={promoTypeId === type.id}
+                      className={`booking-editor__type${isOver ? " is-over" : ""}`}
+                      onClick={() => handleTypeChange(type.id)}
+                    >
+                      <span className="booking-editor__type-icon" aria-hidden="true">
+                        <Icon size={22} strokeWidth={1.6} />
+                      </span>
+                      <span className="booking-editor__type-copy">
+                        <b>{type.name}</b>
+                        <small>{description}</small>
+                      </span>
+                      {financesEnabled && (
+                        <em>
+                          {BigInt(type.cost) === 0n ? "Free" : formatMoney(type.cost)}
+                          {isOver && <span> · over budget</span>}
+                        </em>
+                      )}
+                      {promoTypeId === type.id && (
+                        <span className="booking-editor__check" aria-hidden="true">
+                          <Check size={14} />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </EditorStep>
 
-                  <span className="promo-editor__type-icon">
-                    <Icon size={22} strokeWidth={1.5} aria-hidden="true" />
-                  </span>
-
-                  <span className="promo-editor__type-copy">
-                    <strong>{type.name}</strong>
-                    <span>{presentation.description}</span>
-                  </span>
-
-                  {financesEnabled && (
-                    <span className="promo-editor__type-cost">
-                      {formatMoney(type.cost)}
-                    </span>
+          <EditorStep
+            number={2}
+            title="Wrestlers"
+            note={selectedType ? `${slots.length - missing} / ${slots.length} picked` : "Choose a type first"}
+            isDone={participantsAreValid}
+          >
+            {!selectedType ? (
+              <p className="booking-editor__hint">The slots depend on the promo type.</p>
+            ) : (
+              <>
+                <div className={`booking-editor__sides${slots.some((s) => s.role === "target") ? " is-duel" : ""}`}>
+                  {(["initiator", "target"] as const).map((role) =>
+                    slots.some((slot) => slot.role === role) ? (
+                      <div key={role} className="booking-editor__side">
+                        {role === "target" && (
+                          <span className="booking-editor__side-vs" aria-hidden="true">
+                            →
+                          </span>
+                        )}
+                        {slots.map((slot, index) =>
+                          slot.role !== role ? null : (
+                            <WrestlerSlot
+                              key={index}
+                              wrestler={wrestlerById(participantIds[index])}
+                              label={slot.label}
+                              disabled={isSaving}
+                              onPick={() => setPickingSlot(index)}
+                              onClear={() => handleParticipantChange(index, "")}
+                            />
+                          ),
+                        )}
+                      </div>
+                    ) : null,
                   )}
-                </label>
-              );
-            })}
-          </div>
+                </div>
+                {feudFits.length > 0 && (
+                  <div className="booking-editor__assist">
+                    <p>
+                      <Flame size={16} aria-hidden="true" />
+                      Active rivalries that fit:
+                    </p>
+                    <div>
+                      {feudFits.map((fit) => (
+                        <button
+                          key={fit.feudId}
+                          type="button"
+                          disabled={isSaving}
+                          onClick={() => applyFeudFit(fit)}
+                        >
+                          {fit.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {rivalryNotice && (
+                  <p className="booking-editor__notice" role="status">
+                    <Flame size={16} aria-hidden="true" />
+                    {rivalryNotice}
+                  </p>
+                )}
+                <p className="booking-editor__hint">
+                  A wrestler can perform one promo and still be the target of another Call Out.
+                </p>
+                {(promoTypeId === "class_change" || promoTypeId === "turn") && (
+                  <p className="booking-editor__notice">
+                    <SelectedIcon size={16} aria-hidden="true" />
+                    {promoTypeId === "class_change"
+                      ? "Needs an in-ring level of at least 15 and two different classes. The classes swap when the show closes."
+                      : "The wrestler's role changes when the show closes."}
+                  </p>
+                )}
+              </>
+            )}
+          </EditorStep>
 
-          {options.types.length === 0 && (
-            <p className="promo-editor__hint">
-              No promo types are available for this show.
+          {saveError && (
+            <p className="booking-editor__error" role="alert">
+              <Info size={16} aria-hidden="true" />
+              {saveError}
             </p>
           )}
         </fieldset>
 
-        {selectedType && (
-          <section
-            className="promo-editor__participants"
-            aria-labelledby={participantsTitleId}
-          >
-            <header className="promo-editor__participants-header">
-              <h3 id={participantsTitleId}>Participants</h3>
-              <span role="status">
-                {participantIds.filter(Boolean).length} / {slots.length} selected
-              </span>
-            </header>
+        <EditorFoot
+          kind="promo"
+          financesEnabled={financesEnabled}
+          segmentCost={promoCost}
+          cardTotal={projectedCost}
+          budget={budget}
+          todo={todo}
+          isSaving={isSaving}
+          isEditing={isEditing}
+          canSave={canSave}
+          readinessId={readinessId}
+          onCancel={onCancel}
+        />
+      </form>
 
-            <p className="promo-editor__hint">
-              A wrestler can perform one promo and still be the target of
-              another Call Out.
-            </p>
-
-            {promoTypeId === "class_change" && (
-              <p className="promo-editor__notice">
-                Requires an in-ring level of at least 15 and two different
-                classes. The classes will swap when the show is completed.
-              </p>
-            )}
-
-            <PromoParticipantPicker
-              key={selectedType.id}
-              slots={slots}
-              participantIds={participantIds}
-              wrestlers={options.wrestlers}
-              disabled={isSaving}
-              getUnavailableReason={getUnavailableReason}
-              onChange={handleParticipantChange}
-            />
-          </section>
-        )}
-
-        {financesEnabled && selectedType && (
-          <div className="promo-editor__cost" aria-live="polite">
-            <h3>Cost summary</h3>
-            <p>
-              Promo cost
-              <strong>{formatMoney(promoCost)}</strong>
-            </p>
-
-            <p className="promo-editor__cost-total">
-              {isEditing
-                ? "Card total after changes"
-                : "Card total after adding"}
-              <strong>{formatMoney(projectedCost)}</strong>
-            </p>
-
-            <p>
-              Available budget
-              <strong>{formatMoney(budgetAvailable)}</strong>
-            </p>
-
-            <p
-              className={exceedsBudget
-                ? "promo-editor__budget-error"
-                : "promo-editor__budget-remaining"}
-            >
-              {exceedsBudget ? "Over budget" : "Budget after this card"}
-              <strong>
-                {formatMoney(
-                  exceedsBudget
-                    ? projectedCost - BigInt(budgetAvailable)
-                    : BigInt(budgetAvailable) - projectedCost,
-                )}
-              </strong>
-            </p>
-
-            {exceedsBudget && (
-              <p className="promo-editor__budget-error">
-                This promo exceeds the available budget.
-              </p>
-            )}
-          </div>
-        )}
-
-        {saveError && (
-          <p className="promo-editor__error" role="alert">
-            {saveError}
-          </p>
-        )}
-
-        <footer className="promo-editor__footer">
-          <p
-            className={`promo-editor__save-hint${canSave ? " promo-editor__save-hint--ready" : ""}`}
-            id={saveHintId}
-          >
-            {canSave ? (
-              <Check size={16} aria-hidden="true" />
-            ) : (
-              <CircleAlert size={16} aria-hidden="true" />
-            )}
-            {isSaving ? "Saving your promo…" : saveHint}
-          </p>
-
-          <div className="promo-editor__actions">
-            <button
-              className="promo-editor__button"
-              type="button"
-              onClick={onCancel}
-            >
-              Cancel
-            </button>
-
-            <button
-              className="promo-editor__button promo-editor__button--primary"
-              type="submit"
-              disabled={!canSave || isSaving}
-              aria-describedby={saveHintId}
-            >
-              {isSaving ? "Saving…" : isEditing ? "Save changes" : "Save promo"}
-            </button>
-          </div>
-        </footer>
-      </fieldset>
-    </form>
+      {pickingSlot !== null && slots[pickingSlot] && (
+        <WrestlerPickerDialog
+          kicker={slots[pickingSlot].label}
+          wrestlers={pickerWrestlers}
+          progress={`${slots.length - missing} / ${slots.length} picked`}
+          onPick={(id) => {
+            const index = pickingSlot;
+            const isUnpick = participantIds[index] === id;
+            const applied = handleParticipantChange(index, isUnpick ? "" : id);
+            setPickingSlot(isUnpick || !applied ? null : nextEmptySlot(applied, index));
+          }}
+          onClose={() => setPickingSlot(null)}
+        />
+      )}
+    </>
   );
 }

@@ -57,6 +57,9 @@ La documentación de recursos indica este entorno opcional:
 npm install --prefix supabase/tests/runtime --no-save --package-lock=false --ignore-scripts embedded-postgres@18.6.0-beta.19 pg@8.16.3
 node supabase/tests/resources.test.mjs
 node supabase/tests/show-income.test.mjs
+node supabase/tests/show-history.test.mjs
+node supabase/tests/record-book-show-main-event.test.mjs
+node supabase/tests/resource-history-wrestler.test.mjs
 ```
 
 Leer las suites antes de ejecutarlas: lanzan binarios PostgreSQL locales, crean clusters temporales por UUID y usan `127.0.0.1` en puertos elegidos por el sistema. No apuntarlas a producción ni a un directorio de datos compartido.

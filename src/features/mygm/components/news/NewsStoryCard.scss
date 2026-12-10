@@ -1,0 +1,362 @@
+@use "../../../../styles/tokens" as t;
+@use "../dashboard/dashboard";
+
+// News story (c-news.html §3). Phones: faces across the top, copy underneath.
+// From tablets: the dashboard scene, faces on the right melting into the card.
+@mixin bottom-fade($extra: null) {
+  @if $extra {
+    -webkit-mask-image:
+      linear-gradient(to top, transparent 0, #000 35%), $extra;
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to top, transparent 0, #000 35%), $extra;
+    mask-composite: intersect;
+  } @else {
+    -webkit-mask-image: linear-gradient(to top, transparent 0, #000 35%);
+    mask-image: linear-gradient(to top, transparent 0, #000 35%);
+  }
+}
+
+.news-item {
+  @include dashboard.scene("sp-match-3.webp");
+  // A wide card checks its own width, not the screen's (see .is-solo below)
+  container-type: inline-size;
+  gap: 8px;
+  min-height: 330px;
+  padding-top: 150px;
+
+  @media (min-width: t.$screen-md-min) {
+    min-height: 0;
+    height: 250px;
+    padding: 20px;
+  }
+
+  &::before {
+    background: linear-gradient(
+      0deg,
+      var(--card) 42%,
+      color-mix(in srgb, var(--card) 60%, transparent) 62%,
+      transparent 80%
+    );
+    opacity: 1;
+
+    @media (min-width: t.$screen-md-min) {
+      background:
+        linear-gradient(
+          90deg,
+          var(--card) 34%,
+          color-mix(in srgb, var(--card) 70%, transparent) 56%,
+          transparent 82%
+        ),
+        linear-gradient(
+          0deg,
+          color-mix(in srgb, var(--card) 80%, transparent),
+          transparent 50%
+        );
+    }
+  }
+
+  &.is-lead {
+    min-height: 400px;
+    padding-top: 190px;
+
+    @media (min-width: t.$screen-md-min) {
+      min-height: 0;
+      height: 420px;
+      padding: 30px;
+    }
+  }
+
+  // ── Media ──
+  &__photos {
+    position: absolute;
+    z-index: -2;
+    inset: 0 0 38% 0;
+    display: flex;
+
+    @media (min-width: t.$screen-md-min) {
+      inset: 0 0 0 46%;
+
+      .is-lead & {
+        inset: 0 0 0 40%;
+      }
+    }
+  }
+
+  &__side {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+
+    + .news-item__side {
+      margin-left: -6%;
+    }
+
+    img {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      @include bottom-fade;
+
+      + img {
+        margin-left: -38%;
+      }
+    }
+
+    &.is-grey img {
+      filter: grayscale(1) brightness(0.55);
+    }
+  }
+
+  // A wide card (a lone story, or one column on tablets) keeps one champion at the size of a half
+  // card: a photo box as tall as the card on the right, so the body shows, with the sides faded
+  @container (min-width: 700px) {
+    &:not(.is-lead) &__photos.is-solo {
+      inset: 0 3% 0 auto;
+      width: 360px;
+
+      img {
+        @include bottom-fade(
+          linear-gradient(
+            90deg,
+            transparent 0,
+            #000 14%,
+            #000 86%,
+            transparent 100%
+          )
+        );
+      }
+    }
+  }
+
+  // A half card on a laptop: a slightly smaller headline so it fits beside the faces
+  @container (min-width: 520px) and (max-width: 640px) {
+    &:not(.is-lead) h3 {
+      font-size: 23px;
+    }
+  }
+
+  &__vs {
+    @include dashboard.vs-art(76px, 92px);
+    top: 26%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+
+    @media (min-width: t.$screen-md-min) {
+      top: 42%;
+      left: 73%;
+      width: 92px;
+      height: 112px;
+
+      .is-lead & {
+        left: 70%;
+        width: 130px;
+        height: 158px;
+      }
+    }
+  }
+
+  &__belt {
+    position: absolute;
+    z-index: -1;
+    top: 16px;
+    right: 12px;
+    width: auto;
+    height: 46px;
+    max-width: 46%;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 14px #000);
+
+    @media (min-width: t.$screen-md-min) {
+      top: auto;
+      right: 4%;
+      bottom: 14px;
+      height: 64px;
+
+      .is-lead & {
+        right: 6%;
+        bottom: 24px;
+        height: 100px;
+      }
+    }
+  }
+
+  // ── Copy ──
+  &__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+
+    @media (min-width: t.$screen-md-min) {
+      max-width: 58%;
+
+      .is-lead & {
+        gap: 10px;
+        max-width: 52%;
+      }
+    }
+  }
+
+  &__label {
+    align-self: flex-start;
+    padding: 5px 12px;
+    background: var(--accent-fill);
+    color: var(--accent-on);
+    @include t.display(800, false);
+    font-size: 14px;
+  }
+
+  &__tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+  }
+
+  &__pill {
+    @include dashboard.pill;
+    white-space: nowrap;
+
+    &.is-hot {
+      @include dashboard.pill(true);
+    }
+  }
+
+  &__kick {
+    @include dashboard.kick;
+  }
+
+  // One slanted mark per successful defense in the reign
+  &__tally {
+    display: inline-flex;
+    gap: 3px;
+
+    span {
+      width: 6px;
+      height: 12px;
+      background: var(--accent-fill);
+      transform: skewX(-20deg);
+    }
+  }
+
+  h3 {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 24px;
+    line-height: 0.95;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+
+    @media (min-width: t.$screen-md-min) {
+      font-size: 26px;
+    }
+
+    .is-lead & {
+      font-size: 34px;
+
+      @media (min-width: t.$screen-md-min) {
+        font-size: clamp(38px, 4vw, 58px);
+      }
+    }
+  }
+
+  p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.45;
+
+    .is-lead & {
+      max-width: 46ch;
+
+      @media (min-width: t.$screen-md-min) {
+        font-size: 15px;
+      }
+    }
+
+    a {
+      color: var(--text);
+      font-weight: 600;
+      text-decoration: none;
+
+      &:hover {
+        color: var(--accent-text);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--accent-text);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  // ── Actions ──
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-top: 2px;
+
+    .is-lead & {
+      gap: 8px;
+      margin-top: 6px;
+    }
+  }
+
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--accent-text);
+    @include t.display(700, false);
+    font-size: 14px;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-text);
+      outline-offset: 2px;
+    }
+  }
+
+  &__button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 10px 20px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 0;
+    color: var(--text);
+    @include t.display(800, false);
+    font-size: 15px;
+    text-decoration: none;
+    cursor: pointer;
+
+    &.is-primary {
+      background: var(--accent-fill);
+      color: var(--accent-on);
+      @include t.cut-s;
+    }
+
+    &:hover {
+      filter: brightness(1.12);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-text);
+      outline-offset: 3px;
+    }
+  }
+}

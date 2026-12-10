@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>C · Rivalries — Wrestling Book redesign</title>
+<link rel="stylesheet" href="./shared.css">
+<style>
+  /* Same accent system as c-dashboard.html: the show colour drives every highlight */
+  :root {
+    --accent: #0078FF; --accent-on: #fff;
+    --accent-text: color-mix(in srgb, var(--accent) 65%, #fff);
+    --accent-soft: color-mix(in srgb, var(--accent) 32%, transparent);
+    --accent-tint: color-mix(in srgb, var(--accent) 70%, transparent);
+    --card: #0d0e13;
+    --danger: #e5484d;
+    /* Rivalry texture, same as the dashboard rivalry card and the rivalry detail */
+    --tex: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/rivalry-bg-3.webp");
+    --vs: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-vs.webp");
+  }
+  body { padding-bottom: 64px; }
+  .wrap { width: 100%; max-width: 1600px; margin-inline: auto; padding-inline: 28px; }
+
+  /* Prototype-only switchers */
+  .proto { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 28px; background: #000; font-size: 12px; color: var(--muted); }
+  .proto + .proto { padding-top: 0; }
+  .proto button { padding: 3px 10px; border: 1px solid #2a2a2a; background: #111; color: var(--text); font: 700 12px var(--display); text-transform: uppercase; cursor: pointer; }
+  .proto button[aria-pressed="true"] { background: var(--accent); color: var(--accent-on); border-color: var(--accent); }
+
+  /* Top bar (same as the app) */
+  .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: stretch; gap: 20px; height: 68px; padding: 0 28px; background: radial-gradient(420px 140% at 0% 50%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%), rgba(7,8,11,.9); backdrop-filter: blur(10px); }
+  .top > * { display: flex; align-items: center; }
+  .top .career { gap: 12px; }
+  .top .career .logo { height: 36px; width: auto; }
+  .top nav { margin: 0 auto; }
+  .top nav a { position: relative; height: 100%; display: flex; align-items: center; padding: 0 13px; font: italic 800 18px var(--display); text-transform: uppercase; color: var(--muted); }
+  .top nav a[aria-current] { color: var(--text); }
+  .top nav a[aria-current]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 4px; transform: skewX(-20deg); background: var(--accent); }
+  .top .cta { align-self: center; padding: 10px 18px; font-size: 16px; background: var(--accent); color: var(--accent-on); }
+  .tabbar { display: none; }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .kick { font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); }
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font: 700 12px var(--display); text-transform: uppercase; background: rgba(255,255,255,.12); color: var(--text); white-space: nowrap; }
+  .pill.hot { background: var(--accent); color: var(--accent-on); }
+  .pill.dim { background: rgba(255,255,255,.08); color: var(--muted); }
+  .btn-s { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 20px; border: 0; font: 800 15px var(--display); text-transform: uppercase; cursor: pointer; color: var(--text); background: rgba(255,255,255,.08); }
+  .btn-s:hover:not(:disabled) { filter: brightness(1.15); }
+  .btn-s:disabled { opacity: .45; cursor: default; }
+  .btn-s.primary { background: var(--accent); color: var(--accent-on); }
+  .btn-s.danger { background: var(--danger); color: #fff; }
+  .btn-s svg, .ico { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .vs-art { position: absolute; z-index: 1; width: 92px; height: 112px; background: var(--vs) center / contain no-repeat; filter: drop-shadow(0 6px 18px #000); pointer-events: none; }
+  .lvl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; width: 150px; }
+  .lvl span { height: 6px; transform: skewX(-20deg); background: rgba(255,255,255,.18); }
+  .lvl span.on { background: var(--accent); }
+  .lvl.max span { background: var(--accent); box-shadow: 0 0 10px var(--accent-soft); }
+
+  /* ── 1. Head: title, what is going on, the one main action ── */
+  .head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin: 26px 0 18px; }
+  .head h1 { margin: 0; font: italic 800 56px/.9 var(--display); text-transform: uppercase; }
+  .head .sub { color: var(--muted); font-size: 14px; }
+  .head .sub b { color: var(--text); font-weight: 600; }
+  .head .sub .hot { color: var(--accent-text); }
+  .head .acts { display: flex; gap: 8px; margin-left: auto; }
+  .icon-btn { display: grid; place-items: center; width: 46px; height: 46px; border: 0; border-radius: 50%; background: rgba(255,255,255,.06); color: var(--text); cursor: pointer; }
+  .icon-btn:hover { background: rgba(255,255,255,.12); }
+
+  /* ── 2. Status tabs (underline slab like the top bar), then search and type pills ── */
+  .tabs { display: flex; gap: 4px; margin: 0 0 16px; box-shadow: inset 0 -1px 0 rgba(255,255,255,.08); overflow-x: auto; scrollbar-width: none; }
+  .tabs button { position: relative; flex: none; padding: 12px 16px; border: 0; background: none; color: var(--muted); font: italic 800 20px var(--display); text-transform: uppercase; cursor: pointer; }
+  .tabs button small { margin-left: 6px; font: 600 12px var(--body); font-style: normal; color: var(--muted); }
+  .tabs button[aria-pressed="true"] { color: var(--text); }
+  .tabs button[aria-pressed="true"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 4px; transform: skewX(-20deg); background: var(--accent); }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 22px; }
+  .search { position: relative; flex: 1 1 280px; max-width: 520px; }
+  .search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+  .search input { width: 100%; height: 46px; padding: 0 16px 0 42px; border: 0; border-radius: 4px; background: rgba(255,255,255,.06); color: var(--text); font: 16px var(--body); }
+  .types { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .types button { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--text); font: 700 14px var(--display); text-transform: uppercase; cursor: pointer; }
+  .types button[aria-pressed="true"] { background: var(--accent); color: var(--accent-on); }
+  .count { margin-left: auto; color: var(--muted); font-size: 13px; }
+
+  /* ── 3. Groups by heat: the API sorts active rivalries by level, so a page reads top-down ── */
+  .group { margin-top: 30px; }
+  .group:first-of-type { margin-top: 0; }
+  .shelf-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 0 0 14px; }
+  .shelf-head h2 { margin: 0; font: italic 800 30px var(--display); text-transform: uppercase; }
+  .shelf-head > span { color: var(--muted); font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+  .grid.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid > li { display: grid; min-width: 0; }
+  /* A lone finale takes the whole row; its faces stay near the middle */
+  .grid.wide > li:only-child { grid-column: 1 / -1; }
+  .grid.wide > li:only-child .sides { inset: 0 18% 22%; }
+
+  /* Rivalry card: the dashboard rivalry scene (two faces, brush VS), the menu on the corner */
+  .rv { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; min-width: 0; height: 340px; padding: 18px; border-radius: 4px; background-color: var(--card); background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex); background-size: cover; background-position: center; background-blend-mode: color, normal; transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
+  .rv:hover { transform: translateY(-4px); box-shadow: 0 22px 44px -22px var(--accent-soft); }
+  .rv:has(h3 button:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+  .rv::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, var(--card) 30%, color-mix(in srgb, var(--card) 60%, transparent) 50%, transparent 68%); }
+  .rv .sides { position: absolute; z-index: -2; inset: 0 0 26% 0; display: flex; }
+  .rv .side { position: relative; flex: 1; min-width: 0; display: flex; justify-content: center; }
+  .rv .side img { flex: 1; min-width: 0; max-width: 100%; height: 100%; object-fit: cover; object-position: top center; -webkit-mask-image: linear-gradient(to top, transparent 0, #000 40%), radial-gradient(ellipse 62% 95% at 50% 30%, #000 55%, transparent 100%); -webkit-mask-composite: source-in; mask-image: linear-gradient(to top, transparent 0, #000 40%), radial-gradient(ellipse 62% 95% at 50% 30%, #000 55%, transparent 100%); mask-composite: intersect; }
+  .rv .side img + img { margin-left: -40%; }
+  .rv .vs-art { left: 50%; top: 32%; transform: translate(-50%, -50%); }
+  .rv .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rv h3 { margin: 0; font: italic 800 26px/.95 var(--display); text-transform: uppercase; text-shadow: 0 2px 12px rgba(0,0,0,.85); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  /* The name opens the rivalry detail; its ::after covers the card */
+  .rv h3 button { all: unset; cursor: pointer; }
+  .rv h3 button::after { content: ""; position: absolute; inset: 0; }
+  .rv .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .rv .meta { color: var(--muted); font-size: 13px; text-shadow: 0 1px 6px #000; }
+  .rv .meta b { color: var(--text); font-weight: 600; }
+  .rv.lead { height: 400px; padding: 24px; }
+  .rv.lead h3 { font-size: 44px; }
+  .rv.lead .lvl { width: 200px; }
+  .rv.lead .vs-art { width: 120px; height: 146px; }
+  /* Resolved: the winner keeps the light, the other side goes grey */
+  .rv .side.lost img, .rv.quiet .side img { filter: grayscale(1) brightness(.75); }
+  .rv .crown { position: absolute; z-index: 2; top: 62%; transform: translateX(-50%) skewX(-14deg); padding: 3px 12px; background: var(--accent); color: var(--accent-on); font: italic 800 13px var(--display); text-transform: uppercase; white-space: nowrap; }
+  .rv .crown span { display: inline-block; transform: skewX(14deg); }
+  .rv .crown.s1 { left: 25%; } .rv .crown.s2 { left: 75%; }
+  .rv.quiet { background-blend-mode: luminosity, normal; }
+  .rv.quiet h3 { color: color-mix(in srgb, var(--text) 75%, var(--muted)); }
+
+  /* Actions menu: edit, finish, delete */
+  .menu { position: absolute; z-index: 3; top: 12px; right: 12px; }
+  .menu > button { display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: var(--text); backdrop-filter: blur(6px); cursor: pointer; }
+  .menu > button:hover, .menu > button[aria-expanded="true"] { background: var(--accent); color: var(--accent-on); }
+  .menu [role="menu"] { position: absolute; top: 44px; right: 0; display: grid; min-width: 190px; padding: 6px; border-radius: 6px; background: #16171e; box-shadow: 0 18px 40px rgba(0,0,0,.6); }
+  .menu [role="menu"][hidden] { display: none; }
+  .menu [role="menuitem"] { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0; border-radius: 4px; background: none; color: var(--text); font: 600 14px var(--body); text-align: left; cursor: pointer; }
+  .menu [role="menuitem"]:hover { background: rgba(255,255,255,.06); }
+  .menu [role="menuitem"].danger { color: #ff8589; }
+
+  /* Pagination and the empty state */
+  .pages { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 26px; color: var(--muted); }
+  .empty { display: grid; justify-items: center; gap: 10px; padding: 60px 20px; border-radius: 4px; text-align: center; background: radial-gradient(60% 80% at 50% 0%, var(--accent-soft), transparent 70%), var(--card); }
+  .empty h2 { margin: 0; font: italic 800 34px/.95 var(--display); text-transform: uppercase; }
+  .empty p { margin: 0 0 8px; max-width: 440px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .skel { border-radius: 4px; background: linear-gradient(100deg, rgba(255,255,255,.04) 30%, rgba(255,255,255,.08) 50%, rgba(255,255,255,.04) 70%) 0 0 / 300% 100%; animation: shimmer 1.4s linear infinite; }
+  @keyframes shimmer { to { background-position: -300% 0; } }
+
+  /* ── 4. Dialogs: the contract-dialog frame (bottom sheet on phones) ── */
+  dialog { width: min(640px, calc(100% - 32px)); max-height: min(88dvh, 860px); padding: 0; border: 0; border-radius: 6px; background: var(--card); color: var(--text); box-shadow: 0 30px 80px rgba(0,0,0,.7); }
+  dialog::backdrop { background: rgba(4,5,8,.72); backdrop-filter: blur(6px); }
+  dialog[open] { display: flex; flex-direction: column; animation: din .28s cubic-bezier(.2,.8,.2,1); }
+  @keyframes din { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+  .d-head { position: relative; isolation: isolate; overflow: hidden; flex: none; display: flex; align-items: flex-end; min-height: 150px; padding: 24px 24px 18px; background-color: var(--card); background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex); background-size: cover; background-position: center; background-blend-mode: color, normal; }
+  .d-head::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, var(--card), color-mix(in srgb, var(--card) 40%, transparent) 70%); }
+  .d-head.faces { min-height: 200px; }
+  .d-head .sides { position: absolute; z-index: -2; inset: 0 0 22% 0; display: flex; }
+  .d-head .side { flex: 1; display: flex; justify-content: center; min-width: 0; }
+  .d-head .side img { flex: 1; min-width: 0; height: 100%; object-fit: cover; object-position: top center; -webkit-mask-image: linear-gradient(to top, transparent 0, #000 40%), radial-gradient(ellipse 62% 95% at 50% 30%, #000 55%, transparent 100%); -webkit-mask-composite: source-in; mask-image: linear-gradient(to top, transparent 0, #000 40%), radial-gradient(ellipse 62% 95% at 50% 30%, #000 55%, transparent 100%); mask-composite: intersect; }
+  .d-head .side img + img { margin-left: -40%; }
+  .d-head .vs-art { left: 50%; top: 38%; transform: translate(-50%, -50%); width: 70px; height: 86px; }
+  .d-head h2 { margin: 0; font: italic 800 34px/.92 var(--display); text-transform: uppercase; text-shadow: 0 2px 12px rgba(0,0,0,.85); }
+  .d-head h2 span { display: block; margin-bottom: 6px; font: 700 13px var(--display); color: var(--accent-text); letter-spacing: .04em; text-shadow: none; }
+  .d-head.is-danger h2 span { color: #ff8589; }
+  .x { position: absolute; z-index: 2; top: 12px; right: 12px; display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: var(--text); cursor: pointer; }
+  .handle { display: none; }
+  .d-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 8px 24px 22px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+  .d-body p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .d-foot { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 16px 24px; box-shadow: 0 -1px 0 rgba(255,255,255,.06); }
+  .d-foot .ready { margin-right: auto; color: var(--muted); font-size: 13px; }
+  .d-foot .ready.ok { color: var(--accent-text); }
+  .field-label { display: block; margin-bottom: 8px; font: 700 12px var(--display); text-transform: uppercase; letter-spacing: .08em; color: var(--accent-text); }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .seg button { min-height: 42px; border: 0; border-radius: 3px; background: none; color: var(--muted); font: 800 15px var(--display); text-transform: uppercase; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-on); }
+  /* Level picker: the meter itself, one slab per level */
+  .lvl-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .lvl-pick button { display: grid; gap: 8px; padding: 10px 8px 8px; border: 0; border-radius: 4px; background: rgba(255,255,255,.04); color: var(--muted); font: 800 14px var(--display); text-transform: uppercase; cursor: pointer; }
+  .lvl-pick button i { height: 8px; transform: skewX(-20deg); background: rgba(255,255,255,.18); }
+  .lvl-pick button.on i { background: var(--accent); }
+  .lvl-pick button[aria-pressed="true"] { color: var(--text); background: rgba(255,255,255,.08); }
+  /* Face-off: side 1, VS, side 2. The slot being filled glows */
+  .faceoff { position: relative; display: grid; grid-template-columns: 1fr 64px 1fr; align-items: center; gap: 6px; }
+  .faceoff .vs-art { position: static; width: 64px; height: 78px; justify-self: center; }
+  .team { display: grid; gap: 6px; }
+  .team > small { font: 700 11px var(--display); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .slot { position: relative; display: grid; grid-template-columns: 48px 1fr; align-items: center; gap: 10px; min-height: 60px; padding: 6px 10px 6px 6px; border: 0; border-radius: 4px; background: rgba(255,255,255,.04); color: var(--text); font: italic 800 17px/1 var(--display); text-transform: uppercase; text-align: left; cursor: pointer; }
+  .slot img, .slot .ph { width: 48px; height: 48px; border-radius: 3px; object-fit: cover; object-position: top; background: rgba(255,255,255,.06); }
+  .slot .ph { display: grid; place-items: center; color: var(--muted); font-style: normal; font-size: 22px; }
+  .slot.empty { color: var(--muted); box-shadow: inset 0 0 0 1px dashed; outline: 1px dashed rgba(255,255,255,.2); outline-offset: -1px; }
+  .slot[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); outline: none; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .picker { display: grid; gap: 10px; padding: 14px; border-radius: 4px; background: rgba(255,255,255,.03); }
+  .picker .row { display: flex; gap: 8px; }
+  .picker .seg { flex: none; width: 190px; }
+  .picker .search { max-width: none; }
+  .picker .hint { font-size: 13px; color: var(--muted); }
+  .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; max-height: 300px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+  .pick { position: relative; display: grid; width: 100%; padding: 0 0 8px; overflow: hidden; border: 0; border-radius: 4px; background: rgba(255,255,255,.05); color: var(--text); font: 700 13px/1.1 var(--display); text-transform: uppercase; text-align: center; cursor: pointer; }
+  .pick img { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: top; margin-bottom: 6px; -webkit-mask-image: linear-gradient(to top, transparent 0, #000 30%); mask-image: linear-gradient(to top, transparent 0, #000 30%); }
+  .pick span { padding: 0 6px; }
+  .pick b { position: absolute; top: 6px; left: 6px; padding: 2px 7px; border-radius: 999px; background: var(--accent); color: var(--accent-on); font-size: 11px; }
+  .pick:disabled { opacity: .45; cursor: default; }
+  .pick[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+  .when { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .when label { display: grid; gap: 6px; font-size: 12px; color: var(--muted); }
+  .when input { height: 46px; padding: 0 12px; border: 0; border-radius: 4px; background: rgba(255,255,255,.06); color: var(--text); font: 16px var(--body); }
+  /* Finish: who won the rivalry, as two face cards and a "no winner" row */
+  .winners { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; padding: 0; border: 0; }
+  .winners legend { padding: 0; margin-bottom: 8px; }
+  .win { position: relative; display: grid; align-content: end; min-height: 170px; padding: 12px; overflow: hidden; isolation: isolate; border-radius: 4px; background: rgba(255,255,255,.04); cursor: pointer; }
+  .win .faces { position: absolute; z-index: -2; inset: 0 0 30% 0; display: flex; justify-content: center; }
+  .win .faces img { flex: 1; min-width: 0; max-width: 80%; height: 100%; object-fit: cover; object-position: top center; filter: grayscale(1) brightness(.7); -webkit-mask-image: linear-gradient(to top, transparent 0, #000 40%); mask-image: linear-gradient(to top, transparent 0, #000 40%); }
+  .win .faces img + img { margin-left: -30%; }
+  .win input { position: absolute; opacity: 0; }
+  .win b { font: italic 800 20px/1 var(--display); text-transform: uppercase; }
+  .win small { color: var(--muted); font-size: 12px; }
+  .win:has(input:checked) { box-shadow: inset 0 0 0 2px var(--accent); background: radial-gradient(80% 60% at 50% 100%, var(--accent-soft), transparent), rgba(255,255,255,.04); }
+  .win:has(input:checked) .faces img { filter: none; }
+  .win:has(input:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .win.none { grid-column: 1 / -1; min-height: 0; grid-template-columns: auto 1fr; align-items: center; gap: 10px; }
+  .confirm { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 4px; background: color-mix(in srgb, var(--danger) 12%, transparent); font-size: 14px; cursor: pointer; }
+  .confirm input { width: 20px; height: 20px; margin: 0; accent-color: var(--danger); }
+
+  /* ── Tablet & phone ── */
+  @media (max-width: 1199px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 760px) {
+    .wrap { padding-inline: 16px; }
+    .proto { padding-inline: 16px; }
+    .top { height: 56px; padding: 0 16px; }
+    .top nav, .top .cta { display: none; }
+    .tabbar { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(10,11,16,.98); }
+    .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; color: var(--muted); font: 700 11px var(--display); text-transform: uppercase; }
+    .tabbar a[aria-current] { color: var(--accent-text); }
+    .tabbar svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .tabbar .book { margin-top: -24px; color: var(--text); }
+    .tabbar .book .fab { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--accent-on); }
+    body { padding-bottom: 110px; }
+
+    .head { margin-top: 18px; }
+    .head h1 { font-size: 44px; }
+    .head .sub { flex-basis: 100%; order: 2; }
+    .head .acts { order: 1; }
+    .head .acts .btn-s { width: 46px; min-height: 46px; padding: 0; }
+    .head .acts .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .tabs { margin-inline: -16px; padding-inline: 8px; }
+    .tabs button { padding: 10px 10px; font-size: 18px; }
+    .search { flex-basis: 100%; max-width: none; }
+    .types { flex: 1; margin-right: -16px; padding-right: 16px; }
+    .count { display: none; }
+    .shelf-head h2 { font-size: 26px; }
+    .grid, .grid.wide { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .rv, .rv.lead { height: 300px; padding: 16px; }
+    .rv.lead h3 { font-size: 32px; }
+    .rv h3 { font-size: 24px; }
+    .rv .vs-art, .rv.lead .vs-art { width: 76px; height: 92px; }
+
+    dialog { width: 100%; max-width: none; margin: auto 0 0; border-radius: 14px 14px 0 0; max-height: 92dvh; }
+    dialog::backdrop { backdrop-filter: none; }
+    .handle { display: block; position: absolute; z-index: 3; top: 8px; left: 50%; width: 40px; height: 4px; border-radius: 999px; background: rgba(255,255,255,.3); transform: translateX(-50%); }
+    .d-head { padding: 24px 16px 16px; }
+    .d-head h2 { font-size: 30px; }
+    .d-body { padding-inline: 16px; }
+    .d-foot { flex-wrap: wrap; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); }
+    .d-foot .ready { flex-basis: 100%; }
+    .d-foot .btn-s { flex: 1; }
+    .faceoff { grid-template-columns: 1fr 44px 1fr; gap: 4px; }
+    .faceoff .vs-art { width: 44px; height: 54px; }
+    .slot { grid-template-columns: 36px 1fr; gap: 8px; min-height: 50px; font-size: 14px; }
+    .slot img, .slot .ph { width: 36px; height: 36px; }
+    .picker { padding: 10px; }
+    .picker .row { flex-wrap: wrap; }
+    .picker .seg { width: 100%; }
+    .picks { grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: 260px; }
+    .win { min-height: 140px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rv { transition: none; } .rv:hover { transform: none; }
+    dialog[open], .skel { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="proto" role="group" aria-label="Prototype brand preview">
+  <span>Show colour:</span>
+  <button type="button" data-brand="raw">Raw</button>
+  <button type="button" data-brand="smackdown" aria-pressed="true">SmackDown</button>
+  <button type="button" data-brand="nxt">NXT</button>
+  <button type="button" data-brand="ecw">ECW</button>
+  <button type="button" data-brand="wcw">WCW</button>
+</div>
+<div class="proto" role="group" aria-label="Prototype state preview">
+  <span>State:</span>
+  <button type="button" data-state="season" aria-pressed="true">Mid-season</button>
+  <button type="button" data-state="fresh">New career</button>
+  <button type="button" data-state="loading">Loading</button>
+  <span style="margin-left:12px">Dialogs:</span>
+  <button type="button" data-open="create">Create</button>
+  <button type="button" data-open="edit">Edit</button>
+  <button type="button" data-open="finish">Finish</button>
+  <button type="button" data-open="delete">Delete</button>
+</div>
+
+<header class="top">
+  <div class="career">
+    <img src="../../src/assets/brand/symbol-satin-gold.svg" alt="Wrestling Book" width="30" height="30">
+    <img class="logo" data-brand-logo src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/brand-logo/smackdown.png" alt="SmackDown">
+  </div>
+  <nav aria-label="Career sections">
+    <a href="#">Home</a><a href="#">Roster</a><a href="#">Market</a><a href="#">Titles</a><a href="#" aria-current="page">Rivalries</a><a href="#">History</a><a href="#">Records</a>
+  </nav>
+  <a href="#" class="btn cut-s cta">Book show ›</a>
+</header>
+
+<nav class="tabbar" aria-label="Career sections">
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Home</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 010 8M22 21c0-3-2-6-5-7"/></svg>Roster</a>
+  <a href="#" class="book"><span class="fab"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17"/><path d="M3 9h18M8 2v4M16 2v4M12 12v6M9 15h6"/></svg></span>Book</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M2 9h5M17 9h5M2 15h5M17 15h5"/></svg>Titles</a>
+  <a href="#" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a>
+</nav>
+
+<main class="wrap" id="app"></main>
+
+<!-- Create / edit rivalry -->
+<dialog id="editor" aria-labelledby="editor-title">
+  <header class="d-head">
+    <span class="handle" aria-hidden="true"></span>
+    <h2 id="editor-title"><span data-ed-kick>Build your next story</span><b data-ed-title>Create rivalry</b></h2>
+    <button class="x" type="button" data-close aria-label="Close rivalry form"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+  <div class="d-body">
+    <div><span class="field-label" id="type-label">Type</span>
+      <div class="seg" role="group" aria-labelledby="type-label" data-kind-seg>
+        <button type="button" data-kind="singles" aria-pressed="true">Singles</button>
+        <button type="button" data-kind="tag_team" aria-pressed="false">Tag team</button>
+      </div>
+    </div>
+    <div><span class="field-label" id="level-label">Starting level</span>
+      <div class="lvl-pick" role="group" aria-labelledby="level-label" data-level-pick></div>
+    </div>
+    <div><span class="field-label">Face-off</span>
+      <div class="faceoff" data-faceoff></div>
+    </div>
+    <div class="picker">
+      <div class="row">
+        <div class="seg" role="group" aria-label="Gender">
+          <button type="button" aria-pressed="true" data-gender="female">Female</button>
+          <button type="button" aria-pressed="false" data-gender="male">Male</button>
+        </div>
+        <label class="search"><span class="sr">Search wrestlers</span><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" placeholder="Search your roster"></label>
+      </div>
+      <span class="hint" aria-live="polite" data-hint></span>
+      <ul class="picks" data-picks></ul>
+    </div>
+    <div><span class="field-label">Started</span>
+      <div class="when">
+        <label>Season<input type="number" min="1" max="1" placeholder="1"></label>
+        <label>Week (optional)<input type="number" min="1" max="50" placeholder="8"></label>
+      </div>
+      <p style="margin-top:8px;font-size:13px">Leave the week empty to start it this week (S1 · W8).</p>
+    </div>
+  </div>
+  <footer class="d-foot">
+    <span class="ready" data-ready></span>
+    <button class="btn-s cut-s" type="button" data-close>Cancel</button>
+    <button class="btn-s cut-s primary" type="button" data-save>Create rivalry</button>
+  </footer>
+</dialog>
+
+<!-- Finish rivalry: who won the story -->
+<dialog id="finish" aria-labelledby="finish-title">
+  <header class="d-head faces" data-faces-head>
+    <span class="handle" aria-hidden="true"></span>
+    <h2 id="finish-title"><span>Finish rivalry</span><b data-fin-name></b></h2>
+    <button class="x" type="button" data-close aria-label="Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+  <div class="d-body">
+    <p>It ends this week (S1 · W8) and moves to Resolved. Its matches and history stay.</p>
+    <fieldset class="winners" data-winners><legend class="field-label">Who won the rivalry?</legend></fieldset>
+  </div>
+  <footer class="d-foot">
+    <button class="btn-s cut-s" type="button" data-close>Cancel</button>
+    <button class="btn-s cut-s primary" type="button" data-close>Finish rivalry</button>
+  </footer>
+</dialog>
+
+<!-- Delete rivalry -->
+<dialog id="delete" aria-labelledby="delete-title">
+  <header class="d-head faces is-danger" data-faces-head>
+    <span class="handle" aria-hidden="true"></span>
+    <h2 id="delete-title"><span>Delete rivalry</span><b data-del-name></b></h2>
+    <button class="x" type="button" data-close aria-label="Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+  <div class="d-body">
+    <p>This removes the rivalry, its participants and its history. The matches and shows stay; they just stop pointing to it.</p>
+    <label class="confirm"><input type="checkbox" data-del-check> I understand this cannot be undone.</label>
+  </div>
+  <footer class="d-foot">
+    <button class="btn-s cut-s" type="button" data-close>Cancel</button>
+    <button class="btn-s cut-s danger" type="button" data-close data-del-btn disabled>Delete rivalry</button>
+  </footer>
+</dialog>
+
+<script>
+  const IMG = 'https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/';
+  const NOW = 8; // Season 1 · Week 8
+  const W = {
+    bayley: ['Bayley', 'female'], alexa: ['Alexa Bliss', 'female'], flammer: ['Flammer', 'female'], iyo: ['Iyo Sky', 'female'],
+    chelsea: ['Chelsea Green', 'female'], kairi: ['Kairi Sane', 'female'], jaida: ['Jaida Parker', 'female'], fallon: ['Fallon Henley', 'female'],
+    aj: ['Aj Styles', 'male'], drew: ['Drew McIntyre', 'male'],
+  };
+  const SLUG = { bayley: 'bayley', alexa: 'alexa_bliss', flammer: 'flammer', iyo: 'iyo_sky', chelsea: 'chelsea_green', kairi: 'kairi_sane', jaida: 'jaida_parker', fallon: 'fallon_henley', aj: 'aj_styles', drew: 'drew_mcintyre' };
+  const img = (k) => `<img src="${IMG}roster/${SLUG[k]}.webp" alt="">`;
+  const names = (ids) => ids.map((k) => W[k][0]).join(' &amp; ');
+  const KIND = { singles: 'Singles', tag_team: 'Tag team', stable: 'Stable' };
+
+  // Sample data in the API order: active, inactive, resolved; then level, then last activity
+  const RIVALRIES = [
+    { id: 1, kind: 'singles', status: 'active', level: 4, a: ['bayley'], b: ['alexa'], start: 1, last: 8 },
+    { id: 2, kind: 'singles', status: 'active', level: 3, a: ['aj'], b: ['drew'], start: 2, last: 7 },
+    { id: 3, kind: 'tag_team', status: 'active', level: 2, a: ['flammer', 'iyo'], b: ['chelsea', 'kairi'], start: 1, last: 8 },
+    { id: 4, kind: 'singles', status: 'active', level: 1, a: ['iyo'], b: ['jaida'], start: 6, last: 8 },
+    { id: 5, kind: 'singles', status: 'active', level: 1, a: ['fallon'], b: ['chelsea'], start: 7, last: 7 },
+    { id: 6, kind: 'singles', status: 'stale', level: 2, a: ['kairi'], b: ['jaida'], start: 1, last: 3 },
+    { id: 7, kind: 'singles', status: 'resolved', level: 3, a: ['alexa'], b: ['fallon'], start: 1, last: 6, ended: 6, winner: 1 },
+    { id: 8, kind: 'singles', status: 'resolved', level: 1, a: ['bayley'], b: ['jaida'], start: 2, last: 4, ended: 4, winner: null },
+  ];
+  let status = 'active', kind = 'all', mode = 'season';
+
+  const weeks = (r) => (r.ended ?? NOW) - r.start + 1;
+  const tick = (w) => `S1 · W${w}`;
+  const meter = (lvl) => `<div class="lvl${lvl === 4 ? ' max' : ''}" aria-hidden="true">${[1, 2, 3, 4].map((s) => `<span${s <= lvl ? ' class="on"' : ''}></span>`).join('')}</div>`;
+
+  function card(r, lead) {
+    const resolved = r.status === 'resolved', quiet = r.status === 'stale';
+    const sideCls = (s) => resolved && r.winner && r.winner !== s ? ' lost' : resolved && !r.winner ? ' lost' : '';
+    const crown = (s) => (resolved && r.winner === s ? `<span class="crown s${s}"><span>Winner</span></span>` : '');
+    const winner = resolved && r.winner ? names(r.winner === 1 ? r.a : r.b) : '';
+    const badges = resolved
+      ? `<span class="pill dim">Resolved · ${tick(r.ended)}</span><span class="pill">${KIND[r.kind]}</span>`
+      : quiet
+        ? `<span class="pill dim">Inactive since ${tick(r.last)}</span><span class="pill">${KIND[r.kind]}</span>`
+        : r.level === 4 ? `<span class="pill hot">Max level · ready for a finale</span><span class="pill">${KIND[r.kind]}</span>` : `<span class="pill">${KIND[r.kind]}</span>`;
+    const meta = resolved
+      ? (winner ? `<b>${winner}</b> won · ${weeks(r)} weeks` : `No winner · ${weeks(r)} weeks`)
+      : quiet ? `Level ${r.level} / 4 · ${NOW - r.last} weeks without activity`
+      : `Level ${r.level} / 4 · ${weeks(r)} ${weeks(r) === 1 ? 'week' : 'weeks'} · since ${tick(r.start)}`;
+    return `<li><article class="rv${lead ? ' lead' : ''}${quiet ? ' quiet' : ''}">
+      <div class="sides" aria-hidden="true"><div class="side${sideCls(1)}">${r.a.map(img).join('')}</div><div class="side${sideCls(2)}">${r.b.map(img).join('')}</div></div>${crown(1)}${crown(2)}
+      <span class="vs-art" aria-hidden="true"></span>
+      ${menu(r)}
+      <div class="badges">${badges}</div>
+      <h3><button type="button" aria-haspopup="dialog">${names(r.a)} vs ${names(r.b)}</button></h3>
+      <div class="row">${resolved ? '' : meter(r.level)}<span class="meta">${meta}</span></div>
+    </article></li>`;
+  }
+
+  function menu(r) {
+    const items = [
+      r.kind !== 'stable' ? `<button type="button" role="menuitem" data-open="edit" data-id="${r.id}"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16z"/></svg>Edit rivalry</button>` : '',
+      r.status === 'active' ? `<button type="button" role="menuitem" data-open="finish" data-id="${r.id}"><svg class="ico" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4"/></svg>Finish rivalry</button>` : '',
+      `<button type="button" role="menuitem" class="danger" data-open="delete" data-id="${r.id}"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Delete rivalry</button>`,
+    ].join('');
+    return `<div class="menu"><button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ${names(r.a)} vs ${names(r.b)}"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button><div role="menu" hidden>${items}</div></div>`;
+  }
+
+  function group(title, sub, list, opts = {}) {
+    if (!list.length) return '';
+    return `<section class="group"><div class="shelf-head"><h2>${title}</h2><span>${sub}</span></div>
+      <ul class="grid${opts.wide ? ' wide' : ''}">${list.map((r) => card(r, opts.lead)).join('')}</ul></section>`;
+  }
+
+  function body() {
+    if (mode === 'loading') return `<div class="grid">${'<span class="skel" style="height:340px"></span>'.repeat(3)}</div>`;
+    const all = mode === 'fresh' ? [] : RIVALRIES;
+    const list = all.filter((r) => (status === 'all' || r.status === status) && (kind === 'all' || r.kind === kind));
+    if (!list.length) {
+      const fresh = mode === 'fresh' && status === 'active';
+      return `<div class="empty"><h2>${fresh ? 'Every great story needs a rival' : 'Nothing here'}</h2>
+        <p>${fresh ? 'Start one here, or mark a match result as a new rivalry when you close a show.' : 'No rivalries match this view. Try another type or search.'}</p>
+        ${fresh ? '<button class="btn-s cut-s primary" type="button" data-open="create">+ Create rivalry</button>' : ''}</div>`;
+    }
+    if (status === 'active') {
+      return group('Ready for a finale', 'Level 4 · settle it at your next big show', list.filter((r) => r.level === 4), { wide: true, lead: true })
+        + group('Heating up', 'Levels 2 and 3', list.filter((r) => r.level === 2 || r.level === 3))
+        + group('Just started', 'Level 1', list.filter((r) => r.level === 1));
+    }
+    if (status === 'all') {
+      return group('Active', `${list.filter((r) => r.status === 'active').length} rivalries`, list.filter((r) => r.status === 'active'))
+        + group('Inactive', 'No segments for a while', list.filter((r) => r.status === 'stale'))
+        + group('Resolved', 'Finished stories', list.filter((r) => r.status === 'resolved'));
+    }
+    return `<ul class="grid">${list.map((r) => card(r)).join('')}</ul>`;
+  }
+
+  function render() {
+    const active = mode === 'fresh' ? 0 : RIVALRIES.filter((r) => r.status === 'active').length;
+    const finale = mode === 'fresh' ? 0 : RIVALRIES.filter((r) => r.status === 'active' && r.level === 4).length;
+    const count = mode === 'fresh' || mode === 'loading' ? '' : `${RIVALRIES.filter((r) => (status === 'all' || r.status === status) && (kind === 'all' || r.kind === kind)).length} rivalries`;
+    document.getElementById('app').innerHTML = `
+      <header class="head">
+        <h1>Rivalries</h1>
+        <span class="sub">${mode === 'loading' ? '&nbsp;' : `<b>${active}</b> active${finale ? ` · <span class="hot">${finale} ready for a finale</span>` : ''}`}</span>
+        <div class="acts">
+          <button class="btn-s cut-s primary" type="button" data-open="create"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Create rivalry</span></button>
+          <button class="icon-btn" type="button" aria-label="Refresh rivalries"><svg class="ico" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></svg></button>
+        </div>
+      </header>
+      <div class="tabs" role="group" aria-label="Rivalry status">
+        ${[['active', 'Active'], ['resolved', 'Resolved'], ['stale', 'Inactive'], ['all', 'All']].map(([v, l]) => `<button type="button" data-status="${v}" aria-pressed="${status === v}">${l}</button>`).join('')}
+      </div>
+      <div class="tools">
+        <label class="search"><span class="sr">Search rivalries or wrestlers</span><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" placeholder="Search rivalries or wrestlers"></label>
+        <div class="types" role="group" aria-label="Rivalry type">
+          ${[['all', 'All types'], ['singles', 'Singles'], ['tag_team', 'Tag team'], ['stable', 'Stable']].map(([v, l]) => `<button type="button" data-kind-filter="${v}" aria-pressed="${kind === v}">${l}</button>`).join('')}
+        </div>
+        <span class="count" role="status">${count}</span>
+      </div>
+      ${body()}`;
+  }
+
+  // ── Editor (prototype state) ──
+  const ed = { kind: 'singles', level: 1, slots: ['', '', '', ''], active: 0, gender: 'female' };
+  function drawEditor() {
+    const per = ed.kind === 'singles' ? 1 : 2;
+    document.querySelectorAll('[data-kind]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === ed.kind)));
+    document.querySelector('[data-level-pick]').innerHTML = [1, 2, 3, 4].map((l) => `<button type="button" aria-pressed="${ed.level === l}" class="${l <= ed.level ? 'on' : ''}" data-lvl="${l}"><i></i>Level ${l}</button>`).join('');
+    const slot = (i) => {
+      const k = ed.slots[i];
+      return `<button type="button" class="slot${k ? '' : ' empty'}" aria-pressed="${ed.active === i}" data-slot="${i}">${k ? img(k) : '<span class="ph" aria-hidden="true">+</span>'}<span>${k ? W[k][0] : 'Choose'}</span></button>`;
+    };
+    const team = (s) => `<div class="team"><small>Side ${s + 1}</small>${Array.from({ length: per }, (_, n) => slot(s * 2 + n)).join('')}</div>`;
+    document.querySelector('[data-faceoff]').innerHTML = `${team(0)}<span class="vs-art" aria-hidden="true"></span>${team(1)}`;
+    const used = Object.fromEntries(ed.slots.map((k, i) => [k, i]).filter(([k]) => k));
+    document.querySelector('[data-picks]').innerHTML = Object.keys(W).filter((k) => W[k][1] === ed.gender).map((k) => {
+      const at = used[k];
+      return `<li><button type="button" class="pick" data-pick="${k}" aria-pressed="${at !== undefined}" ${at !== undefined && at !== ed.active ? 'disabled' : ''}>${at !== undefined ? `<b>Side ${at < 2 ? 1 : 2}</b>` : ''}${img(k)}<span>${W[k][0]}</span></button></li>`;
+    }).join('');
+    const need = per * 2, filled = [0, 1, 2, 3].filter((i) => (i % 2) < per && ed.slots[i]).length;
+    document.querySelector('[data-hint]').textContent = `Choosing side ${ed.active < 2 ? 1 : 2}${per > 1 ? `, wrestler ${(ed.active % 2) + 1}` : ''}.`;
+    const ready = document.querySelector('[data-ready]');
+    ready.textContent = filled === need ? 'Ready to start the story' : `${filled} of ${need} wrestlers chosen`;
+    ready.classList.toggle('ok', filled === need);
+    document.querySelector('[data-save]').disabled = filled !== need;
+  }
+  document.getElementById('editor').addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.kind) { ed.kind = t.dataset.kind; ed.slots = ed.slots.map((k, i) => (ed.kind === 'singles' && i % 2 ? '' : k)); ed.active = 0; }
+    if (t.dataset.lvl) ed.level = Number(t.dataset.lvl);
+    if (t.dataset.slot) ed.active = Number(t.dataset.slot);
+    if (t.dataset.gender) { ed.gender = t.dataset.gender; document.querySelectorAll('[data-gender]').forEach((b) => b.setAttribute('aria-pressed', String(b === t))); }
+    if (t.dataset.pick) {
+      const per = ed.kind === 'singles' ? 1 : 2;
+      ed.slots[ed.active] = ed.slots[ed.active] === t.dataset.pick ? '' : t.dataset.pick;
+      const next = [0, 1, 2, 3].find((i) => (i % 2) < per && !ed.slots[i]);
+      if (next !== undefined) ed.active = next;
+    }
+    drawEditor();
+  });
+
+  function faces(head, r) {
+    head.querySelector('.sides')?.remove(); head.querySelector('.vs-art')?.remove();
+    head.insertAdjacentHTML('afterbegin', `<div class="sides" aria-hidden="true"><div class="side">${r.a.map(img).join('')}</div><div class="side">${r.b.map(img).join('')}</div></div><span class="vs-art" aria-hidden="true"></span>`);
+  }
+
+  function open(which, id) {
+    const r = RIVALRIES.find((x) => x.id === Number(id)) ?? RIVALRIES[2];
+    if (which === 'create' || which === 'edit') {
+      const editing = which === 'edit';
+      Object.assign(ed, editing ? { kind: r.kind, level: r.level, slots: [r.a[0], r.a[1] ?? '', r.b[0], r.b[1] ?? ''], active: 0, gender: W[r.a[0]][1] } : { kind: 'singles', level: 1, slots: ['', '', '', ''], active: 0 });
+      document.querySelector('[data-ed-kick]').textContent = editing ? 'Edit rivalry' : 'Build your next story';
+      document.querySelector('[data-ed-title]').textContent = editing ? `${r.a.map((k) => W[k][0]).join(' & ')} vs ${r.b.map((k) => W[k][0]).join(' & ')}` : 'Create rivalry';
+      document.querySelector('[data-save]').textContent = editing ? 'Save changes' : 'Create rivalry';
+      document.getElementById('level-label').textContent = editing ? 'Level' : 'Starting level';
+      document.querySelectorAll('[data-gender]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.gender === ed.gender)));
+      drawEditor();
+      document.getElementById('editor').showModal();
+    }
+    if (which === 'finish') {
+      const dlg = document.getElementById('finish');
+      faces(dlg.querySelector('.d-head'), r);
+      dlg.querySelector('[data-fin-name]').innerHTML = `${names(r.a)} vs ${names(r.b)}`;
+      const opt = (v, ids, label, sub) => `<label class="win${ids ? '' : ' none'}"><input type="radio" name="winner" value="${v}" ${v === 1 ? 'checked' : ''}>${ids ? `<span class="faces" aria-hidden="true">${ids.map(img).join('')}</span>` : ''}<b>${label}</b><small>${sub}</small></label>`;
+      dlg.querySelector('[data-winners]').innerHTML = '<legend class="field-label">Who won the rivalry?</legend>'
+        + opt(1, r.a, names(r.a), 'Side 1') + opt(2, r.b, names(r.b), 'Side 2') + opt(0, null, 'No winner', 'Finish it without a winner');
+      dlg.showModal();
+    }
+    if (which === 'delete') {
+      const dlg = document.getElementById('delete');
+      faces(dlg.querySelector('.d-head'), r);
+      dlg.querySelector('[data-del-name]').innerHTML = `${names(r.a)} vs ${names(r.b)}`;
+      dlg.querySelector('[data-del-check]').checked = false;
+      dlg.querySelector('[data-del-btn]').disabled = true;
+      dlg.showModal();
+    }
+  }
+  document.querySelector('[data-del-check]').addEventListener('change', (e) => { document.querySelector('[data-del-btn]').disabled = !e.target.checked; });
+  document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close]') || e.target === d) d.close();
+  }));
+
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('button');
+    document.querySelectorAll('.menu [role="menu"]').forEach((m) => { if (!t || !m.parentElement.contains(t)) { m.hidden = true; m.previousElementSibling.setAttribute('aria-expanded', 'false'); } });
+    if (!t) return;
+    if (t.matches('.menu > button')) { const m = t.nextElementSibling; m.hidden = !m.hidden; t.setAttribute('aria-expanded', String(!m.hidden)); return; }
+    if (t.dataset.open && !t.closest('.proto')) { open(t.dataset.open, t.dataset.id); return; }
+    if (t.dataset.status) { status = t.dataset.status; render(); }
+    if (t.dataset.kindFilter) { kind = t.dataset.kindFilter; render(); }
+  });
+  document.querySelectorAll('.proto [data-open]').forEach((b) => b.addEventListener('click', () => open(b.dataset.open, b.dataset.open === 'edit' ? 3 : 1)));
+
+  const BRANDS = { raw: ['#E2231A', '#fff'], smackdown: ['#0078FF', '#fff'], nxt: ['#FFC72C', '#111'], ecw: ['#A259FF', '#fff'], wcw: ['#e08651', '#111'] };
+  document.querySelectorAll('[data-brand]').forEach((b) => b.addEventListener('click', () => {
+    const key = b.dataset.brand, [c, on] = BRANDS[key];
+    document.querySelectorAll('[data-brand]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    document.documentElement.style.setProperty('--accent', c);
+    document.documentElement.style.setProperty('--accent-on', on);
+    document.querySelectorAll('[data-brand-logo]').forEach((im) => { im.src = `${IMG}brand-logo/${key}.png`; im.alt = key; });
+  }));
+  document.querySelectorAll('[data-state]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-state]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    mode = b.dataset.state; render();
+  }));
+
+  // ?state=fresh|loading, ?status=resolved|stale|all, ?open=create|edit|finish|delete
+  const q = new URLSearchParams(location.search);
+  mode = q.get('state') || 'season';
+  status = q.get('status') || 'active';
+  document.querySelectorAll('[data-state]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.state === mode)));
+  render();
+  if (q.get('open')) open(q.get('open'), q.get('open') === 'edit' ? 3 : 1);
+</script>
+</body>
+</html>

@@ -1,22 +1,29 @@
-import { useMyGmCareerPath } from "../../hooks/useMyGmCareerPath";
 import { useId, useRef, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import {
-  ArrowUpRight,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  LoaderCircle,
   RotateCw,
   Search,
   SlidersHorizontal,
-  Store,
   Trophy,
   UsersRound,
+  X,
 } from "lucide-react";
 
+import MarketFilterDialog from "../../components/market/MarketFilterDialog";
+import {
+  categoryOptions,
+  emptyMarketFilters,
+  genderOptions,
+  roleOptions,
+} from "../../components/market/marketOptions";
+import type { MarketFilterChoice } from "../../components/market/marketOptions";
 import RosterWrestlerCard from "../../components/roster/RosterWrestlerCard";
 
 import { useCareerRoster } from "../../hooks/roster/useCareerRoster";
+import { useMyGmCareerPath } from "../../hooks/useMyGmCareerPath";
 import { useMyGmDashboard } from "../../hooks/useMyGmDashboard";
 
 import type { MyGmOutletContext } from "../../types/mygm.types";
@@ -29,43 +36,57 @@ interface FilterOption<T extends string> {
   label: string;
 }
 
-const genderOptions: FilterOption<CareerRosterFilters["gender"]>[] = [
-  { value: "all", label: "All genders" },
-  { value: "male", label: "Male" },
-  { value: "female", label: "Female" },
-];
-
-const roleOptions: FilterOption<CareerRosterFilters["role"]>[] = [
-  { value: "all", label: "All roles" },
-  { value: "face", label: "Face" },
-  { value: "heel", label: "Heel" },
-];
-
-const categoryOptions: FilterOption<CareerRosterFilters["category"]>[] = [
-  { value: "all", label: "All categories" },
-  { value: "active", label: "Active" },
-  { value: "legend", label: "Legend" },
-  { value: "local", label: "Local" },
-];
+// Full pages fill the grid at every width (2, 3, 4 or 6 columns)
+const PAGE_SIZE = 24;
+const SKELETON_CARDS = 8;
 
 const sortOptions: FilterOption<CareerRosterFilters["sort"]>[] = [
-  { value: "name_asc", label: "Name A–Z" },
-  { value: "name_desc", label: "Name Z–A" },
-  { value: "mic_skill_desc", label: "Highest mic skill" },
-  { value: "in_ring_skill_desc", label: "Highest ring level" },
+  { value: "name_asc", label: "A–Z" },
+  { value: "name_desc", label: "Z–A" },
+  { value: "mic_skill_desc", label: "Mic skill" },
+  { value: "in_ring_skill_desc", label: "Ring level" },
 ];
 
+const filterLabels: Record<keyof MarketFilterChoice, string> = {
+  gender: "Gender",
+  role: "Role",
+  category: "Category",
+  primaryClass: "Class",
+};
+
+function optionLabel(key: keyof MarketFilterChoice, value: string) {
+  const options =
+    key === "gender"
+      ? genderOptions
+      : key === "role"
+        ? roleOptions
+        : key === "category"
+          ? categoryOptions
+          : [];
+  return options.find((option) => option.value === value)?.label ?? value;
+}
+
+function pickOption<T extends string>(
+  options: FilterOption<T>[],
+  value: string,
+): T | null {
+  return options.find((option) => option.value === value)?.value ?? null;
+}
+
+// Roster (STYLE-GUIDE §13): search and filters over a grid of wrestler scene cards.
 export default function RosterScreen() {
   const careerPath = useMyGmCareerPath();
   const { career } = useOutletContext<MyGmOutletContext>();
 
   const headingId = useId();
-  const filtersId = useId();
   const bodyRef = useRef<HTMLDivElement>(null);
 
   const [filtersOpen, setFiltersOpen] = useState(false);
   const titles = useMyGmDashboard(career.id);
-  const titlesByHolder = new Map<string, NonNullable<typeof titles.data>["championships"]>();
+  const titlesByHolder = new Map<
+    string,
+    NonNullable<typeof titles.data>["championships"]
+  >();
   for (const title of titles.data?.championships ?? []) {
     if (!title.reign_id) continue;
     for (const holder of title.holders) {
@@ -86,26 +107,25 @@ export default function RosterScreen() {
     resetFilters,
     goToPage,
     retry,
-  } = useCareerRoster(career.id);
+  } = useCareerRoster(career.id, PAGE_SIZE);
 
-  const activeFilterCount = [
-    filters.championsOnly,
-    filters.gender !== "all",
-    filters.primaryClass !== "all",
-    filters.role !== "all",
-    filters.category !== "all",
-  ].filter(Boolean).length;
+  // Gender, role, category and class are chosen in the filter dialog shared with the market
+  const choice: MarketFilterChoice = {
+    gender: filters.gender,
+    role: filters.role,
+    category: filters.category,
+    primaryClass: filters.primaryClass,
+  };
+  const activeFilters = (
+    Object.keys(choice) as (keyof MarketFilterChoice)[]
+  ).filter((key) => choice[key] !== "all");
+  const activeFilterCount = activeFilters.length;
 
   const hasFilterChanges =
     activeFilterCount > 0 ||
+    filters.championsOnly ||
     filters.search !== "" ||
     filters.sort !== "name_asc";
-
-  const classOptions =
-    filters.primaryClass === "all" ||
-    availableClasses.includes(filters.primaryClass)
-      ? availableClasses
-      : [...availableClasses, filters.primaryClass];
 
   const firstResult =
     data && data.total_count > 0 ? (data.page - 1) * data.page_size + 1 : 0;
@@ -128,59 +148,39 @@ export default function RosterScreen() {
 
   return (
     <section className="career-roster" aria-labelledby={headingId}>
-      <header className="career-roster__header">
-        <div className="career-roster__heading-copy">
-          <p className="career-roster__eyebrow">Your brand</p>
+      <header className="career-roster__head">
+        <h1 id={headingId}>Roster</h1>
+        {data && (
+          <span>
+            {data.roster_count}{" "}
+            {data.roster_count === 1 ? "wrestler" : "wrestlers"} on your brand
+          </span>
+        )}
 
-          <div className="career-roster__title">
-            <h1 id={headingId}>Roster</h1>
-
-            {!isLoading && !errorMessage && data && (
-              <span
-                className="career-roster__total"
-                aria-label={`${data.roster_count} wrestlers on your roster`}
-              >
-                {data.roster_count}
-              </span>
-            )}
-          </div>
-
-          <p className="career-roster__description">
-            Manage your wrestlers, skills and contracts.
-          </p>
-        </div>
-
-        <div className="career-roster__header-actions">
-          <Link
-            className="career-roster__market"
-            to={`${careerPath}/market`}
-            aria-label="Open market"
-            title="Open market"
-          >
-            <Store size={19} aria-hidden="true" />
-            <span>Market</span>
-            <ArrowUpRight size={16} aria-hidden="true" />
+        <div className="career-roster__actions">
+          <Link className="career-roster__more" to={`${careerPath}/market`}>
+            Market ›
           </Link>
-
           <button
-            className="career-roster__refresh"
+            className="career-roster__icon"
             type="button"
             disabled={isLoading}
-            onClick={() => { retry(); titles.retry(); }}
+            onClick={() => {
+              retry();
+              titles.retry();
+            }}
             aria-label="Refresh roster"
             title="Refresh roster"
           >
-            <RotateCw size={18} aria-hidden="true" />
+            <RotateCw size={17} aria-hidden="true" />
           </button>
         </div>
       </header>
 
       <div className="career-roster__tools">
         <label className="career-roster__search">
-          <span className="career-roster__sr-only">Search wrestlers</span>
-
+          <span className="career-roster__sr">Search wrestlers</span>
           <Search size={18} aria-hidden="true" />
-
           <input
             type="search"
             placeholder="Search your roster"
@@ -194,27 +194,39 @@ export default function RosterScreen() {
         <div className="career-roster__toolbar">
           <button
             type="button"
-            className={`career-roster__filter-toggle${filters.championsOnly ? " is-active" : ""}`}
+            className="career-roster__pill"
             aria-pressed={filters.championsOnly}
-            onClick={() => updateFilters({ championsOnly: !filters.championsOnly })}
+            onClick={() =>
+              updateFilters({ championsOnly: !filters.championsOnly })
+            }
             title="Show current champions, including tag team champions"
           >
-            <Trophy size={17} aria-hidden="true" />
+            <Trophy size={16} aria-hidden="true" />
             Champions
           </button>
-          <label className="career-roster__sort">
-            <span className="career-roster__sr-only">Sort roster</span>
 
+          <button
+            className={`career-roster__pill${activeFilterCount > 0 ? " is-on" : ""}`}
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => setFiltersOpen(true)}
+          >
+            <SlidersHorizontal size={16} aria-hidden="true" />
+            Filters
+            {activeFilterCount > 0 && (
+              <b aria-label={`${activeFilterCount} active`}>
+                {activeFilterCount}
+              </b>
+            )}
+          </button>
+
+          <label className="career-roster__select is-sort">
+            <span className="career-roster__sr">Sort roster</span>
             <select
               value={filters.sort}
               onChange={(event) => {
-                const option = sortOptions.find(
-                  (item) => item.value === event.target.value,
-                );
-
-                if (option) {
-                  updateFilters({ sort: option.value });
-                }
+                const sort = pickOption(sortOptions, event.target.value);
+                if (sort) updateFilters({ sort });
               }}
             >
               {sortOptions.map((option) => (
@@ -223,123 +235,38 @@ export default function RosterScreen() {
                 </option>
               ))}
             </select>
+            <ChevronDown size={16} aria-hidden="true" />
           </label>
-
-          <button
-            className={[
-              "career-roster__filter-toggle",
-              filtersOpen || activeFilterCount > 0 ? "is-active" : "",
-            ]
-              .filter(Boolean)
-              .join(" ")}
-            type="button"
-            aria-expanded={filtersOpen}
-            aria-controls={filtersId}
-            onClick={() => setFiltersOpen((previous) => !previous)}
-          >
-            <SlidersHorizontal size={17} aria-hidden="true" />
-            Filters
-            {activeFilterCount > 0 && <span>{activeFilterCount}</span>}
-          </button>
         </div>
 
-        <fieldset
-          className="career-roster__filters"
-          id={filtersId}
-          hidden={!filtersOpen}
-        >
-          <legend className="career-roster__sr-only">Filter roster</legend>
-
-          <label className="career-roster__field">
-            <span>Gender</span>
-
-            <select
-              value={filters.gender}
-              onChange={(event) => {
-                const option = genderOptions.find(
-                  (item) => item.value === event.target.value,
-                );
-
-                if (option) {
-                  updateFilters({ gender: option.value });
-                }
-              }}
+        {activeFilterCount > 0 && (
+          <div
+            className="career-roster__active"
+            role="group"
+            aria-label="Active filters"
+          >
+            {activeFilters.map((key) => (
+              <button
+                key={key}
+                className="career-roster__chip"
+                type="button"
+                aria-label={`Remove filter ${filterLabels[key]}: ${optionLabel(key, choice[key])}`}
+                onClick={() => updateFilters({ [key]: "all" })}
+              >
+                <small>{filterLabels[key]}</small>
+                {optionLabel(key, choice[key])}
+                <X size={14} aria-hidden="true" />
+              </button>
+            ))}
+            <button
+              className="career-roster__clear"
+              type="button"
+              onClick={() => updateFilters(emptyMarketFilters)}
             >
-              {genderOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="career-roster__field">
-            <span>Primary class</span>
-
-            <select
-              value={filters.primaryClass}
-              onChange={(event) =>
-                updateFilters({
-                  primaryClass: event.target.value,
-                })
-              }
-            >
-              <option value="all">All classes</option>
-
-              {classOptions.map((className) => (
-                <option key={className} value={className}>
-                  {className}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="career-roster__field">
-            <span>Role</span>
-
-            <select
-              value={filters.role}
-              onChange={(event) => {
-                const option = roleOptions.find(
-                  (item) => item.value === event.target.value,
-                );
-
-                if (option) {
-                  updateFilters({ role: option.value });
-                }
-              }}
-            >
-              {roleOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="career-roster__field">
-            <span>Category</span>
-
-            <select
-              value={filters.category}
-              onChange={(event) => {
-                const option = categoryOptions.find(
-                  (item) => item.value === event.target.value,
-                );
-
-                if (option) {
-                  updateFilters({ category: option.value });
-                }
-              }}
-            >
-              {categoryOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </fieldset>
+              Clear all
+            </button>
+          </div>
+        )}
       </div>
 
       <div
@@ -347,15 +274,17 @@ export default function RosterScreen() {
         className="career-roster__body"
         aria-busy={isLoading || isSearching}
       >
-        {titles.isLoading && <p className="career-roster__title-status" role="status">Loading championship holders…</p>}
         {titles.errorMessage && (
-          <div className="career-roster__title-status" role="status">
-            Championship holders could not be loaded.
-            <button type="button" onClick={titles.retry}>Retry titles</button>
-          </div>
+          <p className="career-roster__notice">
+            Championship holders could not be loaded.{" "}
+            <button type="button" onClick={titles.retry}>
+              Retry titles
+            </button>
+          </p>
         )}
+
         {(hasFilterChanges || (!isLoading && !errorMessage && data)) && (
-          <div className="career-roster__results-bar">
+          <div className="career-roster__results">
             <p role="status">
               {!isLoading && !errorMessage && data
                 ? data.total_count > 0
@@ -379,24 +308,17 @@ export default function RosterScreen() {
         )}
 
         {isLoading && (
-          <div className="career-roster__state">
-            <LoaderCircle
-              className="career-roster__spinner"
-              size={26}
-              aria-hidden="true"
-            />
-
-            <p role="status">
-              {isSearching ? "Searching roster…" : "Loading roster…"}
-            </p>
-          </div>
+          <ul className="career-roster__grid" aria-hidden="true">
+            {Array.from({ length: SKELETON_CARDS }, (_, index) => (
+              <li key={index} className="career-roster__skeleton" />
+            ))}
+          </ul>
         )}
 
         {!isLoading && errorMessage && (
           <div className="career-roster__state">
             <h2>The roster could not be loaded.</h2>
             <p role="alert">{errorMessage}</p>
-
             <button
               className="career-roster__button"
               type="button"
@@ -409,27 +331,23 @@ export default function RosterScreen() {
 
         {!isLoading && !errorMessage && data && data.items.length === 0 && (
           <div className="career-roster__state">
-            <UsersRound size={32} aria-hidden="true" />
-
+            <UsersRound size={30} aria-hidden="true" />
             <h2>
               {data.roster_count === 0
                 ? "Your next signing starts here."
                 : "No matching wrestlers."}
             </h2>
-
             <p>
               {data.roster_count === 0
                 ? "Visit the market to add wrestlers to your brand."
                 : "Try another name or adjust your filters."}
             </p>
-
             {data.roster_count === 0 ? (
               <Link
                 className="career-roster__button"
                 to={`${careerPath}/market`}
               >
                 Explore market
-                <ArrowUpRight size={16} aria-hidden="true" />
               </Link>
             ) : hasFilterChanges ? (
               <button
@@ -445,7 +363,7 @@ export default function RosterScreen() {
 
         {!isLoading && !errorMessage && data && data.items.length > 0 && (
           <>
-            <ul className="career-roster__list">
+            <ul className="career-roster__grid" aria-label="Wrestlers">
               {data.items.map((wrestler) => (
                 <li key={wrestler.id}>
                   <RosterWrestlerCard
@@ -470,11 +388,9 @@ export default function RosterScreen() {
                 >
                   <ChevronLeft size={20} aria-hidden="true" />
                 </button>
-
                 <span>
-                  Page <strong>{data.page}</strong> of {data.total_pages}
+                  Page <b>{data.page}</b> of {data.total_pages}
                 </span>
-
                 <button
                   type="button"
                   disabled={data.page >= data.total_pages}
@@ -488,6 +404,18 @@ export default function RosterScreen() {
           </>
         )}
       </div>
+
+      {filtersOpen && (
+        <MarketFilterDialog
+          value={choice}
+          classes={availableClasses}
+          onApply={(value) => {
+            updateFilters(value);
+            setFiltersOpen(false);
+          }}
+          onClose={() => setFiltersOpen(false)}
+        />
+      )}
     </section>
   );
 }

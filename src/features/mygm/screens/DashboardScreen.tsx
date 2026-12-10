@@ -10,6 +10,7 @@ import RecordBookWidget from "../components/dashboard/record-book/RecordBookWidg
 import ResourcesWidget from "../components/dashboard/resources/ResourcesWidget";
 
 import { useMyGmDashboard } from "../hooks/useMyGmDashboard";
+import { useFeaturedRivalries } from "../hooks/rivalries/useFeaturedRivalries";
 
 import type { MyGmOutletContext } from "../types/mygm.types";
 
@@ -19,10 +20,17 @@ export default function DashboardScreen() {
   const { career } = useOutletContext<MyGmOutletContext>();
 
   const { data, isLoading, errorMessage, retry } = useMyGmDashboard(career.id);
+  // Loaded once: the hero shows the hottest rivalry, the Rivalries section the featured list
+  const rivalries = useFeaturedRivalries(career.id);
+  const topRivalry = rivalries.data?.items[0] ?? null;
 
   return (
     <div className="dashboard-screen">
-      <DashboardWelcome career={career} />
+      <DashboardWelcome
+        career={career}
+        hasCompletedShows={data?.has_completed_shows ?? false}
+        rivalry={topRivalry}
+      />
 
       <div className="dashboard-screen__sections">
         <div className="dashboard-screen__block">
@@ -41,7 +49,7 @@ export default function DashboardScreen() {
           </div>
         )}
 
-        <div className="dashboard-screen__block">
+        <div className="dashboard-screen__block" id="latest-show">
           <LatestShowWidget
             key={`latest-show:${career.id}`}
             careerId={career.id}
@@ -52,6 +60,7 @@ export default function DashboardScreen() {
           <FeaturedRivalriesWidget
             key={`rivalries:${career.id}`}
             careerId={career.id}
+            rivalries={rivalries}
           />
         </div>
 
@@ -62,11 +71,17 @@ export default function DashboardScreen() {
               aria-labelledby="dashboard-championships-loading"
               aria-busy="true"
             >
-              <h2 id="dashboard-championships-loading">Championships</h2>
+              <header className="dashboard-screen__head">
+                <h2 id="dashboard-championships-loading">Championships</h2>
+              </header>
 
-              <p role="status">Loading championships…</p>
+              <p className="dashboard-screen__sr" role="status">
+                Loading championships…
+              </p>
 
               <div className="dashboard-screen__skeletons" aria-hidden="true">
+                <span />
+                <span />
                 <span />
                 <span />
                 <span />
@@ -77,13 +92,16 @@ export default function DashboardScreen() {
               className="dashboard-screen__error"
               aria-labelledby="dashboard-championships-error"
             >
-              <h2 id="dashboard-championships-error">Championships</h2>
+              <header className="dashboard-screen__head">
+                <h2 id="dashboard-championships-error">Championships</h2>
+              </header>
 
-              <p role="alert">{errorMessage}</p>
-
-              <button type="button" onClick={retry}>
-                Try again
-              </button>
+              <div>
+                <p role="alert">{errorMessage}</p>
+                <button type="button" onClick={retry}>
+                  Try again
+                </button>
+              </div>
             </section>
           ) : data ? (
             <ChampionsWidget

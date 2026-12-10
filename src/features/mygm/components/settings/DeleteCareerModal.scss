@@ -1,323 +1,58 @@
 @use "../../../../styles/tokens" as t;
 
-.delete-career-modal {
-  --delete-accent: var(--career-accent, #{t.$accent});
-  --delete-ink: color-mix(in srgb, var(--delete-accent) 60%, #{t.$text});
+// Delete career (c-settings.html §5) on top of the contract dialog frame (ContractModal.scss)
+.delete-career {
+  &__head {
+    min-height: 120px;
 
-  position: fixed;
-  inset: auto 0 0;
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 100%;
-  max-height: 92dvh;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  background: t.$surface;
-  border: 1px solid rgba(t.$text, 0.1);
-  border-bottom: 0;
-  border-radius: 28px 28px 0 0;
-  color: t.$text;
-  color-scheme: dark;
-
-  &[open] {
-    display: flex;
-    flex-direction: column;
+    @media (min-width: t.$screen-sm-min) {
+      min-height: 130px;
+    }
   }
 
-  &::backdrop {
-    background: rgba(#080a0e, 0.78);
-    backdrop-filter: blur(5px);
-  }
-
-  &__header {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 20px;
-    border-bottom: 1px solid rgba(t.$text, 0.08);
-  }
-
-  &__heading {
+  &__target {
     display: flex;
     align-items: center;
     gap: 12px;
     min-width: 0;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: t.$radius-card;
 
-    h2 {
+    img {
+      flex: none;
+      width: auto;
+      height: 30px;
+    }
+
+    b {
       min-width: 0;
-      margin: 0;
-      font-size: 1.125rem;
-      font-weight: 650;
-      line-height: 1.4;
-      letter-spacing: -0.025em;
+      @include t.display;
+      font-size: 24px;
+      line-height: 1;
       overflow-wrap: anywhere;
     }
   }
 
-  &__icon {
-    display: grid;
-    flex-shrink: 0;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    background: rgba(t.$error, 0.08);
-    border-radius: 12px;
-    color: t.$error;
-  }
-
-  &__close {
-    display: grid;
-    flex-shrink: 0;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    background: rgba(t.$text, 0.025);
-    border: 1px solid rgba(t.$text, 0.1);
-    border-radius: 10px;
-    color: t.$text;
-    cursor: pointer;
-
-    &:hover:not(:disabled) {
-      background: rgba(t.$text, 0.05);
-      border-color: var(--delete-ink);
-    }
-  }
-
-  &__form {
+  &__lost {
     display: flex;
-    flex-direction: column;
-    min-height: 0;
-    margin: 0;
-  }
-
-  &__content {
-    display: grid;
-    gap: 14px;
-    min-height: 0;
-    padding: 20px;
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-  }
-
-  &__warning {
-    margin: 0;
-    color: t.$text-muted;
-    font-size: 0.8125rem;
-    line-height: 1.75;
-    overflow-wrap: anywhere;
-  }
-
-  &__confirmation {
-    display: grid;
-    gap: 4px;
-    min-width: 0;
-    padding-block: 12px;
-    border-block: 1px solid rgba(t.$text, 0.08);
-
-    p {
-      margin: 0;
-      color: t.$text-muted;
-      font-size: 0.6875rem;
-      line-height: 1.5;
-    }
-  }
-
-  &__name {
-    color: t.$text;
-    font-size: 1rem;
-    font-weight: 650;
-    line-height: 1.6;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-
-  &__field {
-    display: grid;
-    gap: 8px;
-    min-width: 0;
-
-    > span {
-      font-size: 0.75rem;
-      font-weight: 500;
-      line-height: 1.5;
-    }
-
-    input {
-      box-sizing: border-box;
-      width: 100%;
-      min-width: 0;
-      min-height: 48px;
-      padding: 12px 14px;
-      background: t.$background;
-      border: 1px solid rgba(t.$text, 0.12);
-      border-radius: 10px;
-      color: t.$text;
-      font: inherit;
-      font-size: 1rem;
-      line-height: 1.5;
-
-      &:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
-      }
-    }
-  }
-
-  &__hint {
-    margin: -10px 0 0;
-    color: t.$text-muted;
-    font-size: 0.6875rem;
-    line-height: 1.65;
-  }
-
-  &__error {
-    margin: 0;
-    color: t.$error;
-    font-size: 0.75rem;
-    line-height: 1.65;
-    overflow-wrap: anywhere;
-  }
-
-  &__status {
-    margin: 0;
-    color: t.$text-muted;
-    font-size: 0.75rem;
-    line-height: 1.6;
-
-    &:empty {
-      display: none;
-    }
-  }
-
-  &__actions {
-    display: flex;
-    flex-shrink: 0;
     flex-wrap: wrap;
-    gap: 10px;
-    padding: 16px 20px calc(20px + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid rgba(t.$text, 0.08);
-  }
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
 
-  &__button {
-    display: inline-flex;
-    flex: 1 1 100%;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    min-width: 0;
-    min-height: 44px;
-    padding: 12px 16px;
-    background: rgba(t.$text, 0.025);
-    border: 1px solid rgba(t.$text, 0.1);
-    border-radius: 10px;
-    color: t.$text;
-    font: inherit;
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1.5;
-    text-align: center;
-    cursor: pointer;
-
-    &:hover:not(:disabled) {
-      background: rgba(t.$text, 0.05);
-      border-color: var(--delete-ink);
-    }
-
-    &--danger {
-      background: #b42318;
-      border-color: #b42318;
-      color: #fff;
-
-      &:hover:not(:disabled) {
-        background: #912018;
-        border-color: #912018;
-      }
-
-      &:focus-visible {
-        outline-color: t.$error;
-      }
+    li {
+      padding: 4px 10px;
+      background: color-mix(in srgb, #{t.$error} 12%, transparent);
+      border-radius: 999px;
+      color: t.$error;
+      @include t.display(700, false);
+      font-size: 13px;
     }
   }
 
-  button,
-  input {
-    &:focus-visible {
-      outline: 2px solid var(--delete-ink);
-      outline-offset: 3px;
-    }
-  }
-
-  button:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-
-  @media (min-width: t.$screen-sm-min) {
-    inset: 0;
-    width: calc(100% - 48px);
-    max-width: 600px;
-    max-height: 88dvh;
-    margin: auto;
-    border-bottom: 1px solid rgba(t.$text, 0.1);
-    border-radius: 24px;
-
-    &__header {
-      padding: 16px 24px;
-    }
-
-    &__content {
-      padding: 20px 24px;
-    }
-
-    &__actions {
-      justify-content: flex-end;
-      padding: 20px 28px;
-    }
-
-    &__button {
-      flex: 0 1 auto;
-      min-width: 100px;
-    }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    &::backdrop {
-      animation: delete-career-backdrop-in 240ms ease both;
-    }
-
-    &[data-closing="true"]::backdrop {
-      animation: delete-career-backdrop-out 160ms ease both;
-    }
-
-    &__button,
-    &__close {
-      transition:
-        background-color 160ms ease,
-        border-color 160ms ease;
-    }
-  }
-}
-
-@keyframes delete-career-backdrop-in {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes delete-career-backdrop-out {
-  from {
-    opacity: 1;
-  }
-
-  to {
-    opacity: 0;
+  &__match {
+    color: var(--green);
   }
 }

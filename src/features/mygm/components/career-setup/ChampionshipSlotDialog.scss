@@ -1,0 +1,344 @@
+@use "../../../../styles/tokens" as t;
+@use "setup";
+
+// Championship slot dialog (STYLE-GUIDE §9). Phones: bottom sheet. md and up: centred dialog.
+.slot-dialog {
+  width: 100%;
+  max-width: none;
+  max-height: 92dvh;
+  margin: auto 0 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--card);
+  border: 0;
+  border-radius: 14px 14px 0 0;
+  color: var(--text);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
+
+  &[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    animation: slot-dialog-sheet 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  &::backdrop {
+    background: rgba(4, 5, 8, 0.72);
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+
+  @media (min-width: t.$screen-md-min) {
+    width: min(760px, 100% - 32px);
+    max-height: min(88dvh, 860px);
+    margin: auto;
+    border-radius: t.$radius-modal;
+
+    &[open] {
+      animation-name: slot-dialog-rise;
+    }
+
+    &::backdrop {
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+    }
+  }
+
+  &__head {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 4px;
+    min-height: 140px;
+    padding: 20px 64px 18px 20px;
+    overflow: hidden;
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background:
+        radial-gradient(60% 90% at 80% 100%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
+        linear-gradient(0deg, var(--card), transparent);
+    }
+
+    // Grab handle on phones
+    &::after {
+      content: "";
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.35);
+      transform: translateX(-50%);
+    }
+
+    h3 {
+      margin: 0;
+      @include t.display;
+      font-size: 30px;
+      line-height: 0.95;
+      overflow-wrap: anywhere;
+    }
+
+    @media (min-width: t.$screen-md-min) {
+      min-height: 150px;
+      padding: 20px 24px;
+
+      &::after {
+        display: none;
+      }
+
+      h3 {
+        max-width: 60%;
+        font-size: 36px;
+      }
+    }
+  }
+
+  &__belt {
+    position: absolute;
+    z-index: -1;
+    top: 22px;
+    right: 56px;
+    color: rgba(255, 255, 255, 0.2);
+
+    img {
+      width: auto;
+      max-width: 180px;
+      height: 80px;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.6));
+      opacity: 0.85;
+    }
+
+    @media (min-width: t.$screen-md-min) {
+      top: 18px;
+      right: 70px;
+
+      img {
+        max-width: 240px;
+        height: 110px;
+        opacity: 1;
+      }
+    }
+  }
+
+  &__kick {
+    color: var(--accent-text);
+    @include t.display(700, false);
+    font-size: 13px;
+  }
+
+  &__close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    background: rgba(0, 0, 0, 0.55);
+    border: 0;
+    border-radius: 50%;
+    color: var(--text);
+  }
+
+  &__body {
+    padding: 4px 20px 24px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    @media (min-width: t.$screen-md-min) {
+      padding-inline: 24px;
+    }
+  }
+
+  &__problem {
+    margin: 8px 0 0;
+    padding: 10px 12px;
+    background: rgba(255, 138, 122, 0.1);
+    border-radius: t.$radius-card;
+    color: t.$error;
+    font-size: 14px;
+  }
+
+  &__group {
+    min-width: 0;
+    margin: 16px 0 0;
+    padding: 0;
+    border: 0;
+  }
+
+  &__sub {
+    @include setup.sub;
+  }
+
+  &__empty {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  &__belts,
+  &__picks {
+    display: grid;
+    gap: 6px;
+
+    button {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 56px;
+      padding: 8px 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 0;
+      border-radius: t.$radius-card;
+      color: var(--text);
+      text-align: left;
+      transition: background 0.15s;
+
+      &:hover:not(:disabled) {
+        background: rgba(255, 255, 255, 0.09);
+      }
+
+      &:disabled {
+        opacity: 0.4;
+      }
+
+      &[aria-pressed="true"] {
+        background: color-mix(in srgb, var(--accent) 14%, transparent);
+        box-shadow: inset 0 0 0 2px var(--accent);
+      }
+    }
+
+    b {
+      display: block;
+      @include t.display;
+      font-size: 16px;
+      line-height: 1.05;
+    }
+
+    small {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+  }
+
+  &__belts {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  }
+
+  &__belt-image {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 72px;
+    height: 40px;
+    color: var(--muted);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+  }
+
+  &__picks {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  }
+
+  &__face,
+  &__vacant {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--muted);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+    }
+  }
+
+  &__tick {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-left: auto;
+    border-radius: 50%;
+    background: var(--accent-fill);
+    color: var(--accent-on);
+  }
+
+  &__foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -12px 24px rgba(0, 0, 0, 0.35);
+
+    @media (min-width: t.$screen-md-min) {
+      padding-inline: 24px;
+    }
+  }
+
+  &__button {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 12px 22px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 0;
+    color: var(--text);
+    @include t.display(800, false);
+    font-size: 17px;
+
+    @media (min-width: t.$screen-md-min) {
+      flex: none;
+    }
+  }
+
+  &__button--primary {
+    background: var(--accent-fill);
+    color: var(--accent-on);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &[open] {
+      animation: none;
+    }
+  }
+}
+
+@keyframes slot-dialog-sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes slot-dialog-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}

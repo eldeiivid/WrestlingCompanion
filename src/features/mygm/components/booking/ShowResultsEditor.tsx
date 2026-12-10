@@ -1,313 +1,242 @@
-import { useId } from "react";
-import { Check, CircleAlert, Star, Users, Wallet } from "lucide-react";
+import { useId, useState } from "react";
+import { Coins, Users } from "lucide-react";
 
 import { getShowFinalBalance, getShowFinances } from "../../rules/booking/showResultsRules";
 import type { BookingShowResultDraft } from "../../types/booking/bookingResults.types";
+import { formatCount, formatMoney } from "./bookingPresentation";
+import { MiniStars } from "./BookingResultForms";
 
 import "./ShowResultsEditor.scss";
 
+interface RatedMatch {
+  id: string;
+  title: string;
+  stars: number;
+}
+
 interface ShowResultsEditorProps {
   showRating: number | null;
+  ratedMatches: RatedMatch[];
   result: BookingShowResultDraft;
   currentMoney: string;
   cardCost: string;
   currentFans: string;
+  // Money reported by Ad Break promos: already part of the show income
+  promoMoney: bigint;
   financesEnabled: boolean;
   fansEnabled: boolean;
   disabled?: boolean;
   onResultChange: (changes: Partial<BookingShowResultDraft>) => void;
 }
 
-const moneyFormatter = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
+const isWhole = (value: string) => /^-?\d+$/.test(value);
 
-const numberFormatter = new Intl.NumberFormat("en-US");
-
-function formatBalance(value: string | null, money = false): string {
-  if (value === null || !/^-?\d+$/.test(value)) {
-    return "Pending";
-  }
-
-  const amount = BigInt(value);
-
-  return money ? moneyFormatter.format(amount) : numberFormatter.format(amount);
+function signed(value: bigint, money: boolean) {
+  const abs = value < 0n ? -value : value;
+  const text = money ? formatMoney(abs) : formatCount(abs);
+  return value > 0n ? `+${text}` : value < 0n ? `−${text}` : text;
 }
 
+// Show totals (c-booking-results.html §2): the rating from the matches, then the money and fans
+// ledgers with what the game reported
 export default function ShowResultsEditor({
   showRating,
+  ratedMatches,
   result,
   currentMoney,
   cardCost,
   currentFans,
+  promoMoney,
   financesEnabled,
   fansEnabled,
   disabled = false,
   onResultChange,
 }: ShowResultsEditorProps) {
   const fieldId = useId();
-  const headingId = useId();
+  const [fansLost, setFansLost] = useState(() => result.fansChange.startsWith("-"));
 
   const finances = getShowFinances(currentMoney, cardCost, result.moneyIncome);
   const finalMoney = finances?.finalMoney ?? null;
-
   const finalFans = getShowFinalBalance(currentFans, result.fansChange);
-
   const invalidMoney = result.moneyIncome !== "" && finalMoney === null;
+  const invalidFans = result.fansChange !== "" && result.fansChange !== "-" && finalFans === null;
+  const fansAmount = result.fansChange.replace(/^-/, "");
+  const income = isWhole(result.moneyIncome) ? BigInt(result.moneyIncome) : 0n;
+  const fansChange = isWhole(result.fansChange) ? BigInt(result.fansChange) : 0n;
+  const rounded = showRating === null ? null : Math.round(showRating * 2) / 2;
 
-  const invalidFans = result.fansChange !== "" && finalFans === null;
-
-  const hasBalanceFields = financesEnabled || fansEnabled;
-  const isComplete =
-    showRating !== null &&
-    (!financesEnabled || (finalMoney !== null && !result.incomeNeedsReentry)) &&
-    (!fansEnabled || finalFans !== null);
-
-  function handleChange(field: "moneyIncome" | "fansChange", value: string) {
-    if (disabled || !(field === "moneyIncome" ? /^\d*$/ : /^-?\d*$/).test(value)) {
-      return;
-    }
-
-    onResultChange({ [field]: value });
+  function setFans(amount: string, lost: boolean) {
+    if (disabled || !/^\d*$/.test(amount)) return;
+    onResultChange({ fansChange: amount === "" ? "" : `${lost && amount !== "0" ? "-" : ""}${amount}` });
   }
 
   return (
-    <section className="show-results" aria-labelledby={headingId}>
-      <header className="show-results__header">
-        <h2 id={headingId}>Show results</h2>
+    <fieldset className="show-totals" disabled={disabled}>
+      <legend className="show-totals__sr">Show totals</legend>
 
-        <p>
-          {hasBalanceFields
-            ? "Enter the enabled show totals reported by your game."
-            : "Review the calculated show rating before continuing."}
-        </p>
-      </header>
+      <section className="show-totals__rating" aria-labelledby={`${fieldId}-rating`}>
+        <output className="show-totals__big" aria-labelledby={`${fieldId}-rating`}>
+          {showRating === null ? "—" : showRating.toFixed(2)}
+          <small> / 5</small>
+        </output>
+        <div>
+          <h3 id={`${fieldId}-rating`} className="show-totals__kick">
+            Show rating
+          </h3>
+          {rounded !== null && <MiniStars value={rounded} />}
+          <ul>
+            {ratedMatches.map((match) => (
+              <li key={match.id}>
+                <MiniStars value={match.stars} />
+                <b>{match.title}</b>
+              </li>
+            ))}
+          </ul>
+          <p className="show-totals__note">Average of the match ratings. Promos don't count.</p>
+        </div>
+      </section>
 
-      <fieldset className="show-results__fields" disabled={disabled}>
-        <legend className="show-results__legend">Overall show results</legend>
-
-        <section
-          className="show-results__rating"
-          aria-labelledby={`${fieldId}-rating-label`}
-        >
-          <span className="show-results__rating-icon" aria-hidden="true">
-            <Star size={24} strokeWidth={1.5} />
-          </span>
-
-          <div className="show-results__rating-copy">
-            <h3 id={`${fieldId}-rating-label`}>Show rating</h3>
-            <p>Average of match ratings. Promos are excluded.</p>
+      {financesEnabled && (
+        <section className="show-totals__ledger" aria-labelledby={`${fieldId}-money-title`}>
+          <h3 id={`${fieldId}-money-title`}>
+            <Coins size={20} aria-hidden="true" />
+            Money
+          </h3>
+          <div className="show-totals__field">
+            <label htmlFor={`${fieldId}-money`}>Show income · what the game paid after the show</label>
+            <span className="show-totals__input">
+              <span aria-hidden="true">$</span>
+              <input
+                id={`${fieldId}-money`}
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="0"
+                value={result.moneyIncome}
+                aria-invalid={invalidMoney}
+                aria-describedby={invalidMoney ? `${fieldId}-money-error` : undefined}
+                onChange={(event) => {
+                  if (/^\d*$/.test(event.target.value)) onResultChange({ moneyIncome: event.target.value });
+                }}
+              />
+            </span>
           </div>
-
-          <output
-            className="show-results__rating-value"
-            aria-labelledby={`${fieldId}-rating-label`}
+          <button
+            className="show-totals__quick"
+            type="button"
+            aria-label="Set show income to zero"
+            onClick={() => onResultChange({ moneyIncome: "0" })}
           >
-            {showRating === null ? (
-              <span className="show-results__rating-pending">
-                Complete all match ratings to calculate this.
-              </span>
-            ) : (
-              <>
-                {showRating.toFixed(2)}
-                <span> / 5</span>
-              </>
-            )}
-          </output>
-        </section>
-
-        {hasBalanceFields && (
-          <>
-            <p className="show-results__instructions">
-              {financesEnabled && <>Show income must be a non-negative whole number, including <strong>0</strong>. </>}
-              {fansEnabled && <>Fan changes may be positive or negative; use <strong>0</strong> for no change.</>}
+            No income this week
+          </button>
+          {invalidMoney && (
+            <p className="show-totals__error" id={`${fieldId}-money-error`} role="alert">
+              Enter a whole number within the supported range. The opening budget must cover the card cost.
             </p>
-
-            <div className="show-results__balances">
-              {financesEnabled && (
-                <section
-                  className="show-results__balance-card"
-                  aria-labelledby={`${fieldId}-money-title`}
-                >
-                  <header className="show-results__balance-header">
-                    <Wallet size={19} aria-hidden="true" />
-                    <h3 id={`${fieldId}-money-title`}>Money</h3>
-                  </header>
-
-                  <p className="show-results__current">
-                    <span>Opening budget</span>
-                    <strong>{formatBalance(currentMoney, true)}</strong>
-                  </p>
-
-                  <p className="show-results__current"><span>Card cost</span><strong>{formatBalance(cardCost, true)}</strong></p>
-                  <div className="show-results__field">
-                    <div className="show-results__field-heading">
-                    <label htmlFor={`${fieldId}-money`}>
-                      Show income
-                    </label>
-                    <button
-                      className="show-results__zero"
-                      type="button"
-                      aria-label="Set show income to zero"
-                      onClick={() => handleChange("moneyIncome", "0")}
-                    >
-                      No income (0)
-                    </button>
-                    </div>
-
-                    <input
-                      id={`${fieldId}-money`}
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      spellCheck={false}
-                      placeholder="e.g. 50000"
-                      value={result.moneyIncome}
-                      aria-describedby={invalidMoney
-                        ? `${fieldId}-money-help ${fieldId}-money-error`
-                        : `${fieldId}-money-help`}
-                      aria-invalid={invalidMoney}
-                      onChange={(event) =>
-                        handleChange("moneyIncome", event.target.value)
-                      }
-                    />
-
-                    <p id={`${fieldId}-money-help`}>
-                      Include all reported promo income in this total. Promo income is not added again. Card cost is deducted exactly once.
-                    </p>
-                    {invalidMoney && (
-                      <p className="show-results__field-error" id={`${fieldId}-money-error`}>
-                        Enter non-negative whole-number income within the supported range. The opening budget must cover the card cost before income.
-                      </p>
-                    )}
-                  </div>
-
-                  <output
-                    className={`show-results__calculated${
-                      invalidMoney ? " show-results__calculated--invalid" : ""
-                    }`}
-                    htmlFor={`${fieldId}-money`}
-                    aria-live="polite"
-                    aria-atomic="true"
-                  >
-                    <span>Final budget</span>
-                    <strong>
-                      {invalidMoney
-                        ? "Check the amount"
-                        : formatBalance(finalMoney, true)}
-                    </strong>
-                    {finances !== null && (
-                      <small className="show-results__delta">
-                        Net change: {BigInt(finances.netChange) > 0n ? "+" : ""}
-                        {formatBalance(finances.netChange, true)}
-                      </small>
-                    )}
-                  </output>
-                </section>
-              )}
-
-              {fansEnabled && (
-                <section
-                  className="show-results__balance-card"
-                  aria-labelledby={`${fieldId}-fans-title`}
-                >
-                  <header className="show-results__balance-header">
-                    <Users size={19} aria-hidden="true" />
-                    <h3 id={`${fieldId}-fans-title`}>Fans</h3>
-                  </header>
-
-                  <p className="show-results__current">
-                    <span>Current fans</span>
-                    <strong>{formatBalance(currentFans)}</strong>
-                  </p>
-
-                  <div className="show-results__field">
-                    <div className="show-results__field-heading">
-                    <label htmlFor={`${fieldId}-fans`}>
-                      Fans gained or lost
-                    </label>
-                    <button
-                      className="show-results__zero"
-                      type="button"
-                      aria-label="Set fan change to zero"
-                      onClick={() => handleChange("fansChange", "0")}
-                    >
-                      No change (0)
-                    </button>
-                    </div>
-
-                    <input
-                      id={`${fieldId}-fans`}
-                      type="text"
-                      inputMode="text"
-                      autoComplete="off"
-                      spellCheck={false}
-                      placeholder="e.g. 1500 or -500"
-                      value={result.fansChange}
-                      aria-describedby={invalidFans
-                        ? `${fieldId}-fans-help ${fieldId}-fans-error`
-                        : `${fieldId}-fans-help`}
-                      aria-invalid={invalidFans}
-                      onChange={(event) =>
-                        handleChange("fansChange", event.target.value)
-                      }
-                    />
-
-                    <p id={`${fieldId}-fans-help`}>
-                      Include the overall fan change, including Charity and
-                      Invasion. Promo effects will not be added again.
-                    </p>
-                    {invalidFans && (
-                      <p className="show-results__field-error" id={`${fieldId}-fans-error`}>
-                        Enter a whole number that keeps the final fan total at zero or above and within the supported range.
-                      </p>
-                    )}
-                  </div>
-
-                  <output
-                    className={`show-results__calculated${
-                      invalidFans ? " show-results__calculated--invalid" : ""
-                    }`}
-                    htmlFor={`${fieldId}-fans`}
-                    aria-live="polite"
-                    aria-atomic="true"
-                  >
-                    <span>New fan total</span>
-                    <strong>
-                      {invalidFans
-                        ? "Check the amount"
-                        : formatBalance(finalFans)}
-                    </strong>
-                    {finalFans !== null && (
-                      <small className="show-results__delta">
-                        Net change: {BigInt(result.fansChange) > 0n ? "+" : ""}
-                        {formatBalance(result.fansChange)}
-                      </small>
-                    )}
-                  </output>
-                </section>
-              )}
+          )}
+          {result.incomeNeedsReentry && (
+            <p className="show-totals__error" role="alert">
+              This draft used a net money change. Enter the show income again before closing.
+            </p>
+          )}
+          <dl aria-live="polite">
+            <div>
+              <dt>Opening budget</dt>
+              <dd>{formatMoney(currentMoney)}</dd>
             </div>
-          </>
-        )}
-      </fieldset>
-      <p
-        className={`show-results__readiness${isComplete ? " show-results__readiness--complete" : ""}`}
-        role="status"
-      >
-        {isComplete ? (
-          <Check size={16} aria-hidden="true" />
-        ) : (
-          <CircleAlert size={16} aria-hidden="true" />
-        )}
-        {isComplete
-          ? "Show results are ready to review. Changes apply when you close the show."
-          : showRating === null
-            ? "Complete the match ratings to calculate the show rating."
-            : "Enter valid values for each enabled total. Zero is allowed."}
-      </p>
-    </section>
+            <div>
+              <dt>Card cost</dt>
+              <dd>−{formatMoney(cardCost)}</dd>
+            </div>
+            <div>
+              <dt>Show income</dt>
+              <dd className={income > 0n ? "is-up" : undefined}>+{formatMoney(income)}</dd>
+            </div>
+            {promoMoney > 0n && (
+              <div className="is-sub">
+                <dt>Of which, Ad Break · already in the income</dt>
+                <dd>{formatMoney(promoMoney)}</dd>
+              </div>
+            )}
+            <div className="is-final">
+              <dt>Final budget</dt>
+              <dd>{finalMoney === null ? "—" : formatMoney(finalMoney)}</dd>
+            </div>
+          </dl>
+        </section>
+      )}
+
+      {fansEnabled && (
+        <section className="show-totals__ledger" aria-labelledby={`${fieldId}-fans-title`}>
+          <h3 id={`${fieldId}-fans-title`}>
+            <Users size={20} aria-hidden="true" />
+            Fans
+          </h3>
+          <div className="show-totals__field">
+            <span id={`${fieldId}-fans-label`}>Fan change · as the game reported it</span>
+            <div className="show-totals__sign" role="group" aria-label="Gained or lost">
+              {[false, true].map((lost) => (
+                <button
+                  key={String(lost)}
+                  type="button"
+                  aria-pressed={fansLost === lost}
+                  onClick={() => {
+                    setFansLost(lost);
+                    setFans(fansAmount, lost);
+                  }}
+                >
+                  {lost ? "Lost" : "Gained"}
+                </button>
+              ))}
+            </div>
+            <span className="show-totals__input">
+              <span aria-hidden="true">{fansLost ? "−" : "+"}</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="0"
+                value={fansAmount}
+                aria-label={`Fans ${fansLost ? "lost" : "gained"}`}
+                aria-invalid={invalidFans}
+                aria-describedby={invalidFans ? `${fieldId}-fans-error` : undefined}
+                onChange={(event) => setFans(event.target.value, fansLost)}
+              />
+            </span>
+          </div>
+          <button
+            className="show-totals__quick"
+            type="button"
+            aria-label="Set fan change to zero"
+            onClick={() => setFans("0", fansLost)}
+          >
+            No change in fans
+          </button>
+          {invalidFans && (
+            <p className="show-totals__error" id={`${fieldId}-fans-error`} role="alert">
+              The fan total can't go below zero or past the supported range.
+            </p>
+          )}
+          <dl aria-live="polite">
+            <div>
+              <dt>Current fans</dt>
+              <dd>{formatCount(currentFans)}</dd>
+            </div>
+            <div>
+              <dt>Change</dt>
+              <dd className={fansChange > 0n ? "is-up" : fansChange < 0n ? "is-bad" : undefined}>
+                {signed(fansChange, false)}
+              </dd>
+            </div>
+            <div className="is-final">
+              <dt>New total</dt>
+              <dd>{finalFans === null ? "—" : formatCount(finalFans)}</dd>
+            </div>
+          </dl>
+        </section>
+      )}
+    </fieldset>
   );
 }

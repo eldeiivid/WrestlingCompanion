@@ -1,45 +1,45 @@
-import { Check } from "lucide-react";
-
 import "./CareerSetupStepper.scss";
 
 interface CareerSetupStepperProps {
   steps: readonly string[];
   currentStep: number;
+  disabled?: boolean;
+  onSelect: (step: number) => void;
 }
 
+// Four skewed slabs (STYLE-GUIDE §4). Finished steps can be revisited; later ones stay locked.
 export default function CareerSetupStepper({
   steps,
   currentStep,
+  disabled = false,
+  onSelect,
 }: CareerSetupStepperProps) {
   return (
     <nav className="career-setup-stepper" aria-label="Career creation progress">
-      <ol>
+      <ol className="career-setup-stepper__list">
         {steps.map((step, index) => {
           const number = index + 1;
-          const isCurrent = number === currentStep;
-          const isComplete = number < currentStep;
+          const state = number < currentStep ? "done" : number === currentStep ? "current" : "next";
 
           return (
-            <li
-              key={step}
-              className={[
-                "career-setup-stepper__step",
-                isCurrent ? "is-current" : "",
-                isComplete ? "is-complete" : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-              aria-current={isCurrent ? "step" : undefined}
-            >
-              <span className="career-setup-stepper__number" aria-hidden="true">
-                {isComplete ? <Check size={16} /> : number}
-              </span>
-
-              <span className="career-setup-stepper__label">{step}</span>
-
-              {isComplete && (
-                <span className="career-setup-stepper__sr-only">Completed</span>
-              )}
+            <li key={step}>
+              <button
+                type="button"
+                className="career-setup-stepper__step"
+                data-state={state}
+                disabled={disabled || number >= currentStep}
+                aria-current={state === "current" ? "step" : undefined}
+                onClick={() => onSelect(number)}
+              >
+                <span className="career-setup-stepper__label">
+                  <small>0{number}</small>
+                  <span className="career-setup-stepper__name">{step}</span>
+                  {state === "done" && (
+                    <span className="career-setup-stepper__sr">, completed</span>
+                  )}
+                </span>
+                <span className="career-setup-stepper__bar" aria-hidden="true" />
+              </button>
             </li>
           );
         })}

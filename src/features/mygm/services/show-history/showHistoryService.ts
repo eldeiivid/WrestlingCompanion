@@ -75,6 +75,25 @@ function hasShowEventFields(value: Record<string, unknown>): boolean {
   );
 }
 
+// Optional: wc_get_mygm_show_history returns it only once
+// supabase/sql/mygm_show_history_main_event.sql is installed
+function isShowHistoryMainEvent(value: unknown): boolean {
+  if (value === undefined || value === null) {
+    return true;
+  }
+
+  return (
+    isRecord(value) &&
+    typeof value.segment_id === "string" &&
+    (value.outcome === null ||
+      value.outcome === "decisive" ||
+      value.outcome === "draw" ||
+      value.outcome === "no_contest") &&
+    Array.isArray(value.participants) &&
+    value.participants.every(isMatchParticipant)
+  );
+}
+
 function isShowHistoryItem(value: unknown): value is ShowHistoryItem {
   if (!isRecord(value)) {
     return false;
@@ -83,7 +102,8 @@ function isShowHistoryItem(value: unknown): value is ShowHistoryItem {
   return (
     hasShowEventFields(value) &&
     isNonNegativeInteger(value.match_count) &&
-    isNonNegativeInteger(value.promo_count)
+    isNonNegativeInteger(value.promo_count) &&
+    isShowHistoryMainEvent(value.main_event)
   );
 }
 

@@ -45,7 +45,7 @@ export default function MarketWrestlerProfileScreen() {
     <WrestlerProfileView
       careerId={career.id}
       backPath={`${careerPath}/market`}
-      backLabel="Back to market"
+      backLabel="Market"
       data={profile ?? null}
       isLoading={isLoading}
       errorMessage={errorMessage}
@@ -81,6 +81,7 @@ export default function MarketWrestlerProfileScreen() {
                     }
               }
               wrestlerName={profile.wrestler.name}
+              wrestlerImage={profile.wrestler.image_url}
               onSigned={handleSigned}
             />
           )

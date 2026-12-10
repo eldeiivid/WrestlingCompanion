@@ -25,26 +25,25 @@ import CareerSettingsScreen from "../features/mygm/screens/settings/CareerSettin
 import SeasonDraftScreen from "../features/mygm/screens/season-draft/SeasonDraftScreen";
 import ResourceScreen from "../features/mygm/screens/resources/ResourceScreen";
 
+import AppBoot from "./AppBoot";
 import "./App.scss";
 
 export default function App() {
   const { isAuthenticated, isLoading, initializationError } = useAuth();
 
-  if (isLoading || initializationError) {
+  if (isLoading && !initializationError) {
+    return <AppBoot label="Loading session…" />;
+  }
+
+  if (initializationError) {
     return (
       <main className="app">
         <section className="app__welcome" aria-live="polite">
-          <p>
-            {initializationError
-              ? "Unable to restore your session. Please try again."
-              : "Loading session…"}
-          </p>
+          <p>Unable to restore your session. Please try again.</p>
 
-          {initializationError && (
-            <button type="button" onClick={() => window.location.reload()}>
-              Try again
-            </button>
-          )}
+          <button type="button" onClick={() => window.location.reload()}>
+            Try again
+          </button>
         </section>
       </main>
     );

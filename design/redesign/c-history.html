@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>C · Show history — Wrestling Book redesign</title>
+<link rel="stylesheet" href="./shared.css">
+<style>
+  /* Same accent system as c-dashboard.html: the show colour drives every highlight */
+  :root {
+    --accent: #0078FF; --accent-on: #fff;
+    --accent-text: color-mix(in srgb, var(--accent) 65%, #fff);
+    --accent-soft: color-mix(in srgb, var(--accent) 32%, transparent);
+    --accent-tint: color-mix(in srgb, var(--accent) 70%, transparent);
+    --card: #0d0e13;
+    --tex-show: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-2.webp");
+    --tex-ple: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/booking-ring.webp");
+    --vs: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-vs.webp");
+  }
+  body { padding-bottom: 64px; }
+  .wrap { width: 100%; max-width: 1600px; margin-inline: auto; padding-inline: 28px; }
+
+  /* Prototype-only switchers */
+  .proto { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 28px; background: #000; font-size: 12px; color: var(--muted); }
+  .proto + .proto { padding-top: 0; }
+  .proto button { padding: 3px 10px; border: 1px solid #2a2a2a; background: #111; color: var(--text); font: 700 12px var(--display); text-transform: uppercase; cursor: pointer; }
+  .proto button[aria-pressed="true"] { background: var(--accent); color: var(--accent-on); border-color: var(--accent); }
+  .proto em { color: #ffb86b; font-style: normal; }
+
+  /* Top bar (same as the app) */
+  .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: stretch; gap: 20px; height: 68px; padding: 0 28px; background: radial-gradient(420px 140% at 0% 50%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%), rgba(7,8,11,.9); backdrop-filter: blur(10px); }
+  .top > * { display: flex; align-items: center; }
+  .top .career { gap: 12px; }
+  .top .career .logo { height: 36px; width: auto; }
+  .top nav { margin: 0 auto; }
+  .top nav a { position: relative; height: 100%; display: flex; align-items: center; padding: 0 13px; font: italic 800 18px var(--display); text-transform: uppercase; color: var(--muted); }
+  .top nav a[aria-current] { color: var(--text); }
+  .top nav a[aria-current]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 4px; transform: skewX(-20deg); background: var(--accent); }
+  .top .cta { align-self: center; padding: 10px 18px; font-size: 16px; background: var(--accent); color: var(--accent-on); }
+  .tabbar { display: none; }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .kick { font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); }
+  .pill { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; padding: 3px 10px; border-radius: 999px; font: 700 12px var(--display); text-transform: uppercase; background: rgba(255,255,255,.12); color: var(--text); white-space: nowrap; }
+  .pill.hot { background: var(--accent); color: var(--accent-on); }
+  .btn-s { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 20px; border: 0; font: 800 15px var(--display); text-transform: uppercase; cursor: pointer; color: var(--text); background: rgba(255,255,255,.08); }
+  .btn-s:hover { filter: brightness(1.15); }
+  .btn-s.primary { background: var(--accent); color: var(--accent-on); }
+  .ico { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ── 1. Head: title, how far the career has gone, refresh ── */
+  .head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin: 26px 0 22px; }
+  .head h1 { margin: 0; font: italic 800 56px/.9 var(--display); text-transform: uppercase; }
+  .head .sub { color: var(--muted); font-size: 14px; padding-bottom: 4px; }
+  .head .sub b { color: var(--text); font-weight: 600; }
+  .icon-btn { display: grid; place-items: center; width: 46px; height: 46px; margin-left: auto; border: 0; border-radius: 50%; background: rgba(255,255,255,.06); color: var(--text); cursor: pointer; }
+  .icon-btn:hover { background: rgba(255,255,255,.12); }
+
+  /* Rating meter: five slanted slabs, like the rivalry level meter, filled to the rating (quarters allowed) */
+  .meter { display: inline-flex; gap: 3px; }
+  .meter span { position: relative; width: 16px; height: 8px; transform: skewX(-20deg); background: rgba(255,255,255,.14); overflow: hidden; }
+  .meter span::after { content: ""; position: absolute; inset: 0; width: var(--f, 0%); background: var(--accent); }
+  .score { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .score .num { font: italic 800 34px/.9 var(--display); }
+  .score .num small { font-size: 15px; font-style: normal; color: var(--muted); }
+  .score .none { font: 700 14px var(--display); text-transform: uppercase; color: var(--muted); }
+
+  /* Shared scene: texture tinted with the show colour, darkened from the left where the copy sits */
+  .sc { position: relative; isolation: isolate; overflow: hidden; border-radius: 4px; background-color: var(--card); background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex-show); background-size: cover; background-position: center; background-blend-mode: color, normal; }
+  .sc.ple { background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex-ple); }
+  .sc::before { content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none; }
+  .sc .brand { position: absolute; z-index: -1; object-fit: contain; filter: drop-shadow(0 8px 24px rgba(0,0,0,.8)); }
+  /* Proposal: main event faces (needs the list RPC to return them) */
+  .sc .photos { position: absolute; z-index: -2; display: flex; }
+  .sc .photos .side { position: relative; flex: 1; min-width: 0; display: flex; }
+  .sc .photos .side + .side { margin-left: -8%; }
+  .sc .photos img { flex: 1; min-width: 0; height: 100%; object-fit: cover; object-position: top center; -webkit-mask-image: linear-gradient(to top, transparent 0, #000 35%); mask-image: linear-gradient(to top, transparent 0, #000 35%); }
+  .sc .photos .side.lost img { filter: grayscale(1) brightness(.55); }
+  .sc .vs-art { position: absolute; z-index: -1; background: var(--vs) center / contain no-repeat; filter: drop-shadow(0 6px 18px #000); transform: translate(-50%, -50%); }
+
+  /* ── 2. Latest show: the big recap card on page 1 ── */
+  .hero { display: flex; align-items: flex-end; gap: 24px; min-height: 340px; padding: 30px; }
+  .hero::before { background: linear-gradient(90deg, var(--card) 30%, color-mix(in srgb, var(--card) 65%, transparent) 55%, transparent 85%), linear-gradient(0deg, color-mix(in srgb, var(--card) 80%, transparent), transparent 55%); }
+  .hero .brand { right: 5%; top: 26px; width: 30%; height: 52%; object-position: right center; }
+  .hero .photos { inset: 0 230px 0 40%; }
+  .hero .vs-art { left: calc(40% + (60% - 230px) / 2); top: 42%; width: 120px; height: 146px; }
+  .hero .copy { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin-right: auto; }
+  .hero .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .label { padding: 5px 12px; background: var(--accent); color: var(--accent-on); font: 800 14px var(--display); text-transform: uppercase; }
+  .hero h2 { margin: 0; font: italic 800 clamp(52px, 6vw, 84px)/.85 var(--display); text-transform: uppercase; text-shadow: 0 2px 16px rgba(0,0,0,.8); }
+  .hero .meta { color: var(--muted); font-size: 15px; }
+  .hero .meta b { color: var(--text); font-weight: 600; }
+  .hero .main { font-size: 15px; color: var(--muted); }
+  .hero .main b { color: var(--text); font-weight: 600; }
+  .hero .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .hero .score { align-self: flex-end; padding: 14px 18px; background: color-mix(in srgb, var(--card) 70%, transparent); backdrop-filter: blur(6px); }
+  .hero .score .num { font-size: 64px; }
+  .hero .score .num small { font-size: 22px; }
+  .hero .score .meter span { width: 22px; height: 10px; }
+
+  /* ── 3. The archive, one block per PLE cycle: three weekly shows, the go-home show and the PLE ── */
+  .feed { display: flex; flex-direction: column; gap: 34px; margin-top: 40px; }
+  .cycle { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 14px 24px; }
+  .cycle-head { position: sticky; top: 92px; align-self: start; display: flex; flex-direction: column; gap: 6px; }
+  .cycle-head .when { font: italic 800 30px/.9 var(--display); text-transform: uppercase; }
+  .cycle-head .when small { display: block; margin-top: 2px; font-size: 15px; color: var(--muted); }
+  .cycle-head .n { color: var(--muted); font-size: 13px; }
+  /* The road to the PLE: one slab per week, the last one is the PLE */
+  .road { display: flex; gap: 4px; margin-top: 4px; }
+  .road span { width: 22px; height: 8px; transform: skewX(-20deg); background: rgba(255,255,255,.12); }
+  .road span.on { background: var(--accent); }
+  .road span.ple { width: 34px; }
+  .road span.next { background: transparent; box-shadow: inset 0 0 0 1.5px var(--accent-text); }
+
+  .shows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+  .shows > li { display: grid; min-width: 0; }
+  .shows > li.wide { grid-column: 1 / -1; }
+
+  /* Show row: brand logo (or faces), name, type and card size, the rating on the right */
+  .row { display: flex; align-items: center; gap: 18px; min-height: 128px; padding: 18px 20px; transition: transform .2s ease; }
+  .row:hover { transform: translateY(-3px); }
+  .row::before { background: linear-gradient(90deg, var(--card) 40%, color-mix(in srgb, var(--card) 75%, transparent) 70%, color-mix(in srgb, var(--card) 45%, transparent)); }
+  .row .mark { flex: none; display: grid; place-items: center; width: 84px; height: 64px; }
+  .row .mark img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 4px 12px rgba(0,0,0,.8)); }
+  .row .mark .ico { width: 40px; height: 40px; color: var(--accent-text); stroke-width: 1.4; }
+  .row .copy { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin-right: auto; }
+  .row .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .row h3 { margin: 0; font: italic 800 30px/.9 var(--display); text-transform: uppercase; }
+  .row .meta { color: var(--muted); font-size: 13px; }
+  .row .main { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .main b { color: var(--text); font-weight: 600; }
+  .row .go { flex: none; color: var(--muted); }
+  .row:hover .go { color: var(--accent-text); }
+  /* The PLE closes its cycle: as wide as the block, taller, the ring texture */
+  .row.ple { min-height: 170px; padding: 22px 26px; }
+  .row.ple::before { background: linear-gradient(90deg, var(--card) 30%, color-mix(in srgb, var(--card) 55%, transparent) 60%, transparent); }
+  .row.ple h3 { font-size: 40px; }
+  .row.ple .mark { width: 120px; height: 84px; }
+  .row.ple .score .num { font-size: 46px; }
+  /* With faces (proposal): the faces sit behind the right half, the logo shrinks into the tags */
+  .row.faces .mark { display: none; }
+  /* The faces stop before the rating, so the number never sits on a face */
+  .row.faces .photos { inset: 0 150px 0 40%; }
+  .row.faces .vs-art { left: calc(40% + (60% - 150px) / 2); top: 42%; width: 60px; height: 74px; }
+  .row.faces .score { position: relative; padding-left: 14px; }
+  .row.faces::before { background: linear-gradient(90deg, var(--card) 36%, color-mix(in srgb, var(--card) 40%, transparent) 46%, transparent 60%, color-mix(in srgb, var(--card) 70%, transparent) calc(100% - 170px), var(--card) calc(100% - 130px)); }
+  .row.ple.faces .photos { inset: 0 190px 0 38%; }
+  .row.ple.faces .vs-art { left: calc(38% + (62% - 190px) / 2); width: 84px; height: 102px; }
+  .row.ple.faces::before { background: linear-gradient(90deg, var(--card) 32%, color-mix(in srgb, var(--card) 40%, transparent) 42%, transparent 56%, color-mix(in srgb, var(--card) 70%, transparent) calc(100% - 210px), var(--card) calc(100% - 170px)); }
+  .tag-logo { height: 18px; width: auto; }
+
+  /* Empty, loading, pager */
+  .empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 64px 24px; text-align: center; }
+  .empty::before { background: radial-gradient(60% 80% at 50% 0%, transparent, var(--card) 75%); }
+  .empty h2 { margin: 0; font: italic 800 36px/.95 var(--display); text-transform: uppercase; }
+  .empty p { margin: 0; max-width: 460px; color: var(--muted); line-height: 1.5; }
+  .empty .ico { width: 34px; height: 34px; color: var(--accent-text); }
+  .skel { border-radius: 4px; background: linear-gradient(90deg, rgba(255,255,255,.04) 0, rgba(255,255,255,.09) 40%, rgba(255,255,255,.04) 80%) 0 0 / 200% 100%; animation: sh 1.4s linear infinite; }
+  @keyframes sh { to { background-position: -200% 0; } }
+  .pages { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 34px; color: var(--muted); }
+  .pages b { color: var(--text); }
+  .pages button { display: grid; place-items: center; width: 46px; height: 46px; border: 0; border-radius: 50%; background: rgba(255,255,255,.06); color: var(--text); cursor: pointer; }
+  .pages button:disabled { opacity: .35; cursor: default; }
+
+  @media (max-width: 1529px) {
+    .cycle { grid-template-columns: minmax(0, 1fr); }
+    .cycle-head { position: static; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+    .cycle-head .when small { display: inline; margin-left: 8px; }
+    .cycle-head .road { margin: 0 0 0 auto; }
+  }
+  @media (max-width: 1199px) {
+    .shows { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 767px) {
+    .wrap { padding-inline: 16px; }
+    .proto { padding-inline: 16px; }
+    .top { height: 56px; padding: 0 16px; }
+    .top nav, .top .cta { display: none; }
+    .tabbar { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(10,11,16,.98); }
+    .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; color: var(--muted); font: 700 11px var(--display); text-transform: uppercase; }
+    .tabbar a[aria-current] { color: var(--accent-text); }
+    .tabbar svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .tabbar .book { margin-top: -24px; color: var(--text); }
+    .tabbar .book .fab { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--accent-on); }
+    body { padding-bottom: 110px; }
+
+    .head { margin-top: 18px; }
+    .head h1 { font-size: 44px; }
+    .head .sub { flex-basis: 100%; order: 2; padding: 0; }
+
+    /* Phones: the logo (or faces) across the top, copy and rating underneath */
+    .hero { flex-direction: column; align-items: stretch; gap: 16px; min-height: 0; padding: 18px; padding-top: 150px; }
+    .hero::before { background: linear-gradient(0deg, var(--card) 45%, color-mix(in srgb, var(--card) 55%, transparent) 70%, transparent); }
+    .hero .brand { left: 50%; right: auto; top: 22px; transform: translateX(-50%); width: 60%; max-height: 110px; }
+    .hero .photos { inset: 0 0 45% 0; }
+    .hero .vs-art { left: 50%; top: 24%; width: 76px; height: 92px; }
+    .hero.with-faces { padding-top: 190px; }
+    .hero h2 { font-size: 56px; }
+    .hero .score { flex-direction: row; align-items: center; justify-content: space-between; align-self: stretch; padding: 12px 14px; }
+    .hero .score .num { font-size: 44px; }
+    .hero .acts .btn-s { flex: 1; }
+
+    .feed { gap: 28px; margin-top: 32px; }
+    .cycle-head .when { font-size: 26px; }
+    .cycle-head .road { margin: 0; flex-basis: 100%; }
+    .row, .row.ple { gap: 12px; min-height: 104px; padding: 14px; }
+    .row .mark, .row.ple .mark { width: 56px; height: 44px; }
+    .row h3, .row.ple h3 { font-size: 26px; }
+    .row.ple { min-height: 120px; }
+    .row .score .num, .row.ple .score .num { font-size: 30px; }
+    .row .score .num small { display: none; }
+    .row .meter span { width: 10px; height: 6px; }
+    .row .go { display: none; }
+    .row.faces { padding-top: 120px; flex-wrap: wrap; align-items: flex-end; }
+    .row.faces .photos, .row.ple.faces .photos { inset: 0 0 35% 0; }
+    .row.faces .vs-art, .row.ple.faces .vs-art { left: 50%; top: 30%; }
+    .row.faces .score { padding-left: 0; }
+    .row.faces::before, .row.ple.faces::before { background: linear-gradient(0deg, var(--card) 40%, color-mix(in srgb, var(--card) 55%, transparent) 62%, transparent); }
+  }
+  @media (prefers-reduced-motion: reduce) { .skel { animation: none; } .row { transition: none; } .row:hover { transform: none; } }
+</style>
+</head>
+<body>
+
+<div class="proto" role="group" aria-label="Prototype brand preview">
+  <span>Show colour:</span>
+  <button type="button" data-brand="raw">Raw</button>
+  <button type="button" data-brand="smackdown" aria-pressed="true">SmackDown</button>
+  <button type="button" data-brand="nxt">NXT</button>
+  <button type="button" data-brand="ecw">ECW</button>
+  <button type="button" data-brand="wcw">WCW</button>
+</div>
+<div class="proto" role="group" aria-label="Prototype state preview">
+  <span>State:</span>
+  <button type="button" data-state="season" aria-pressed="true">Mid-season</button>
+  <button type="button" data-state="fresh">New career</button>
+  <button type="button" data-state="loading">Loading</button>
+  <span style="margin-left:14px">Main event faces:</span>
+  <button type="button" data-faces="on" aria-pressed="true">On (main_event, supabase/sql/mygm_show_history_main_event.sql)</button>
+  <button type="button" data-faces="off">Off <em>(fallback: RPC not installed yet, or a show without matches)</em></button>
+</div>
+
+<header class="top">
+  <div class="career">
+    <img src="../../src/assets/brand/symbol-satin-gold.svg" alt="Wrestling Book" width="30" height="30">
+    <img class="logo" data-brand-logo src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/brand-logo/smackdown.png" alt="SmackDown">
+  </div>
+  <nav aria-label="Career sections">
+    <a href="#">Home</a><a href="#">Roster</a><a href="#">Market</a><a href="#">Titles</a><a href="#">Rivalries</a><a href="#">News</a><a href="#" aria-current="page">History</a><a href="#">Records</a>
+  </nav>
+  <a href="#" class="btn cut-s cta">Book show ›</a>
+</header>
+
+<nav class="tabbar" aria-label="Career sections">
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Home</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 010 8M22 21c0-3-2-6-5-7"/></svg>Roster</a>
+  <a href="#" class="book"><span class="fab"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17"/><path d="M3 9h18M8 2v4M16 2v4M12 12v6M9 15h6"/></svg></span>Book</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M2 9h5M17 9h5M2 15h5M17 15h5"/></svg>Titles</a>
+  <a href="#" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a>
+</nav>
+
+<main class="wrap" id="app"></main>
+
+<script>
+  const IMG = 'https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/';
+  let brand = 'smackdown';
+  const W = { aj: 'Aj Styles', fallon: 'Fallon Henley', flammer: 'Flammer', iyo: 'Iyo Sky', ajlee: 'Aj Lee', chelsea: 'Chelsea Green', kairi: 'Kairi Sane', bayley: 'Bayley', alexa: 'Alexa Bliss', jaida: 'Jaida Parker', drew: 'Drew McIntyre' };
+  const SLUG = { aj: 'aj_styles', fallon: 'fallon_henley', flammer: 'flammer', iyo: 'iyo_sky', ajlee: 'aj_lee', chelsea: 'chelsea_green', kairi: 'kairi_sane', bayley: 'bayley', alexa: 'alexa_bliss', jaida: 'jaida_parker', drew: 'drew_mcintyre' };
+
+  // wc_get_mygm_show_history: name is "Week N", the type comes from the tick (PLE every 5 weeks, go-home the week before).
+  // `main` is main_event (supabase/sql/mygm_show_history_main_event.sql): the match with the highest position.
+  const RATINGS = [3.25, 2.75, 3.5, 3, 4.25, 3, 3.75, 2.5, 3.5, 4.5, 3.25, 3.75, 4, 3.75];
+  const MAINS = [
+    [['aj'], ['drew'], 1], [['bayley'], ['alexa'], 2], [['iyo'], ['jaida'], 1], [['flammer', 'iyo'], ['chelsea', 'kairi'], 2], [['aj'], ['drew'], 2],
+    [['ajlee'], ['fallon'], 1], [['bayley'], ['jaida'], 1], [['kairi'], ['chelsea'], 2], [['drew'], ['aj'], 1], [['bayley'], ['alexa'], 1],
+    [['ajlee'], ['chelsea'], 1], [['aj'], ['drew'], 2], [['iyo'], ['bayley'], 1], [['alexa'], ['bayley'], 1],
+  ];
+  const SHOWS = RATINGS.map((rating, i) => {
+    const week = i + 1;
+    const type = week % 5 === 0 ? 'ple' : week % 5 === 4 ? 'go_home' : 'weekly';
+    const [a, b, winner] = MAINS[i];
+    return { id: 's' + week, name: `Week ${week}`, season: 1, week, type, rating: week === 6 ? null : rating,
+      matches: type === 'ple' ? 6 : type === 'go_home' ? 4 : 3, promos: type === 'ple' ? 1 : week % 2, main: { a, b, winner } };
+  }).reverse();
+  const NEXT_WEEK = 15;
+  const PAGE_SIZE = 10;
+  const TYPE = { weekly: 'Weekly show', go_home: 'Go-home show', ple: 'PLE', special: 'Special show' };
+
+  const ico = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const I = {
+    refresh: '<path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5"/>',
+    history: '<path d="M3 12a9 9 0 109-9 9.7 9.7 0 00-6.7 2.7L3 8M3 3v5h5M12 7v5l4 2"/>',
+    trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4"/>',
+    left: '<path d="M15 18l-6-6 6-6"/>', right: '<path d="M9 18l6-6-6-6"/>',
+    cal: '<rect x="3" y="4" width="18" height="17"/><path d="M3 9h18M8 2v4M16 2v4"/>',
+  };
+  const plural = (n, w) => `${n} ${n === 1 ? w : w + 'es'.slice(w.endsWith('ch') ? 0 : 1)}`;
+  const size = (s) => `${plural(s.matches, 'match')} · ${s.promos} ${s.promos === 1 ? 'promo' : 'promos'}`;
+  const logo = () => `${IMG}brand-logo/${brand}.png`;
+
+  function meter(r) {
+    const parts = [0, 1, 2, 3, 4].map((k) => `<span style="--f:${Math.max(0, Math.min(1, (r ?? 0) - k)) * 100}%"></span>`).join('');
+    return `<span class="meter" aria-hidden="true">${parts}</span>`;
+  }
+  function score(r) {
+    return r === null
+      ? `<div class="score"><span class="none">Not rated</span>${meter(null)}</div>`
+      : `<div class="score"><span class="num">${r.toFixed(2)}<small> / 5</small></span>${meter(r)}<span class="sr">Show rating ${r} of 5</span></div>`;
+  }
+  function faces(m) {
+    const side = (ids, n) => `<div class="side${m.winner !== n ? ' lost' : ''}">${ids.map((k) => `<img src="${IMG}roster/${SLUG[k]}.webp" alt="" loading="lazy">`).join('')}</div>`;
+    return `<div class="photos" aria-hidden="true">${side(m.a, 1)}${side(m.b, 2)}</div><span class="vs-art" aria-hidden="true"></span>`;
+  }
+  const mainLine = (m) => `<span class="main">Main event: <b>${m.a.map((k) => W[k]).join(' & ')}</b> vs <b>${m.b.map((k) => W[k]).join(' & ')}</b></span>`;
+
+  function hero(s) {
+    const art = withFaces ? faces(s.main) : `<img class="brand" src="${logo()}" alt="">`;
+    return `<article class="sc hero${s.type === 'ple' ? ' ple' : ''}${withFaces ? ' with-faces' : ''}" aria-labelledby="hero-t">
+      ${art}
+      <div class="copy">
+        <div class="tags"><span class="label">Latest show</span><span class="pill${s.type === 'ple' ? ' hot' : ''}">${TYPE[s.type]}</span><span class="kick">Season ${s.season} · Week ${s.week}</span></div>
+        <h2 id="hero-t">${s.name}</h2>
+        <span class="meta"><b>${size(s)}</b></span>
+        ${withFaces ? mainLine(s.main) : ''}
+        <div class="acts"><a href="#" class="btn-s primary cut-s">View results ›</a><a href="#" class="btn-s">Book next show</a></div>
+      </div>
+      ${score(s.rating)}
+    </article>`;
+  }
+
+  function row(s) {
+    const ple = s.type === 'ple';
+    const mark = `<img src="${logo()}" alt="">`;
+    return `<a href="#" class="sc row${ple ? ' ple' : ''}${withFaces ? ' faces' : ''}" aria-label="View ${s.name}, ${TYPE[s.type]}, ${s.rating === null ? 'not rated' : `rated ${s.rating} of 5`}">
+      ${withFaces ? faces(s.main) : ''}
+      <span class="mark" aria-hidden="true">${mark}</span>
+      <span class="copy">
+        <span class="tags"><span class="pill${ple ? ' hot' : ''}">${TYPE[s.type]}</span></span>
+        <h3>${s.name}</h3>
+        <span class="meta">${size(s)}</span>
+        ${withFaces ? mainLine(s.main) : ''}
+      </span>
+      ${score(s.rating)}
+      <span class="go">${ico(I.right)}</span>
+    </a>`;
+  }
+
+  // A cycle is weeks 1–5, 6–10…: three weekly shows, the go-home show, then the PLE
+  function cycleBlock(c, items) {
+    const first = c * 5 + 1, last = first + 4;
+    const done = SHOWS.filter((s) => s.week >= first && s.week <= last).map((s) => s.week);
+    const slabs = [0, 1, 2, 3, 4].map((k) => {
+      const w = first + k;
+      const cls = [done.includes(w) ? 'on' : w === NEXT_WEEK ? 'next' : '', k === 4 ? 'ple' : ''].join(' ').trim();
+      return `<span class="${cls}" title="Week ${w}${k === 4 ? ' · PLE' : ''}"></span>`;
+    }).join('');
+    const status = done.length === 5 ? 'PLE complete' : `${done.length} of 5 · PLE in Week ${last}`;
+    return `<section class="cycle" aria-label="Season 1, weeks ${first} to ${last}">
+      <div class="cycle-head">
+        <span class="when">Weeks ${first}–${last}<small>Season 1</small></span>
+        <span class="n">${status}</span>
+        <span class="road" role="img" aria-label="${done.length} of 5 shows played">${slabs}</span>
+      </div>
+      <ul class="shows">${items.map((s) => `<li class="${s.type === 'ple' ? 'wide' : ''}">${row(s)}</li>`).join('')}</ul>
+    </section>`;
+  }
+
+  let mode = 'season', page = 1, withFaces = true;
+  function render() {
+    const app = document.getElementById('app');
+    const all = mode === 'fresh' ? [] : SHOWS;
+    const pages = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
+    const items = all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const head = `<header class="head">
+      <h1>Show history</h1>
+      <span class="sub">${mode === 'loading' ? '&nbsp;' : all.length ? `<b>${all.length} shows</b> · Season 1 · next up Week ${NEXT_WEEK} (PLE)` : 'Every show you close, kept here'}</span>
+      <button class="icon-btn" type="button" aria-label="Refresh show history" title="Refresh show history">${ico(I.refresh)}</button>
+    </header>`;
+
+    if (mode === 'loading') {
+      app.innerHTML = head + `<div class="skel" style="height:340px"></div><div class="feed"><div class="skel" style="height:28px;width:220px"></div><div class="shows"><div class="skel" style="height:128px"></div><div class="skel" style="height:128px"></div></div></div>`;
+      return;
+    }
+    if (!all.length) {
+      app.innerHTML = head + `<div class="sc empty">${ico(I.history)}<h2>Your history starts with your first show</h2><p>Close a show to keep its card, ratings and results here, week by week up to every PLE.</p><a href="#" class="btn-s primary cut-s">Book a show</a></div>`;
+      return;
+    }
+
+    const lead = page === 1 ? items[0] : null;
+    const rest = lead ? items.slice(1) : items;
+    const cycles = [];
+    rest.forEach((s) => { const c = Math.floor((s.week - 1) / 5); const last = cycles[cycles.length - 1]; if (last && last.c === c) last.items.push(s); else cycles.push({ c, items: [s] }); });
+
+    app.innerHTML = head + (lead ? hero(lead) : '') +
+      `<div class="feed">${cycles.map((x) => cycleBlock(x.c, x.items)).join('')}</div>` +
+      (pages > 1 ? `<nav class="pages" aria-label="Show history pagination">
+        <button type="button" data-page="${page - 1}" ${page <= 1 ? 'disabled' : ''} aria-label="Previous page">${ico(I.left)}</button>
+        <span>Page <b>${page}</b> of ${pages}</span>
+        <button type="button" data-page="${page + 1}" ${page >= pages ? 'disabled' : ''} aria-label="Next page">${ico(I.right)}</button></nav>` : '');
+    app.querySelectorAll('[data-page]').forEach((b) => b.addEventListener('click', () => { page = +b.dataset.page; render(); window.scrollTo({ top: 0 }); }));
+  }
+
+  // Prototype switchers
+  const BRANDS = { raw: ['#E2231A', '#fff'], smackdown: ['#0078FF', '#fff'], nxt: ['#FFC72C', '#111'], ecw: ['#A259FF', '#fff'], wcw: ['#e08651', '#111'] };
+  document.querySelectorAll('[data-brand]').forEach((b) => b.addEventListener('click', () => {
+    brand = b.dataset.brand; const [c, on] = BRANDS[brand];
+    document.querySelectorAll('[data-brand]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    document.documentElement.style.setProperty('--accent', c);
+    document.documentElement.style.setProperty('--accent-on', on);
+    document.querySelectorAll('[data-brand-logo]').forEach((im) => { im.src = logo(); im.alt = brand; });
+    render();
+  }));
+  function setState(s) {
+    mode = s; page = 1;
+    document.querySelectorAll('[data-state]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.state === s)));
+    render();
+  }
+  document.querySelectorAll('[data-state]').forEach((b) => b.addEventListener('click', () => setState(b.dataset.state)));
+  document.querySelectorAll('[data-faces]').forEach((b) => b.addEventListener('click', () => {
+    withFaces = b.dataset.faces === 'on';
+    document.querySelectorAll('[data-faces]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    render();
+  }));
+  const params = new URLSearchParams(location.search);
+  if (params.get('faces') === 'off') document.querySelector('[data-faces="off"]').click();
+  setState(params.get('state') || 'season');
+</script>
+</body>
+</html>

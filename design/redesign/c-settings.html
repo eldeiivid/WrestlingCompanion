@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>C · Settings — Wrestling Book redesign</title>
+<link rel="stylesheet" href="./shared.css">
+<style>
+  /* Same accent system as c-dashboard.html: the show colour drives every highlight */
+  :root {
+    --accent: #0078FF; --accent-on: #fff;
+    --accent-text: color-mix(in srgb, var(--accent) 65%, #fff);
+    --accent-soft: color-mix(in srgb, var(--accent) 32%, transparent);
+    --accent-tint: color-mix(in srgb, var(--accent) 70%, transparent);
+    --card: #0d0e13;
+    --danger: #ffb4ab;
+    --danger-on: #3b0905;
+    --tex-stk: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/stk-bg-1.webp");
+    --brand-bg: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/backgrounds/smackdown-background.jpg");
+  }
+  body { padding-bottom: 64px; }
+  .wrap { width: 100%; max-width: 1600px; margin-inline: auto; padding-inline: 28px; }
+
+  /* Prototype-only switchers */
+  .proto { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 28px; background: #000; font-size: 12px; color: var(--muted); }
+  .proto + .proto { padding-top: 0; }
+  .proto button { padding: 3px 10px; border: 1px solid #2a2a2a; background: #111; color: var(--text); font: 700 12px var(--display); text-transform: uppercase; cursor: pointer; }
+  .proto button[aria-pressed="true"] { background: var(--accent); color: var(--accent-on); border-color: var(--accent); }
+
+  /* Top bar (same as the app) */
+  .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: stretch; gap: 20px; height: 68px; padding: 0 28px; background: radial-gradient(420px 140% at 0% 50%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%), rgba(7,8,11,.9); backdrop-filter: blur(10px); }
+  .top > * { display: flex; align-items: center; }
+  .top .career { gap: 12px; }
+  .top .career .logo { height: 36px; width: auto; }
+  .top nav { margin: 0 auto; }
+  .top nav a { position: relative; height: 100%; display: flex; align-items: center; padding: 0 13px; font: italic 800 18px var(--display); text-transform: uppercase; color: var(--muted); }
+  .top .gear { display: grid; place-items: center; width: 40px; height: 40px; align-self: center; border-radius: 50%; background: var(--accent-soft); color: var(--text); }
+  .top .cta { align-self: center; padding: 10px 18px; font-size: 16px; background: var(--accent); color: var(--accent-on); }
+  .tabbar { display: none; }
+
+  :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .kick { font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); }
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font: 700 12px var(--display); text-transform: uppercase; background: rgba(255,255,255,.12); color: var(--text); white-space: nowrap; }
+  .pill.hot { background: var(--accent); color: var(--accent-on); }
+  .ico { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  [hidden] { display: none !important; }
+  .shelf { margin-top: 40px; }
+  .shelf-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 14px; }
+  .shelf-head h2 { margin: 0; font: italic 800 32px/1 var(--display); text-transform: uppercase; white-space: nowrap; }
+  .shelf-head .sub { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+  .shelf-head .sub .ico { width: 15px; height: 15px; }
+  .btn-acc { background: var(--accent); color: var(--accent-on); border: 0; cursor: pointer; font-size: 16px; padding: 12px 20px; }
+  .btn-acc:disabled, .btn-danger:disabled { background: rgba(255,255,255,.08); color: var(--muted); cursor: not-allowed; transform: none; filter: none; }
+  .btn-ghost { border: 0; cursor: pointer; font-size: 16px; padding: 12px 20px; }
+  .btn-ghost:disabled { color: var(--muted); cursor: not-allowed; transform: none; filter: none; }
+  .btn-danger { background: var(--danger); color: var(--danger-on); border: 0; cursor: pointer; font-size: 16px; padding: 12px 20px; }
+  .icon-btn { display: grid; place-items: center; width: 46px; height: 46px; flex: none; border: 0; border-radius: 50%; background: rgba(255,255,255,.06); color: var(--text); cursor: pointer; }
+  .icon-btn:hover { background: rgba(255,255,255,.12); }
+  .link { font: 700 15px var(--display); text-transform: uppercase; color: var(--accent-text); white-space: nowrap; }
+  .link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* ── 1. Head ── */
+  .head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin: 26px 0 18px; }
+  .head h1 { margin: 0; font: italic 800 56px/.9 var(--display); text-transform: uppercase; }
+  .head .sub { color: var(--muted); font-size: 14px; padding-bottom: 4px; }
+  .head .sub b { color: var(--text); font-weight: 600; }
+  .head .actions { display: flex; gap: 10px; margin-left: auto; align-items: center; }
+
+  /* ── 2. Career card: the brand's stage, the GM and the name you can rename ── */
+  .card { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) 300px; min-height: 340px; border-radius: 4px; background-color: var(--card); background-image: var(--brand-bg); background-size: cover; background-position: center; }
+  .card::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--card) 10%, color-mix(in srgb, var(--card) 70%, transparent) 55%, color-mix(in srgb, var(--card) 20%, transparent)), radial-gradient(60% 90% at 88% 30%, var(--accent-soft), transparent 70%); }
+  .card .main { display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; padding: 30px; min-width: 0; }
+  .card .brand { display: flex; align-items: center; gap: 12px; }
+  .card .brand img { height: 46px; width: auto; filter: drop-shadow(0 4px 14px rgba(0,0,0,.6)); }
+  .card .name-row { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+  .card h2.name { margin: 0; font: italic 800 clamp(40px, 5vw, 68px)/.92 var(--display); text-transform: uppercase; overflow-wrap: anywhere; text-shadow: 0 4px 24px rgba(0,0,0,.6); }
+  .card .meta { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); font-size: 14px; }
+  .card .meta b { color: var(--text); font-weight: 600; }
+  .gm { position: relative; align-self: stretch; }
+  .gm img { position: absolute; right: 0; bottom: 0; height: 108%; width: auto; max-width: none; object-fit: contain; object-position: bottom right; -webkit-mask-image: linear-gradient(to top, transparent 0, #000 30%); mask-image: linear-gradient(to top, transparent 0, #000 30%); filter: drop-shadow(0 10px 30px rgba(0,0,0,.5)); }
+  .gm .tag { position: absolute; right: 18px; top: 18px; }
+
+  /* Rename inline: the name turns into a field in the same type */
+  .rename { display: grid; gap: 8px; max-width: 720px; }
+  .rename label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .rename .field { position: relative; display: block; }
+  .rename .field input { width: 100%; padding: 10px 14px; border: 0; border-radius: 4px; background: rgba(7,8,11,.7); color: var(--text); font: italic 800 clamp(30px, 3.6vw, 44px)/1 var(--display); text-transform: none; letter-spacing: 0; }
+  .rename .field::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 3px; background: var(--accent); transform: skewX(-20deg) scaleX(0); transform-origin: left; transition: transform .2s; }
+  .rename .field:focus-within::after { transform: skewX(-20deg) scaleX(1); }
+  .rename input:focus-visible { outline: none; }
+  .rename .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .rename .count { color: var(--muted); font-size: 12px; margin-right: auto; }
+  .rename .count.bad, .err { color: var(--danger); }
+  .saved { display: inline-flex; align-items: center; gap: 6px; color: var(--green); font-size: 13px; }
+
+  /* Season progress: 50 skewed weeks, PLEs marked */
+  .season { display: grid; gap: 8px; max-width: 720px; padding-top: 4px; }
+  .season .top-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; align-items: baseline; }
+  .season .top-line b { font: italic 800 24px/1 var(--display); text-transform: uppercase; }
+  .season .top-line span { color: var(--muted); font-size: 13px; }
+  .weeks { display: grid; grid-template-columns: repeat(50, minmax(0, 1fr)); gap: 3px; height: 14px; }
+  .weeks i { transform: skewX(-20deg); background: rgba(255,255,255,.12); }
+  .weeks i.done { background: var(--accent); }
+  .weeks i.now { background: var(--text); }
+
+  /* ── 3. The rules: tiles, then what the app tracks ── */
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+  .tiles > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 14px 16px; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .tiles dt { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .tiles dd { margin: 0; font: italic 800 26px/1 var(--display); text-transform: uppercase; }
+  .track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; padding: 0; list-style: none; }
+  .track li { display: grid; grid-template-columns: 48px minmax(0, 1fr); grid-template-rows: auto 1fr auto; gap: 4px 14px; padding: 16px; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .track .glyph { grid-row: 1 / 4; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 4px; background-color: var(--card); background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex-stk); background-size: cover; background-blend-mode: color, normal; color: var(--text); }
+  .track .glyph .ico { width: 22px; height: 22px; }
+  .track .t { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+  .track b { font: italic 800 22px/1 var(--display); text-transform: uppercase; }
+  .track p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+  .track .link { font-size: 14px; }
+  .track li.off .glyph { background-image: none; background-color: rgba(255,255,255,.06); color: var(--muted); }
+  .track li.off b { color: var(--muted); }
+  .pill.on { background: color-mix(in srgb, var(--green) 18%, transparent); color: var(--green); }
+  .pill.on::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .fineprint { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+  .fineprint .ico { width: 15px; height: 15px; }
+
+  /* ── 4. Danger zone ── */
+  .danger { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; padding: 20px 22px; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--danger) 9%, transparent), rgba(255,255,255,.02)); box-shadow: inset 3px 0 0 var(--danger); }
+  .danger .txt { flex: 1 1 380px; display: grid; gap: 4px; }
+  .danger b { font: italic 800 22px/1 var(--display); text-transform: uppercase; color: var(--danger); }
+  .danger p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .btn-outline-danger { background: none; color: var(--danger); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 55%, transparent); border: 0; cursor: pointer; font-size: 16px; padding: 12px 20px; }
+  .btn-outline-danger:hover { background: color-mix(in srgb, var(--danger) 12%, transparent); }
+
+  /* ── 5. Delete dialog (§9 of the guide), red instead of the show colour ── */
+  dialog { width: min(560px, 100% - 32px); max-height: min(88dvh, 860px); padding: 0; border: 0; border-radius: 6px; background: var(--card); color: var(--text); box-shadow: 0 30px 80px rgba(0,0,0,.7); }
+  dialog[open] { display: flex; flex-direction: column; }
+  dialog::backdrop { background: rgba(4,5,8,.72); backdrop-filter: blur(6px); }
+  .dlg-head { position: relative; isolation: isolate; padding: 24px 24px 18px; background-color: var(--card); background-image: var(--brand-bg); background-size: cover; background-position: center; filter: none; }
+  .dlg-head::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, color-mix(in srgb, var(--card) 60%, transparent), var(--card)); backdrop-filter: grayscale(1); }
+  .dlg-head .kick { color: var(--danger); }
+  .dlg-head h2 { margin: 4px 0 0; font: italic 800 34px/.95 var(--display); text-transform: uppercase; }
+  .dlg-head .icon-btn { position: absolute; top: 14px; right: 14px; width: 38px; height: 38px; }
+  .dlg-body { display: grid; gap: 16px; padding: 4px 24px 24px; overflow: auto; overscroll-behavior: contain; }
+  .dlg-body p { margin: 0; color: var(--muted); line-height: 1.5; }
+  .target { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .target img { height: 30px; width: auto; }
+  .target b { font: italic 800 24px/1 var(--display); text-transform: uppercase; overflow-wrap: anywhere; }
+  .loses { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .loses li { padding: 4px 10px; border-radius: 999px; font: 700 13px var(--display); text-transform: uppercase; background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+  .field { display: grid; gap: 6px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .field input { width: 100%; padding: 12px 14px; border: 0; border-radius: 4px; background: rgba(255,255,255,.06); color: var(--text); font: 16px var(--body); text-transform: none; letter-spacing: 0; }
+  .field small { text-transform: none; letter-spacing: 0; font-size: 12px; }
+  .field .match { color: var(--green); }
+  .dlg-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 24px calc(16px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.03); }
+
+  /* Loading and error */
+  .sk { border-radius: 4px; background: linear-gradient(90deg, rgba(255,255,255,.04), rgba(255,255,255,.09), rgba(255,255,255,.04)); background-size: 200% 100%; animation: sk 1.4s linear infinite; }
+  @keyframes sk { to { background-position: -200% 0; } }
+  .state { display: grid; justify-items: start; gap: 10px; padding: 28px; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .state h2 { margin: 0; font: italic 800 28px var(--display); text-transform: uppercase; }
+  .state p { margin: 0; color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) { .sk { animation: none; } .rename .field::after { transition: none; } }
+
+  @media (max-width: 1199px) {
+    .card { grid-template-columns: minmax(0, 1fr) 220px; }
+    .track { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 767px) {
+    .wrap { padding-inline: 16px; }
+    .proto { padding-inline: 16px; }
+    .top { height: 56px; padding: 0 16px; }
+    .top nav, .top .cta { display: none; }
+    .top .gear { margin-left: auto; }
+    .tabbar { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(10,11,16,.98); }
+    .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; color: var(--muted); font: 700 11px var(--display); text-transform: uppercase; }
+    .tabbar a[aria-current] { color: var(--accent-text); }
+    .tabbar svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .tabbar .book { margin-top: -24px; color: var(--text); }
+    .tabbar .book .fab { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--accent-on); }
+    body { padding-bottom: 110px; }
+
+    .head { margin-top: 18px; }
+    .head h1 { font-size: 44px; }
+    .head .sub { order: 3; flex-basis: 100%; }
+    .shelf-head h2 { font-size: 26px; }
+    .card { grid-template-columns: minmax(0, 1fr); grid-template-rows: 190px auto; min-height: 0; background-position: 70% center; }
+    .card::before { background: linear-gradient(180deg, color-mix(in srgb, var(--card) 15%, transparent) 0, color-mix(in srgb, var(--card) 70%, transparent) 150px, var(--card) 230px), radial-gradient(70% 50% at 50% 20%, var(--accent-soft), transparent 70%); }
+    .gm { grid-row: 1; }
+    .gm img { left: 0; right: 0; margin-inline: auto; height: 200px; object-position: bottom center; }
+    .gm .tag { right: 12px; top: 12px; }
+    .card .main { padding: 4px 16px 20px; }
+    .card .brand { position: absolute; left: 16px; top: 14px; }
+    .card .brand img { height: 36px; }
+    .card h2.name { font-size: 38px; }
+    .card .name-row .icon-btn { width: 44px; height: 44px; }
+    .weeks { gap: 2px; height: 12px; }
+    .tiles { grid-template-columns: minmax(0, 1fr); }
+    .tiles > div { flex-direction: row; justify-content: space-between; align-items: center; }
+    .tiles dd { font-size: 22px; }
+    .danger { padding: 18px 16px; }
+    .danger .btn-outline-danger { width: 100%; justify-content: center; }
+    dialog { width: 100%; max-width: none; max-height: 92dvh; margin: auto 0 0; border-radius: 14px 14px 0 0; }
+    dialog::backdrop { backdrop-filter: none; }
+    .dlg-foot { flex-direction: column-reverse; }
+    .dlg-foot .btn { justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="proto" role="group" aria-label="Prototype brand preview">
+  <span>Show colour:</span>
+  <button type="button" data-brand="raw">Raw</button>
+  <button type="button" data-brand="smackdown" aria-pressed="true">SmackDown</button>
+  <button type="button" data-brand="nxt">NXT</button>
+  <button type="button" data-brand="ecw">ECW</button>
+  <button type="button" data-brand="wcw">WCW</button>
+</div>
+<div class="proto" role="group" aria-label="Prototype state preview">
+  <span>State:</span>
+  <button type="button" data-state="ready" aria-pressed="true">Test career 2 (real data)</button>
+  <button type="button" data-state="rename">Renaming</button>
+  <button type="button" data-state="saved">Name saved</button>
+  <button type="button" data-state="some-off">Fans and MITB off</button>
+  <button type="button" data-state="loading">Loading</button>
+  <button type="button" data-state="error">Error</button>
+</div>
+
+<header class="top">
+  <div class="career">
+    <img src="../../src/assets/brand/symbol-satin-gold.svg" alt="Wrestling Book" width="30" height="30">
+    <img class="logo" data-brand-logo src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/brand-logo/smackdown.png" alt="SmackDown">
+  </div>
+  <nav aria-label="Career sections">
+    <a href="#">Home</a><a href="#">Roster</a><a href="#">Market</a><a href="#">Titles</a><a href="#">Rivalries</a><a href="#">News</a><a href="#">History</a><a href="#">Records</a>
+  </nav>
+  <a href="#" class="gear" aria-label="Career settings" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></a>
+  <a href="#" class="btn cut-s cta">Book show ›</a>
+</header>
+
+<nav class="tabbar" aria-label="Career sections">
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Home</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 010 8M22 21c0-3-2-6-5-7"/></svg>Roster</a>
+  <a href="#" class="book"><span class="fab"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17"/><path d="M3 9h18M8 2v4M16 2v4M12 12v6M9 15h6"/></svg></span>Book</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M2 9h5M17 9h5M2 15h5M17 15h5"/></svg>Titles</a>
+  <a href="#" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a>
+</nav>
+
+<main class="wrap" id="app"></main>
+
+<dialog id="delete" aria-labelledby="delete-title" aria-describedby="delete-desc"></dialog>
+
+<script>
+  const IMG = 'https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/';
+  let brand = 'smackdown';
+  let state = 'ready';
+
+  // Real data from wc_get_mygm_career_settings + wc_get_mygm_career_header for test-career-2-test-settings.
+  const CAREER = {
+    name: 'Test Career 2 -Test settings',
+    brand: 'SmackDown', manager: 'Nick Aldis', managerImg: 'managers/nickaldis.png',
+    game: 'WWE 2K26', season: 1, week: 8, weeks: 50, created: 'Oct 17, 2026',
+    difficulty: 'Immortal',
+    finances: true, fans: true, mitb: true,
+  };
+  const NAMES = { raw: 'Raw', smackdown: 'SmackDown', nxt: 'NXT', ecw: 'ECW', wcw: 'WCW' };
+
+  const ico = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const I = {
+    refresh: '<path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5"/>',
+    pen: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>',
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>',
+    check: '<path d="M20 6L9 17l-5-5"/>',
+    wallet: '<path d="M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h12v4M17 13.5h.01"/>',
+    fans: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 010 8M22 21c0-3-2-6-5-7"/>',
+    case: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2M3 13h18"/>',
+    trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6"/>',
+    x: '<path d="M18 6L6 18M6 6l12 12"/>',
+  };
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  let name = CAREER.name;
+
+  function head() {
+    return `<header class="head">
+      <h1>Settings</h1>
+      <span class="sub">Your save, its rules and how to remove it</span>
+      <div class="actions"><button class="icon-btn" type="button" aria-label="Refresh career settings">${ico(I.refresh)}</button></div>
+    </header>`;
+  }
+
+  function seasonStrip() {
+    const cells = Array.from({ length: CAREER.weeks }, (_, i) => {
+      const w = i + 1;
+      return `<i class="${w < CAREER.week ? 'done' : w === CAREER.week ? 'now' : ''}"></i>`;
+    }).join('');
+    const left = CAREER.weeks - CAREER.week;
+    return `<div class="season">
+      <div class="top-line"><b>Season ${CAREER.season} · Week ${CAREER.week}</b><span>${left} weeks left in the season · ${CAREER.weeks} in all</span></div>
+      <div class="weeks" role="img" aria-label="Week ${CAREER.week} of ${CAREER.weeks}">${cells}</div>
+    </div>`;
+  }
+
+  function careerCard() {
+    const renaming = state === 'rename';
+    const n = name.trim().length;
+    const ok = n >= 1 && n <= 100;
+    const nameBlock = renaming
+      ? `<form class="rename" onsubmit="return false">
+          <label for="career-name">Career name</label>
+          <div class="field"><input id="career-name" value="${esc(name)}" maxlength="120" autocomplete="off" aria-describedby="name-count"></div>
+          <div class="row">
+            <span id="name-count" class="count ${ok ? '' : 'bad'}">${ok ? `${n} / 100 characters` : 'Enter a name between 1 and 100 characters.'}</span>
+            <button class="btn btn-ghost" type="button" data-cancel>Cancel</button>
+            <button class="btn cut-s btn-acc" type="submit" data-save ${ok && name.trim() !== CAREER.name ? '' : 'disabled'}>Save name</button>
+          </div>
+        </form>`
+      : `<div class="name-row">
+          <h2 class="name">${esc(name)}</h2>
+          <button class="icon-btn" type="button" data-rename aria-label="Rename career">${ico(I.pen)}</button>
+        </div>
+        ${state === 'saved' ? `<span class="saved" role="status">${ico(I.check)}Career name saved</span>` : ''}`;
+    return `<section class="card" aria-label="Career">
+      <div class="main">
+        <div class="brand"><img data-brand-logo src="${IMG}brand-logo/${brand}.png" alt="${NAMES[brand]}"></div>
+        ${nameBlock}
+        <div class="meta"><span>GM <b>${CAREER.manager}</b></span><span>${CAREER.game}</span><span>Started <b>${CAREER.created}</b></span></div>
+        ${seasonStrip()}
+      </div>
+      <div class="gm" aria-hidden="true"><img src="${IMG}${CAREER.managerImg}" alt=""></div>
+    </section>`;
+  }
+
+  function rules() {
+    const off = state === 'some-off';
+    const items = [
+      { key: 'finances', on: CAREER.finances, icon: I.wallet, title: 'Finances', yes: 'Your budget, card costs, show income and contract fees are on the record.', link: 'Budget ›' },
+      { key: 'fans', on: off ? false : CAREER.fans, icon: I.fans, title: 'Fans', yes: 'Fan totals are on the record after every show.', link: 'Fans ›' },
+      { key: 'mitb', on: off ? false : CAREER.mitb, icon: I.case, title: 'Money in the Bank', yes: 'Briefcase holders, cash-ins and their deadlines are on the record.', link: 'Titles ›' },
+    ];
+    return `<section class="shelf" aria-labelledby="rules-title">
+      <div class="shelf-head"><h2 id="rules-title">The rules</h2><span class="sub">${ico(I.lock)}Chosen when the career was created</span></div>
+      <dl class="tiles">
+        <div><dt>Difficulty</dt><dd>${CAREER.difficulty}</dd></div>
+        <div><dt>Season length</dt><dd>${CAREER.weeks} weeks</dd></div>
+        <div><dt>Game</dt><dd>${CAREER.game}</dd></div>
+      </dl>
+      <ul class="track">
+        ${items.map((it) => `<li class="${it.on ? '' : 'off'}">
+          <span class="glyph" aria-hidden="true">${ico(it.icon)}</span>
+          <span class="t"><b>${it.title}</b><span class="pill ${it.on ? 'on' : ''}">${it.on ? 'Tracked' : 'Off'}</span></span>
+          <p>${it.on ? it.yes : 'Not tracked in this career.'}</p>
+          ${it.on ? `<a class="link" href="#">${it.link}</a>` : '<span></span>'}
+        </li>`).join('')}
+      </ul>
+    </section>`;
+  }
+
+  function danger() {
+    return `<section class="shelf" aria-labelledby="danger-title">
+      <div class="shelf-head"><h2 id="danger-title">Danger zone</h2></div>
+      <div class="danger">
+        <div class="txt"><b>Delete this career</b><p>Removes the save and everything it has on the record. It can't be undone.</p></div>
+        <button class="btn cut-s btn-outline-danger" type="button" data-delete aria-haspopup="dialog">${ico(I.trash)}Delete career</button>
+      </div>
+    </section>`;
+  }
+
+  function skeleton() {
+    return `<div class="sk" style="height:340px"></div>
+      <div class="shelf"><div class="sk" style="height:32px;width:220px;margin-bottom:14px"></div>
+      <div class="tiles"><div class="sk" style="height:70px"></div><div class="sk" style="height:70px"></div><div class="sk" style="height:70px"></div></div>
+      <div class="track"><div class="sk" style="height:130px"></div><div class="sk" style="height:130px"></div><div class="sk" style="height:130px"></div></div></div>`;
+  }
+
+  const app = document.getElementById('app');
+  function render() {
+    let body;
+    if (state === 'loading') body = skeleton();
+    else if (state === 'error') body = `<div class="state" role="alert"><h2>Settings could not be loaded</h2><p>Check your connection and try again.</p><button class="btn cut-s btn-acc" type="button">Try again</button></div>`;
+    else body = careerCard() + rules() + danger();
+    app.innerHTML = head() + `<div aria-busy="${state === 'loading'}">${body}</div>`;
+
+    app.querySelector('[data-rename]')?.addEventListener('click', () => { setState('rename'); const i = app.querySelector('#career-name'); i.focus(); i.select(); });
+    app.querySelector('[data-cancel]')?.addEventListener('click', () => { name = CAREER.name; setState('ready'); app.querySelector('[data-rename]').focus(); });
+    app.querySelector('[data-save]')?.addEventListener('click', () => { CAREER.name = name.trim(); name = CAREER.name; setState('saved'); });
+    const input = app.querySelector('#career-name');
+    input?.addEventListener('input', () => { const pos = input.selectionStart; name = input.value; render(); const again = app.querySelector('#career-name'); again.focus(); again.setSelectionRange(pos, pos); });
+    input?.addEventListener('keydown', (e) => { if (e.key === 'Escape') app.querySelector('[data-cancel]').click(); });
+    app.querySelector('[data-delete]')?.addEventListener('click', openDelete);
+  }
+
+  // Delete: shows what goes with the career, and asks for the name typed exactly
+  const dlg = document.getElementById('delete');
+  let typed = '';
+  function deleteHtml() {
+    const match = typed === CAREER.name;
+    return `<header class="dlg-head"><span class="kick">Danger zone</span><h2 id="delete-title">Delete career</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Close deletion form">${ico(I.x)}</button></header>
+      <form class="dlg-body" onsubmit="return false">
+        <div class="target"><img src="${IMG}brand-logo/${brand}.png" alt=""><b>${esc(CAREER.name)}</b></div>
+        <p id="delete-desc">This deletes the career for good, with everything on its record:</p>
+        <ul class="loses"><li>Roster</li><li>Contracts</li><li>Shows and results</li><li>Title history</li><li>Rivalries</li><li>News</li><li>Budget and fans</li></ul>
+        <label class="field">Type the career name to confirm
+          <input name="confirm" value="${esc(typed)}" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="confirm-hint">
+          <small id="confirm-hint" class="${match ? 'match' : ''}">${match ? 'Name matches.' : 'Exactly as shown, with the same capitals and spaces.'}</small>
+        </label>
+      </form>
+      <footer class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Keep career</button><button class="btn cut-s btn-danger" type="button" ${match ? '' : 'disabled'}>Delete permanently</button></footer>`;
+  }
+  function paintDelete() {
+    dlg.innerHTML = deleteHtml();
+    dlg.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+    const i = dlg.querySelector('[name="confirm"]');
+    i.addEventListener('input', () => { const pos = i.selectionStart; typed = i.value; paintDelete(); const again = dlg.querySelector('[name="confirm"]'); again.focus(); again.setSelectionRange(pos, pos); });
+  }
+  function openDelete() { typed = ''; paintDelete(); dlg.showModal(); dlg.querySelector('[data-close]:not(.icon-btn)').focus(); }
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+
+  function setState(s) {
+    state = s;
+    document.querySelectorAll('[data-state]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.state === s)));
+    render();
+  }
+
+  // Prototype switchers
+  const BRANDS = { raw: ['#E2231A', '#fff'], smackdown: ['#0078FF', '#fff'], nxt: ['#FFC72C', '#111'], ecw: ['#A259FF', '#fff'], wcw: ['#e08651', '#111'] };
+  document.querySelectorAll('[data-brand]').forEach((b) => b.addEventListener('click', () => {
+    brand = b.dataset.brand; const [c, on] = BRANDS[brand];
+    document.querySelectorAll('[data-brand]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    document.documentElement.style.setProperty('--accent', c);
+    document.documentElement.style.setProperty('--accent-on', on);
+    document.documentElement.style.setProperty('--brand-bg', `url("${IMG}backgrounds/${brand}-background.jpg")`);
+    document.querySelectorAll('[data-brand-logo]').forEach((im) => { im.src = `${IMG}brand-logo/${brand}.png`; im.alt = NAMES[brand]; });
+    render();
+  }));
+  document.querySelectorAll('[data-state]').forEach((b) => b.addEventListener('click', () => { name = CAREER.name; setState(b.dataset.state); }));
+  const params = new URLSearchParams(location.search);
+  if (params.get('state')) setState(params.get('state')); else render();
+  if (params.get('dialog') === '1') openDelete();
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 import { useMyGmCareerPath } from "../../../hooks/useMyGmCareerPath";
 import { useId } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, CalendarDays, History, Users } from "lucide-react";
+import { CalendarDays, History, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import "./CareerShortcuts.scss";
@@ -38,38 +38,31 @@ const shortcuts: CareerShortcut[] = [
   },
 ];
 
+// Dashboard · Shortcuts (STYLE-GUIDE §7 · c-dashboard.html)
 export default function CareerShortcuts() {
   const careerPath = useMyGmCareerPath();
   const headingId = useId();
 
   return (
     <section className="career-shortcuts" aria-labelledby={headingId}>
-      <h2 id={headingId}>Shortcuts</h2>
+      <header className="career-shortcuts__head">
+        <h2 id={headingId}>Shortcuts</h2>
+      </header>
 
       <ul className="career-shortcuts__list">
         {shortcuts.map((shortcut) => {
           const Icon = shortcut.icon;
-
           return (
             <li key={shortcut.id}>
               <Link
                 className="career-shortcuts__link"
                 to={`${careerPath}/${shortcut.path}`}
               >
-                <span className="career-shortcuts__icon" aria-hidden="true">
-                  <Icon size={21} />
+                <Icon size={30} strokeWidth={1.6} aria-hidden="true" />
+                <span>
+                  <b>{shortcut.label}</b>
+                  <small>{shortcut.description}</small>
                 </span>
-
-                <div className="career-shortcuts__content">
-                  <h3>{shortcut.label}</h3>
-                  <p>{shortcut.description}</p>
-                </div>
-
-                <ArrowUpRight
-                  className="career-shortcuts__arrow"
-                  size={18}
-                  aria-hidden="true"
-                />
               </Link>
             </li>
           );

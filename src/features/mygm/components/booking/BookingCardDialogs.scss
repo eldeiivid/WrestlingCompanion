@@ -1,0 +1,219 @@
+@use "../../../../styles/tokens" as t;
+
+// Booking dialogs on the contract dialog frame (ContractModal.scss): the head is the arena
+// tinted with the show colour instead of a wrestler.
+.booking-dialog {
+  @media (min-width: t.$screen-sm-min) {
+    &.is-small {
+      max-width: 480px;
+    }
+
+    &.is-wide {
+      max-width: 640px;
+    }
+  }
+
+  &__head {
+    position: relative;
+    isolation: isolate;
+    flex: none;
+    display: flex;
+    align-items: flex-end;
+    min-height: 120px;
+    padding: 22px 20px 16px;
+    overflow: hidden;
+    background-color: var(--card);
+    background-image:
+      linear-gradient(var(--accent-tint), var(--accent-tint)),
+      url("../../../../assets/backgrounds/news-arena-destkop.webp");
+    background-size: cover;
+    background-position: center 60%;
+    background-blend-mode: color, normal;
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--card) 30%, transparent),
+        var(--card) 96%
+      );
+    }
+
+    h2 {
+      margin: 0;
+      padding-right: 44px;
+      @include t.display;
+      font-size: 30px;
+      line-height: 0.95;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+
+      span {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--accent-text);
+        @include t.display(700, false);
+        font-size: 13px;
+        letter-spacing: 0.04em;
+        text-shadow: none;
+      }
+    }
+
+    .is-danger & h2 span {
+      color: t.$error;
+    }
+
+    .is-danger & {
+      background-image:
+        linear-gradient(
+          color-mix(in srgb, #e5484d 55%, transparent),
+          color-mix(in srgb, #e5484d 55%, transparent)
+        ),
+        url("../../../../assets/backgrounds/news-arena-destkop.webp");
+    }
+
+    @media (min-width: t.$screen-sm-min) {
+      min-height: 140px;
+      padding: 24px 24px 18px;
+
+      h2 {
+        font-size: 36px;
+      }
+    }
+  }
+
+  &__thumb {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: t.$radius-card;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top;
+    }
+  }
+
+  &__target {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: t.$radius-card;
+
+    > span:last-child {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    b {
+      @include t.display(800);
+      font-size: 18px;
+      line-height: 1.05;
+    }
+
+    small {
+      color: var(--muted);
+      font-size: 13px;
+    }
+  }
+
+  &__tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+
+    @media (min-width: t.$screen-sm-min) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    > div {
+      display: grid;
+      gap: 4px;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: t.$radius-card;
+    }
+
+    dt {
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    dd {
+      margin: 0;
+      @include t.display;
+      font-size: 22px;
+      line-height: 1;
+    }
+  }
+
+  &__order {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: grid;
+      grid-template-columns: 22px 44px minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: center;
+      padding: 6px 12px 6px 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: t.$radius-card;
+
+      &.is-main {
+        background: var(--accent-soft);
+      }
+    }
+
+    .booking-dialog__thumb {
+      width: 44px;
+      height: 44px;
+    }
+  }
+
+  &__pos {
+    color: rgba(255, 255, 255, 0.3);
+    @include t.display;
+    font-size: 22px;
+    text-align: center;
+  }
+
+  &__line {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+
+    b {
+      @include t.display(800);
+      font-size: 16px;
+      line-height: 1.05;
+      overflow-wrap: anywhere;
+    }
+
+    small {
+      color: var(--muted);
+      font-size: 12px;
+    }
+  }
+
+  &__cost {
+    @include t.display(800, false);
+    font-size: 15px;
+  }
+}

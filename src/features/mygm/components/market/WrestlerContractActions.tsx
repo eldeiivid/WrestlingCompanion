@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { CalendarPlus } from "lucide-react";
 
 import ExtendContractModal from "./ExtendContractModal";
 import WrestlerTerminationAction from "./WrestlerTerminationAction";
@@ -38,39 +37,33 @@ export default function WrestlerContractActions({
   }
 
   return (
-    <section className="wrestler-contract-actions" aria-label="Manage contract">
-      <div className="wrestler-contract-actions__heading">
-        <h2>Manage contract</h2>
-        <p>
-          {canExtend
-            ? "Extend this contract or release the wrestler from your roster."
-            : "Release the wrestler from your roster."}
-        </p>
-      </div>
+    // Buttons only: the contract strip in the profile spotlight gives the context
+    <div
+      className="wrestler-contract-actions"
+      role="group"
+      aria-label="Manage contract"
+    >
+      {canExtend && (
+        <button
+          className="wrestler-contract-actions__button is-primary"
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => setIsExtensionOpen(true)}
+        >
+          Extend
+        </button>
+      )}
 
-      <div className="wrestler-contract-actions__buttons">
-        {canExtend && (
-          <button
-            className="wrestler-profile__button wrestler-contract-actions__extend"
-            type="button"
-            aria-haspopup="dialog"
-            onClick={() => setIsExtensionOpen(true)}
-          >
-            <CalendarPlus size={17} aria-hidden="true" />
-            Extend contract
-          </button>
-        )}
-
-        <WrestlerTerminationAction
-          key={`terminate:${membership.id}`}
-          careerId={career.id}
-          membershipId={membership.id}
-          wrestlerName={wrestler.name}
-          hasChampionships={profile.championships.length > 0}
-          hasActiveRivalries={profile.rivalries.length > 0}
-          onTerminated={onChanged}
-        />
-      </div>
+      <WrestlerTerminationAction
+        key={`terminate:${membership.id}`}
+        careerId={career.id}
+        membershipId={membership.id}
+        wrestlerName={wrestler.name}
+        wrestlerImage={wrestler.image_url}
+        hasChampionships={profile.championships.length > 0}
+        hasActiveRivalries={profile.rivalries.length > 0}
+        onTerminated={onChanged}
+      />
 
       {isExtensionOpen && canExtend && endTick !== null && (
         <ExtendContractModal
@@ -78,6 +71,7 @@ export default function WrestlerContractActions({
           careerId={career.id}
           membershipId={membership.id}
           wrestlerName={wrestler.name}
+          wrestlerImage={wrestler.image_url}
           currentTick={profile.current_tick}
           contractEndTick={endTick}
           financesEnabled={career.finances_enabled}
@@ -86,6 +80,6 @@ export default function WrestlerContractActions({
           onExtended={handleExtended}
         />
       )}
-    </section>
+    </div>
   );
 }

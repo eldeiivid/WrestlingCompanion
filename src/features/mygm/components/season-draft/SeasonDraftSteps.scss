@@ -1,0 +1,295 @@
+@use "../../../../styles/tokens" as t;
+
+// Shared parts of the season change steps (c-season.html): head, count, pick grid, pages, states
+.season-step {
+  min-width: 0;
+
+  &__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  // Title over the copy on phones, side by side from md
+  &__head {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 14px;
+
+    @media (min-width: t.$screen-md-min) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 8px 18px;
+    }
+
+    h2 {
+      margin: 0;
+      @include t.display;
+      font-size: 26px;
+      line-height: 1;
+      white-space: nowrap;
+
+      @media (min-width: t.$screen-md-min) {
+        font-size: 32px;
+      }
+    }
+
+    p {
+      flex: 1;
+      min-width: min(260px, 100%);
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    b {
+      color: var(--text);
+      font-weight: 600;
+    }
+  }
+
+  &__count {
+    margin: 0 0 10px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  &__results {
+    scroll-margin-top: 24px;
+  }
+
+  &__grid {
+    @include t.enter-children(12, 0ms, 30ms);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    @media (min-width: t.$screen-md-min) {
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 12px;
+    }
+
+    > li {
+      display: flex;
+      min-width: 0;
+    }
+  }
+
+  &__skeleton {
+    @include t.skeleton;
+    height: 268px;
+
+    @media (min-width: t.$screen-md-min) {
+      height: 330px;
+    }
+  }
+
+  &__pages {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 18px;
+    color: var(--muted);
+
+    b {
+      color: var(--text);
+      @include t.display;
+      font-size: 18px;
+    }
+
+    button {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 0;
+      border-radius: 50%;
+      color: var(--text);
+      cursor: pointer;
+
+      &:hover:not(:disabled) {
+        background: var(--accent-fill);
+        color: var(--accent-on);
+      }
+
+      &:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--accent-text);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  &__empty,
+  &__state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 18px;
+    margin: 0;
+    padding: 28px 22px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: t.$radius-card;
+    color: var(--muted);
+    font-size: 14px;
+
+    p {
+      flex: 1;
+      min-width: 200px;
+      margin: 0;
+    }
+
+    [role="alert"] {
+      color: t.$error;
+    }
+
+    button {
+      padding: 10px 18px;
+      background: var(--accent-fill);
+      border: 0;
+      color: var(--accent-on);
+      @include t.cut-s;
+      @include t.display(800, false);
+      font-size: 15px;
+      cursor: pointer;
+
+      &:focus-visible {
+        clip-path: none;
+        outline: 2px solid var(--accent-text);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  &__empty {
+    justify-content: center;
+  }
+
+  &__error {
+    margin: 14px 0 0;
+    color: t.$error;
+    font-size: 14px;
+  }
+
+  // Step 3: the two totals side by side
+  &__ledgers fieldset {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    @media (min-width: t.$screen-md-min) {
+      grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    }
+  }
+}
+
+.season-ledger {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 20px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: t.$radius-card;
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    @include t.display;
+    font-size: 26px;
+
+    svg {
+      color: var(--accent-text);
+    }
+  }
+
+  &__field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 64px;
+    padding: 0 16px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: t.$radius-card;
+
+    // The underline marks focus, as in the other text fields
+    &::after {
+      content: "";
+      position: absolute;
+      right: 6px;
+      bottom: 0;
+      left: 6px;
+      height: 3px;
+      background: var(--accent-fill);
+      transform: skewX(-20deg) scaleX(0);
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition: transform 0.2s;
+      }
+    }
+
+    &:focus-within::after {
+      transform: skewX(-20deg) scaleX(1);
+    }
+
+    > span[aria-hidden] {
+      color: var(--muted);
+      @include t.display;
+      font-size: 28px;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 0 8px;
+      background: none;
+      border: 0;
+      outline: none;
+      color: var(--text);
+      @include t.display;
+      font-size: 34px;
+
+      &::placeholder {
+        color: rgba(255, 255, 255, 0.25);
+      }
+    }
+  }
+
+  &__as,
+  &__bad {
+    margin: 0;
+    font-size: 13px;
+  }
+
+  &__as {
+    color: var(--muted);
+
+    b {
+      color: var(--text);
+      font-weight: 600;
+    }
+  }
+
+  &__bad {
+    color: t.$error;
+  }
+}

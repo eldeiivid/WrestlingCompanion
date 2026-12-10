@@ -1,18 +1,26 @@
-$background: #101216;
-$surface: #181b22;
-$surface-raised: #222630;
+// Redesign direction C ("Stage & Spotlight"). Source: design/redesign/STYLE-GUIDE.md
+// SCSS values for compile-time use; the matching CSS custom properties live in base.scss
+// so the accent can change at runtime (show colour inside a career, Wrestling Book gold outside).
 
-$border: #303540;
-$border-hover: #505566;
+$background: #07080b;
+$card: #0d0e13;
+$surface: #13151c;
+$surface-raised: #1b1e27;
+
+$border: #2a2e38;
+$border-hover: #464b58;
 
 $text: #f5f4fa;
 $text-muted: #adb2c2;
 
-$brand: #c99a4e;
-$brand-hover: #e7c583;
+// Wrestling Book gold, treated as metal (STYLE-GUIDE §2.3)
+$brand: #e0b25a;
+$brand-hover: #f2cf7d;
+$brand-text: #f2cf7d;
 $brand-ink: #101216;
 $brand-ivory: #f4eee3;
 $brand-muted: #d1cabd;
+$brand-fill: linear-gradient(180deg, #f6dc9c 0%, #e4b85f 55%, #d9a94e 100%);
 
 $accent: $brand;
 $accent-hover: $brand-hover;
@@ -22,13 +30,15 @@ $error: #ffb4ab;
 
 $radius: 16px;
 $radius-lg: 24px;
+$radius-card: 4px;
+$radius-modal: 6px;
 
-$font-family:
-  system-ui,
-  -apple-system,
-  BlinkMacSystemFont,
-  "Segoe UI",
-  sans-serif;
+$font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+$font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+$font-family: $font-body;
+
+// Owner's grayscale textures (wwe-mymg-assets/wwe-logo), pinned commit. Tint them with the accent (STYLE-GUIDE §5).
+$textures: "https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/";
 
 $screen-xs-min: 320px;
 $screen-sm-min: 576px;
@@ -37,3 +47,80 @@ $screen-lg-min: 960px;
 $screen-xl-min: 1200px;
 $screen-c-min: 1530px;
 $screen-f-min: 1800px;
+
+// Shared content container (owner's rule, 7 Dec 2026): every section's content uses it so margins line up.
+// Full-bleed pieces (banners, hero shots, bars that span the whole screen) do not; their inner content does.
+@mixin container {
+  max-width: 90%;
+  margin: 0 auto;
+  display: block;
+  width: 100%;
+
+  @media (min-width: $screen-md-min) {
+    padding: 0;
+  }
+
+  @media (min-width: $screen-lg-min) {
+    max-width: 940px;
+  }
+
+  @media (min-width: $screen-xl-min) {
+    max-width: 1140px;
+  }
+
+  @media (min-width: $screen-c-min) {
+    max-width: 1380px;
+  }
+}
+
+// Game-menu clipped corners (STYLE-GUIDE §4)
+@mixin cut-s($size: 10px) {
+  clip-path: polygon(0 0, calc(100% - #{$size}) 0, 100% $size, 100% 100%, $size 100%, 0 calc(100% - #{$size}));
+}
+
+@mixin display($weight: 800, $italic: true) {
+  font-family: $font-display;
+  font-weight: $weight;
+  text-transform: uppercase;
+  @if $italic {
+    font-style: italic;
+  }
+}
+
+// Entrance (STYLE-GUIDE §8): content fades up when a screen opens or when real data replaces a skeleton.
+// Stagger lists with --enter-index (set per item). Skipped when the system asks for reduced motion.
+@mixin enter($delay: 0ms, $step: 45ms) {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: wb-enter 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(#{$delay} + min(var(--enter-index, 0), 8) * #{$step});
+  }
+}
+
+// Staggered entrance for the direct children of a container (list items, blocks of a step).
+// Dialogs keep their own opening animation.
+@mixin enter-children($count: 8, $delay: 0ms, $step: 45ms) {
+  > :not(dialog) {
+    @include enter($delay, $step);
+  }
+
+  @for $i from 2 through $count {
+    > :nth-child(#{$i}) {
+      --enter-index: #{$i - 1};
+    }
+  }
+
+  > :nth-child(n + #{$count + 1}) {
+    --enter-index: #{$count};
+  }
+}
+
+// Loading placeholder with the shape of the real content (STYLE-GUIDE §8)
+@mixin skeleton {
+  border-radius: $radius-card;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.04));
+  background-size: 200% 100%;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: wb-shimmer 1.4s linear infinite;
+  }
+}

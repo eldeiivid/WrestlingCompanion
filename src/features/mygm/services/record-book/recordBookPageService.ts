@@ -8,6 +8,7 @@ import type {
   RatingRecordItem,
   RatingRecordsPage,
   RecordBookEvent,
+  RecordBookMainEvent,
   RecordBookMatch,
   RecordBookMatchParticipant,
   RecordBookTitle,
@@ -250,6 +251,23 @@ function isMatch(value: unknown): value is RecordBookMatch {
   );
 }
 
+// Optional: absent until supabase/sql/mygm_record_book_show_main_event.sql is installed
+function isOptionalMainEvent(
+  value: unknown,
+): value is RecordBookMainEvent | null | undefined {
+  if (value === undefined || value === null) return true;
+  return (
+    isRecord(value) &&
+    typeof value.segment_id === "string" &&
+    (value.outcome === null ||
+      value.outcome === "decisive" ||
+      value.outcome === "draw" ||
+      value.outcome === "no_contest") &&
+    Array.isArray(value.participants) &&
+    value.participants.every(isParticipant)
+  );
+}
+
 function isRatingRecord(value: unknown): value is RatingRecordItem {
   if (
     !isRecord(value) ||
@@ -264,6 +282,7 @@ function isRatingRecord(value: unknown): value is RatingRecordItem {
   if (value.kind === "show") {
     return (
       value.match === null &&
+      isOptionalMainEvent(value.main_event) &&
       value.id === value.event.id &&
       value.record_value === value.event.rating
     );
@@ -272,6 +291,7 @@ function isRatingRecord(value: unknown): value is RatingRecordItem {
   if (value.kind === "match") {
     return (
       isMatch(value.match) &&
+      (value.main_event === undefined || value.main_event === null) &&
       value.id === value.match.segment_id &&
       value.record_value === value.match.rating
     );
@@ -327,7 +347,11 @@ export async function getReignRecords(
     throw new Error("The reign records response is invalid.");
   }
 
-  const slugs = await getMyGmTitleSlugs(input.careerId, data.items.map(({ title }) => title.id), signal);
+  const slugs = await getMyGmTitleSlugs(
+    input.careerId,
+    data.items.map(({ title }) => title.id),
+    signal,
+  );
   return {
     ...data,
     items: data.items.map((item) => ({

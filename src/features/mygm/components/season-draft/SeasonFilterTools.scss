@@ -1,0 +1,203 @@
+@use "../../../../styles/tokens" as t;
+@use "../career-setup/setup";
+
+// Season change toolbar: the market's search, sort and Filters button (MarketScreen.scss §3)
+.season-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+
+  @media (min-width: t.$screen-md-min) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  &__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  &__search {
+    @include setup.field(52px);
+    grid-column: 1 / -1;
+
+    @media (min-width: t.$screen-md-min) {
+      grid-column: auto;
+    }
+
+    input {
+      width: 0;
+    }
+  }
+
+  // Sort select (draft) and the quick pick (retain) share the second slot
+  &__select {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+
+    select {
+      width: 100%;
+      min-height: 52px;
+      padding: 0 38px 0 14px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 0;
+      border-radius: t.$radius-card;
+      color: var(--text);
+      @include t.display(700, false);
+      font-size: 16px;
+      appearance: none;
+      cursor: pointer;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      option {
+        background: var(--card);
+        color: var(--text);
+        font-family: t.$font-body;
+        text-transform: none;
+      }
+    }
+
+    > svg {
+      position: absolute;
+      right: 14px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+  }
+
+  &__quick {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 52px;
+    padding: 0 16px;
+    background: var(--accent-soft);
+    border: 0;
+    border-radius: t.$radius-card;
+    color: var(--text);
+    @include t.display(700, false);
+    font-size: 15px;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      filter: brightness(1.15);
+    }
+
+    &:disabled {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      cursor: default;
+    }
+
+    svg {
+      flex: none;
+    }
+  }
+
+  &__filters {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 0 18px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 0;
+    border-radius: t.$radius-card;
+    color: var(--text);
+    @include t.display(700, false);
+    font-size: 16px;
+    cursor: pointer;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    b {
+      display: grid;
+      place-items: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      background: var(--accent-fill);
+      border-radius: 999px;
+      color: var(--accent-on);
+      font-size: 13px;
+    }
+  }
+
+  &__active {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    grid-column: 1 / -1;
+  }
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 4px 8px 4px 12px;
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    border: 0;
+    border-radius: 999px;
+    color: var(--text);
+    @include t.display(700, false);
+    font-size: 14px;
+    cursor: pointer;
+
+    small {
+      color: var(--muted);
+      font: 500 11px t.$font-body;
+      text-transform: none;
+    }
+
+    svg {
+      box-sizing: content-box;
+      padding: 3px;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 50%;
+    }
+
+    &:hover svg {
+      background: var(--accent-fill);
+      color: var(--accent-on);
+    }
+  }
+
+  &__clear {
+    min-height: 36px;
+    padding: 0 6px;
+    background: none;
+    border: 0;
+    color: var(--accent-text);
+    @include t.display(700, false);
+    font-size: 15px;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+  }
+
+  button:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+}

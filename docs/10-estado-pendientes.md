@@ -56,6 +56,9 @@ No hay en esta conversación un backlog completo aprobado con prioridades/fechas
 6. Medir rendimiento en dispositivos y decidir si dividir el bundle/optimizar imágenes es prioritario.
 7. Revisar el foco visible global, modales y navegación móvil; hay criterios en el documento de UX/UI.
 8. Verificar instalación/actualización de la PWA y comportamiento real al perder conexión.
+9. `supabase/sql/mygm_show_history_main_event.sql` (main event en el historial de shows): el 8 de diciembre de 2026 la app local, conectada al proyecto Supabase, ya recibía `main_event` en `wc_get_mygm_show_history`, así que está instalado. Probado en PostgreSQL local con `supabase/tests/show-history.test.mjs`; falta repetir el export de la BD para registrar la nueva definición.
+10. `supabase/sql/mygm_record_book_show_main_event.sql` (main event de cada show en el ranking "Highest-rated shows" del Record Book): añade `main_event` a `wc_get_mygm_rating_records`. Probado en PostgreSQL local con `supabase/tests/record-book-show-main-event.test.mjs` el 8 de diciembre de 2026. Ese mismo día la app local, conectada al proyecto Supabase, ya recibía `main_event` en el Record Book, así que está instalado; falta repetir el export de la BD.
+11. `supabase/sql/mygm_resource_history_wrestler.sql` (foto del luchador en los movimientos de contrato del historial de Budget): añade `wrestler` a `wc_get_mygm_resource_history`. Probado en PostgreSQL local con `supabase/tests/resource-history-wrestler.test.mjs` el 8 de diciembre de 2026 e instalado en Supabase ese mismo día (la app recibe `wrestler` con foto en los seis movimientos de contrato de la carrera de prueba); falta repetir el export de la BD.
 
 ## Decisiones o limitaciones que requieren atención por tarea
 

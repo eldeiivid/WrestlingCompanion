@@ -1,0 +1,122 @@
+@use "../../../../styles/tokens" as t;
+
+// Market filter dialog (c-market.html §4b). The dialog frame, close button and footer come from
+// ContractModal.scss; this adds the title row and the option groups.
+.market-filters {
+  &__head {
+    position: relative;
+    flex: none;
+    display: flex;
+    align-items: center;
+    padding: 24px 20px 12px;
+
+    @media (min-width: t.$screen-sm-min) {
+      padding: 22px 24px 12px;
+    }
+
+    h2 {
+      margin: 0;
+      @include t.display;
+      font-size: 32px;
+      line-height: 1;
+    }
+
+    .contract-modal__close {
+      position: static;
+      margin-left: auto;
+    }
+  }
+
+  &__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    min-height: 0;
+    padding: 6px 20px 22px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+
+    @media (min-width: t.$screen-sm-min) {
+      padding: 6px 24px 22px;
+    }
+  }
+
+  &__group {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend {
+      margin-bottom: 10px;
+      padding: 0;
+      color: var(--accent-text);
+      @include t.display(700, false);
+      font-size: 13px;
+      letter-spacing: 0.04em;
+    }
+  }
+
+  // Few options: one segmented row
+  &__row {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 4px;
+    padding: 4px;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: t.$radius-card;
+  }
+
+  // Many options: tiles
+  &__tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+
+    @media (min-width: t.$screen-sm-min) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .market-filters__option {
+      min-height: 64px;
+      background: rgba(255, 255, 255, 0.04);
+    }
+  }
+
+  &__option {
+    min-width: 0;
+    min-height: 46px;
+    padding: 8px 6px;
+    background: transparent;
+    border: 0;
+    border-radius: t.$radius-card;
+    color: var(--muted);
+    @include t.display(800, false);
+    font-size: 16px;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    transition:
+      background 0.15s,
+      color 0.15s;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    &[aria-pressed="true"] {
+      background: var(--accent-fill);
+      color: var(--accent-on);
+    }
+  }
+
+  &__actions .is-primary {
+    margin-left: auto;
+
+    @media (max-width: #{t.$screen-sm-min - 1px}) {
+      flex: 2;
+    }
+  }
+}

@@ -1,0 +1,29 @@
+.rivalry-meter {
+  display: flex;
+  gap: 4px;
+  width: 140px;
+
+  span {
+    flex: 1;
+    height: 6px;
+    transform: skewX(-20deg);
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .is-on {
+    background: var(--accent);
+  }
+
+  &.is-max span {
+    background: #fff;
+  }
+
+  &--large {
+    gap: 6px;
+    width: min(100%, 260px);
+
+    span {
+      height: 8px;
+    }
+  }
+}

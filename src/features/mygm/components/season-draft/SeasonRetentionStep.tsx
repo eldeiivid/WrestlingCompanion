@@ -1,7 +1,17 @@
-import { useEffect, useId, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import { useId, useMemo, useState } from "react";
+import { Crown } from "lucide-react";
 
-import SeasonRetentionCard from "./SeasonRetentionCard";
+import MarketFilterDialog from "../market/MarketFilterDialog";
+import {
+  emptyMarketFilters,
+  filterLabels,
+  filterOptionLabel,
+} from "../market/marketOptions";
+import type { MarketFilterChoice } from "../market/marketOptions";
+import SeasonFilterTools from "./SeasonFilterTools";
+import type { SeasonFilterChip } from "./SeasonFilterTools";
+import SeasonPickCard from "./SeasonPickCard";
+import SeasonStepBar from "./SeasonStepBar";
 import { useSaveSeasonRetention } from "../../hooks/season-draft/useSaveSeasonRetention";
 
 import type {
@@ -9,336 +19,243 @@ import type {
   SeasonTransitionData,
 } from "../../types/season-draft/seasonDraft.types";
 
-import "./SeasonRetentionStep.scss";
+import "./SeasonDraftSteps.scss";
 
 interface SeasonRetentionStepProps {
   data: SeasonTransitionData;
-  onContinue: (result: SaveSeasonRetentionResult) => void;
+  selected: Set<string>;
+  draftedCount: number;
+  /** Gets the next selection from the current one, so quick taps never undo each other */
+  onSelectedChange: (update: (current: Set<string>) => Set<string>) => void;
+  onSaved: (result: SaveSeasonRetentionResult) => void;
 }
 
-type GenderFilter = "all" | "male" | "female";
+type ShowFilter = "all" | "on" | "off" | "champions";
 
-type ViewFilter = "all" | "selected" | "unselected" | "champions";
+const showOptions = [
+  { value: "on", label: "Retained" },
+  { value: "off", label: "Not retained" },
+  { value: "champions", label: "Champions" },
+];
 
-function getInitialSelection(data: SeasonTransitionData): Set<string> {
-  return new Set(
-    data.candidates
-      .filter((candidate) => candidate.is_retained)
-      .map((candidate) => candidate.membership_id),
-  );
+function isShowFilter(value: string): value is ShowFilter {
+  return ["all", "on", "off", "champions"].includes(value);
 }
 
+// Step 1 (c-season.html): tap everyone retained in the game. The list is the whole Season roster,
+// so search and filters run here; the selection lives in the screen until it is saved.
 export default function SeasonRetentionStep({
   data,
-  onContinue,
+  selected,
+  draftedCount,
+  onSelectedChange,
+  onSaved,
 }: SeasonRetentionStepProps) {
   const headingId = useId();
-
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() =>
-    getInitialSelection(data),
-  );
-
-  const [savedIds, setSavedIds] = useState<Set<string>>(() =>
-    getInitialSelection(data),
-  );
-
   const [search, setSearch] = useState("");
-  const [gender, setGender] = useState<GenderFilter>("all");
-  const [view, setView] = useState<ViewFilter>("all");
-  const [successMessage, setSuccessMessage] = useState("");
-
-  const mountedRef = useRef(true);
-  const submittingRef = useRef(false);
+  const [choice, setChoice] = useState<MarketFilterChoice>(emptyMarketFilters);
+  const [show, setShow] = useState<ShowFilter>("all");
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const { isSaving, errorMessage, save, clearError } = useSaveSeasonRetention();
 
-  useEffect(() => {
-    mountedRef.current = true;
+  const candidates = data.candidates;
+  const champions = candidates.filter((candidate) => candidate.is_champion);
+  const missingChampions = champions.filter(
+    (candidate) => !selected.has(candidate.membership_id),
+  );
 
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
+  const classes = useMemo(
+    () =>
+      [
+        ...new Set(
+          candidates
+            .map((candidate) => candidate.primary_class?.trim() ?? "")
+            .filter(Boolean),
+        ),
+      ].sort((a, b) => a.localeCompare(b)),
+    [candidates],
+  );
 
-  const selectedCount = selectedIds.size;
+  const query = search.trim().toLowerCase();
+  const shown = candidates
+    .filter((candidate) => {
+      const isSelected = selected.has(candidate.membership_id);
+      return (
+        (choice.gender === "all" || candidate.gender === choice.gender) &&
+        (choice.role === "all" || candidate.role === choice.role) &&
+        (choice.category === "all" ||
+          candidate.mygm_category === choice.category) &&
+        (choice.primaryClass === "all" ||
+          candidate.primary_class?.trim() === choice.primaryClass) &&
+        (!query || candidate.name.toLowerCase().includes(query)) &&
+        (show === "all" ||
+          (show === "on" && isSelected) ||
+          (show === "off" && !isSelected) ||
+          (show === "champions" && candidate.is_champion))
+      );
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
 
-  const hasChanges =
-    selectedIds.size !== savedIds.size ||
-    [...selectedIds].some((id) => !savedIds.has(id));
+  const chips: SeasonFilterChip[] = [
+    ...(show !== "all"
+      ? [
+          {
+            key: "show",
+            label: "Show",
+            value: showOptions.find((option) => option.value === show)?.label ?? show,
+          },
+        ]
+      : []),
+    ...(Object.keys(choice) as (keyof MarketFilterChoice)[])
+      .filter((key) => choice[key] !== "all")
+      .map((key) => ({
+        key,
+        label: filterLabels[key],
+        value: filterOptionLabel(key, choice[key]),
+      })),
+  ];
 
-  const normalizedSearch = search.trim().toLowerCase();
+  function change(update: (current: Set<string>) => Set<string>) {
+    if (isSaving) return;
+    clearError();
+    onSelectedChange(update);
+  }
 
-  const filteredCandidates = data.candidates.filter((candidate) => {
-    if (gender !== "all" && candidate.gender !== gender) {
-      return false;
-    }
-
-    if (
-      normalizedSearch &&
-      !candidate.name.toLowerCase().includes(normalizedSearch)
-    ) {
-      return false;
-    }
-
-    const isSelected = selectedIds.has(candidate.membership_id);
-
-    switch (view) {
-      case "selected":
-        return isSelected;
-
-      case "unselected":
-        return !isSelected;
-
-      case "champions":
-        return candidate.is_champion;
-
-      default:
-        return true;
-    }
-  });
-
-  function handleSelectionChange(membershipId: string, isSelected: boolean) {
-    if (
-      isSaving ||
-      submittingRef.current ||
-      !data.candidates.some(
-        (candidate) => candidate.membership_id === membershipId,
-      )
-    ) {
-      return;
-    }
-
-    setSelectedIds((previous) => {
-      const next = new Set(previous);
-
-      if (isSelected) {
-        next.add(membershipId);
-      } else {
-        next.delete(membershipId);
-      }
-
+  function toggle(membershipId: string) {
+    change((current) => {
+      const next = new Set(current);
+      if (next.has(membershipId)) next.delete(membershipId);
+      else next.add(membershipId);
       return next;
     });
-
-    setSuccessMessage("");
-    clearError();
   }
 
-  function clearSelection() {
-    if (isSaving || submittingRef.current) {
-      return;
-    }
-
-    setSelectedIds(new Set<string>());
-    setSuccessMessage("");
-    clearError();
-  }
-
-  async function handleSave(continueAfterSave: boolean) {
-    if (isSaving || submittingRef.current) {
-      return;
-    }
-
-    submittingRef.current = true;
-    setSuccessMessage("");
-
-    try {
-      const result = await save({
-        careerId: data.career_id,
-        transitionId: data.transition.id,
-        membershipIds: [...selectedIds],
-      });
-
-      if (!result || !mountedRef.current) {
-        return;
-      }
-
-      setSelectedIds(new Set(result.retained_membership_ids));
-      setSavedIds(new Set(result.retained_membership_ids));
-      setSuccessMessage("Retention selection saved.");
-
-      if (continueAfterSave) {
-        onContinue(result);
-      }
-    } finally {
-      submittingRef.current = false;
-    }
-  }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    await handleSave(true);
+  async function handleSave() {
+    const result = await save({
+      careerId: data.career_id,
+      transitionId: data.transition.id,
+      membershipIds: [...selected],
+    });
+    if (result) onSaved(result);
   }
 
   return (
-    <section className="season-retention-step" aria-labelledby={headingId}>
-      <header className="season-retention-step__header">
-        <h2 id={headingId}>Retain wrestlers</h2>
-
+    <section className="season-step" aria-labelledby={headingId}>
+      <header className="season-step__head">
+        <h2 id={headingId}>Who stays?</h2>
         <p>
-          Select the wrestlers you retained in the game for Season{" "}
-          {data.transition.to_season}.
+          Tap everyone you retained in the game. Champions are recommended, but
+          how many you keep is up to you. <b>Contracts start fresh</b>: weeks
+          left from Season {data.transition.from_season} don&apos;t carry over.
         </p>
       </header>
 
-      <p className="season-retention-step__hint">
-        Champions are recommended, but the choice and number of retained
-        wrestlers are up to you. Remaining weeks from previous contracts will
-        not carry over.
+      <SeasonFilterTools
+        search={search}
+        searchLabel={`Search your Season ${data.transition.from_season} roster`}
+        placeholder={`Search your Season ${data.transition.from_season} roster`}
+        chips={chips}
+        extra={
+          <button
+            className="season-tools__quick"
+            type="button"
+            disabled={missingChampions.length === 0 || isSaving}
+            onClick={() =>
+              change(
+                (current) =>
+                  new Set([
+                    ...current,
+                    ...champions.map((candidate) => candidate.membership_id),
+                  ]),
+              )
+            }
+          >
+            <Crown size={17} aria-hidden="true" />
+            {missingChampions.length > 0
+              ? `Keep champions (${missingChampions.length})`
+              : champions.length > 0
+                ? "Champions kept"
+                : "No champions"}
+          </button>
+        }
+        onSearch={setSearch}
+        onOpenFilters={() => setFiltersOpen(true)}
+        onRemove={(key) => {
+          if (key === "show") setShow("all");
+          else setChoice((previous) => ({ ...previous, [key]: "all" }));
+        }}
+        onClear={() => {
+          setShow("all");
+          setChoice(emptyMarketFilters);
+        }}
+      />
+
+      <p className="season-step__count" role="status">
+        Showing {shown.length} of {candidates.length} wrestlers from Season{" "}
+        {data.transition.from_season}
       </p>
 
-      <form onSubmit={handleSubmit} aria-busy={isSaving}>
-        <fieldset className="season-retention-step__fields" disabled={isSaving}>
-          <legend className="season-retention-step__legend">
-            Retention selection
-          </legend>
-
-          <div className="season-retention-step__filters">
-            <label className="season-retention-step__field season-retention-step__field--search">
-              <span>Search</span>
-
-              <input
-                type="search"
-                value={search}
-                maxLength={200}
-                placeholder="Search by wrestler name"
-                onChange={(event) => setSearch(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") event.preventDefault();
-                }}
+      {shown.length > 0 ? (
+        <ul className="season-step__grid">
+          {shown.map((candidate) => (
+            <li key={candidate.membership_id}>
+              <SeasonPickCard
+                wrestler={candidate}
+                action="Retain"
+                isSelected={selected.has(candidate.membership_id)}
+                championships={candidate.championships}
+                disabled={isSaving}
+                onToggle={() => toggle(candidate.membership_id)}
               />
-            </label>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="season-step__empty">
+          {candidates.length === 0
+            ? `Nobody was on the Season ${data.transition.from_season} roster.`
+            : "Nobody matches these filters."}
+        </p>
+      )}
 
-            <label className="season-retention-step__field">
-              <span>Gender</span>
+      {errorMessage && (
+        <p className="season-step__error" role="alert">
+          {errorMessage}
+        </p>
+      )}
 
-              <select
-                value={gender}
-                onChange={(event) => {
-                  const value = event.target.value;
-
-                  if (
-                    value === "all" ||
-                    value === "male" ||
-                    value === "female"
-                  ) {
-                    setGender(value);
-                  }
-                }}
-              >
-                <option value="all">All genders</option>
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-              </select>
-            </label>
-
-            <label className="season-retention-step__field">
-              <span>Show</span>
-
-              <select
-                value={view}
-                onChange={(event) => {
-                  const value = event.target.value;
-
-                  if (
-                    value === "all" ||
-                    value === "selected" ||
-                    value === "unselected" ||
-                    value === "champions"
-                  ) {
-                    setView(value);
-                  }
-                }}
-              >
-                <option value="all">All wrestlers</option>
-                <option value="selected">Selected</option>
-                <option value="unselected">Not selected</option>
-                <option value="champions">Champions</option>
-              </select>
-            </label>
-          </div>
-
-          <div className="season-retention-step__selection">
-            <p role="status">
-              <strong>{selectedCount}</strong>{" "}
-              {selectedCount === 1 ? "wrestler selected" : "wrestlers selected"}
-            </p>
-
-            <button
-              className="season-retention-step__button"
-              type="button"
-              disabled={isSaving || selectedCount === 0}
-              onClick={clearSelection}
-            >
-              Clear selection
-            </button>
-          </div>
-
-          <p className="season-retention-step__results">
-            Showing {filteredCandidates.length} of {data.candidate_count}{" "}
-            wrestlers
-          </p>
-
-          {filteredCandidates.length > 0 ? (
-            <ul className="season-retention-step__grid">
-              {filteredCandidates.map((candidate) => (
-                <li key={candidate.membership_id}>
-                  <SeasonRetentionCard
-                    candidate={candidate}
-                    isSelected={selectedIds.has(candidate.membership_id)}
-                    disabled={isSaving}
-                    onSelectionChange={handleSelectionChange}
-                  />
-                </li>
-              ))}
-            </ul>
+      <SeasonStepBar
+        status={
+          selected.size > 0 ? (
+            <>
+              <b>{selected.size}</b> retained
+            </>
           ) : (
-            <p className="season-retention-step__empty">
-              {data.candidate_count === 0
-                ? "No wrestlers are available to retain."
-                : "No wrestlers match these filters."}
-            </p>
-          )}
+            "Nobody retained yet: you can go to the draft without keeping anyone."
+          )
+        }
+        retainedCount={selected.size}
+        draftedCount={draftedCount}
+        nextLabel="Save and go to the draft"
+        dockLabel="Draft"
+        busy={isSaving}
+        onNext={() => void handleSave()}
+      />
 
-          {selectedCount === 0 && (
-            <p className="season-retention-step__hint">
-              No wrestlers selected. You can continue to the new draft without
-              retaining anyone.
-            </p>
-          )}
-
-          {errorMessage && (
-            <p className="season-retention-step__error" role="alert">
-              {errorMessage}
-            </p>
-          )}
-
-          {successMessage && (
-            <p className="season-retention-step__success" role="status">
-              {successMessage}
-            </p>
-          )}
-
-          <footer className="season-retention-step__actions">
-            <button
-              className="season-retention-step__button"
-              type="button"
-              disabled={isSaving || !hasChanges}
-              onClick={() => void handleSave(false)}
-            >
-              Save selection
-            </button>
-
-            <button
-              className="season-retention-step__button season-retention-step__button--primary"
-              type="submit"
-              disabled={isSaving}
-            >
-              {isSaving ? "Saving…" : "Save and continue"}
-            </button>
-          </footer>
-        </fieldset>
-      </form>
+      {filtersOpen && (
+        <MarketFilterDialog
+          value={choice}
+          classes={classes}
+          show={{ legend: "Show", value: show, options: showOptions }}
+          onApply={(value, nextShow) => {
+            setChoice(value);
+            setShow(isShowFilter(nextShow) ? nextShow : "all");
+            setFiltersOpen(false);
+          }}
+          onClose={() => setFiltersOpen(false)}
+        />
+      )}
     </section>
   );
 }

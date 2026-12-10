@@ -5,58 +5,60 @@ import DeleteCareerModal from "./DeleteCareerModal";
 
 import type { DeleteCareerResult } from "../../types/settings/careerSettings.types";
 
-import "./CareerDangerZone.scss";
-
-interface CareerDangerZoneProps {
+interface Props {
   careerId: string;
   careerName: string;
+  brandLogoUrl: string | null;
   onDeleted: (result: DeleteCareerResult) => void;
 }
 
+// Danger zone (c-settings.html §4): the only way out of a save, behind the delete dialog
 export default function CareerDangerZone({
   careerId,
   careerName,
+  brandLogoUrl,
   onDeleted,
-}: CareerDangerZoneProps) {
+}: Props) {
   const headingId = useId();
   const [isOpen, setIsOpen] = useState(false);
 
-  function handleDeleted(result: DeleteCareerResult) {
-    setIsOpen(false);
-    onDeleted(result);
-  }
-
   return (
-    <section
-      className="career-danger-zone career-settings-screen__section"
-      aria-labelledby={headingId}
-    >
-      <header className="career-danger-zone__header">
+    <section className="settings-danger" aria-labelledby={headingId}>
+      <div className="settings-screen__shelf-head">
         <h2 id={headingId}>Danger zone</h2>
+      </div>
 
-        <p>
-          Permanently delete this career and its associated history. This action
-          cannot be undone.
-        </p>
-      </header>
+      <div className="settings-danger__box">
+        <div className="settings-danger__text">
+          <b>Delete this career</b>
+          <p>
+            Removes the save and everything it has on the record. It can&apos;t
+            be undone.
+          </p>
+        </div>
 
-      <button
-        className="career-danger-zone__button"
-        type="button"
-        aria-haspopup="dialog"
-        onClick={() => setIsOpen(true)}
-      >
-        <Trash2 size={16} aria-hidden="true" />
-        Delete career
-      </button>
+        <button
+          className="settings-danger__button"
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => setIsOpen(true)}
+        >
+          <Trash2 size={17} aria-hidden="true" />
+          Delete career
+        </button>
+      </div>
 
       {isOpen && (
         <DeleteCareerModal
           key={`delete:${careerId}:${careerName}`}
           careerId={careerId}
           careerName={careerName}
+          brandLogoUrl={brandLogoUrl}
           onClose={() => setIsOpen(false)}
-          onDeleted={handleDeleted}
+          onDeleted={(result) => {
+            setIsOpen(false);
+            onDeleted(result);
+          }}
         />
       )}
     </section>

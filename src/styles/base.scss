@@ -1,5 +1,25 @@
 @use "./tokens" as t;
 
+
+// Runtime design tokens. Outside a career the accent is the Wrestling Book gold;
+// .mygm-layout overrides --accent and --accent-on with the show colour.
+:root {
+  --bg: #{t.$background};
+  --card: #{t.$card};
+  --text: #{t.$text};
+  --muted: #{t.$text-muted};
+  --green: #{t.$success};
+  --display: #{t.$font-display};
+  --body: #{t.$font-body};
+
+  --accent: #{t.$brand};
+  --accent-on: #{t.$brand-ink};
+  --accent-text: #{t.$brand-text};
+  --accent-fill: #{t.$brand-fill};
+  --accent-soft: color-mix(in srgb, #f2c66d 38%, transparent);
+  --accent-tint: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
 *,
 *::before,
 *::after {
@@ -30,6 +50,7 @@ textarea {
 
 button,
 a,
+label,
 input,
 select,
 textarea {
@@ -61,4 +82,23 @@ img {
 ::selection {
   background: t.$brand;
   color: t.$brand-ink;
+}
+
+.cut-s {
+  @include t.cut-s;
+}
+
+// Shared entrance used by the enter() mixin in _tokens.scss
+@keyframes wb-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+// Shared skeleton shimmer used by the skeleton() mixin in _tokens.scss
+@keyframes wb-shimmer {
+  to {
+    background-position: -200% 0;
+  }
 }

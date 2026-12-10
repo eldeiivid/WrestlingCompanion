@@ -1,0 +1,611 @@
+@use "../../../../styles/tokens" as t;
+@use "../dashboard/dashboard";
+
+// Show history card (c-history.html). Rows: brand logo or main event faces, name, type, card size and
+// the rating on the right. The PLE closes its cycle on the ring texture; the lead card is the recap.
+@mixin face-fade {
+  -webkit-mask-image: linear-gradient(to top, transparent 0, #000 35%);
+  mask-image: linear-gradient(to top, transparent 0, #000 35%);
+}
+
+.show-card {
+  @include dashboard.scene("sp-match-2.webp");
+  @include dashboard.scene-link;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-height: 104px;
+  padding: 14px;
+
+  @media (min-width: t.$screen-md-min) {
+    gap: 18px;
+    min-height: 128px;
+    padding: 18px 20px;
+  }
+
+  &::before {
+    background: linear-gradient(
+      90deg,
+      var(--card) 40%,
+      color-mix(in srgb, var(--card) 75%, transparent) 70%,
+      color-mix(in srgb, var(--card) 45%, transparent)
+    );
+    opacity: 1;
+  }
+
+  &.is-ple {
+    background-image:
+      linear-gradient(var(--accent-tint), var(--accent-tint)),
+      url("../../../../assets//backgrounds//news-arena.png");
+    min-height: 120px;
+
+    @media (min-width: t.$screen-md-min) {
+      min-height: 170px;
+      padding: 22px 26px;
+    }
+
+    &::before {
+      background: linear-gradient(
+        90deg,
+        var(--card) 30%,
+        color-mix(in srgb, var(--card) 55%, transparent) 60%,
+        transparent
+      );
+    }
+  }
+
+  // ── Brand logo (no main event faces) ──
+  &__brand {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 56px;
+    height: 44px;
+    color: var(--accent-text);
+
+    @media (min-width: t.$screen-md-min) {
+      width: 84px;
+      height: 64px;
+
+      .is-ple > & {
+        width: 120px;
+        height: 84px;
+      }
+    }
+
+    img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.8));
+    }
+  }
+
+  // ── Main event faces ──
+  &__photos {
+    position: absolute;
+    z-index: -2;
+    inset: 0 0 35% 0;
+    display: flex;
+  }
+
+  &__side {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+
+    + .show-card__side {
+      margin-left: -8%;
+    }
+
+    img {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      @include face-fade;
+
+      + img {
+        margin-left: -38%;
+      }
+    }
+
+    &.is-grey img {
+      filter: grayscale(1) brightness(0.55);
+    }
+  }
+
+  &__vs {
+    @include dashboard.vs-art(60px, 74px);
+    z-index: -1;
+    top: 30%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  // Phones: the faces across the top, copy and rating underneath
+  &.has-faces {
+    flex-wrap: wrap;
+    align-items: flex-end;
+    padding-top: 120px;
+
+    &::before {
+      background: linear-gradient(
+        0deg,
+        var(--card) 40%,
+        color-mix(in srgb, var(--card) 55%, transparent) 62%,
+        transparent
+      );
+    }
+  }
+
+  // From tablets the faces sit behind the right half and stop before the rating
+  @media (min-width: t.$screen-md-min) {
+    &.has-faces {
+      flex-wrap: nowrap;
+      align-items: center;
+      padding-top: 18px;
+
+      &::before {
+        background: linear-gradient(
+          90deg,
+          var(--card) 36%,
+          color-mix(in srgb, var(--card) 40%, transparent) 46%,
+          transparent 60%,
+          color-mix(in srgb, var(--card) 70%, transparent) calc(100% - 170px),
+          var(--card) calc(100% - 130px)
+        );
+      }
+    }
+
+    &.has-faces &__photos {
+      inset: 0 150px 0 40%;
+    }
+
+    &.has-faces &__vs {
+      top: 42%;
+      left: calc(40% + (60% - 150px) / 2);
+    }
+
+    &.has-faces &__score {
+      position: relative;
+      padding-left: 14px;
+    }
+
+    &.is-ple.has-faces {
+      padding-top: 22px;
+
+      &::before {
+        background: linear-gradient(
+          90deg,
+          var(--card) 32%,
+          color-mix(in srgb, var(--card) 40%, transparent) 42%,
+          transparent 56%,
+          color-mix(in srgb, var(--card) 70%, transparent) calc(100% - 210px),
+          var(--card) calc(100% - 170px)
+        );
+      }
+    }
+
+    &.is-ple.has-faces &__photos {
+      inset: 0 190px 0 38%;
+    }
+
+    &.is-ple.has-faces &__vs {
+      left: calc(38% + (62% - 190px) / 2);
+      width: 84px;
+      height: 102px;
+    }
+  }
+
+  // ── Copy ──
+  &__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    margin-right: auto;
+  }
+
+  &__tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+  }
+
+  &__pill {
+    @include dashboard.pill;
+    white-space: nowrap;
+
+    &.is-hot {
+      @include dashboard.pill(true);
+    }
+  }
+
+  &__kick {
+    @include dashboard.kick;
+  }
+
+  &__label {
+    padding: 5px 12px;
+    background: var(--accent-fill);
+    color: var(--accent-on);
+    @include t.display(800, false);
+    font-size: 14px;
+  }
+
+  h3 {
+    font-size: 26px;
+    line-height: 0.9;
+
+    @media (min-width: t.$screen-md-min) {
+      font-size: 30px;
+
+      .is-ple & {
+        font-size: 40px;
+      }
+    }
+  }
+
+  &__size {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  &__main {
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    b {
+      color: var(--text);
+      font-weight: 600;
+    }
+  }
+
+  // ── Rating ──
+  &__score {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    text-shadow: 0 2px 10px #000;
+  }
+
+  &__rating {
+    @include t.display;
+    font-size: 30px;
+    line-height: 0.9;
+
+    @media (min-width: t.$screen-md-min) {
+      font-size: 34px;
+
+      .is-ple & {
+        font-size: 46px;
+      }
+    }
+
+    small {
+      display: none;
+      color: var(--muted);
+      font-size: 15px;
+      font-style: normal;
+
+      @media (min-width: t.$screen-md-min) {
+        display: inline;
+      }
+    }
+  }
+
+  &__unrated {
+    color: var(--muted);
+    @include t.display(700, false);
+    font-size: 14px;
+  }
+
+  &__meter {
+    display: inline-flex;
+    gap: 3px;
+
+    span {
+      position: relative;
+      overflow: hidden;
+      width: 10px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      transform: skewX(-20deg);
+
+      @media (min-width: t.$screen-md-min) {
+        width: 16px;
+        height: 8px;
+      }
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        width: var(--fill, 0%);
+        background: var(--accent-fill);
+      }
+    }
+  }
+
+  &__go {
+    display: none;
+    flex: none;
+    color: var(--muted);
+
+    @media (min-width: t.$screen-md-min) {
+      display: block;
+    }
+  }
+
+  &:hover &__go {
+    color: var(--accent-text);
+  }
+
+  &__sr {
+    @include dashboard.sr-only;
+  }
+
+  // ── Lead: the latest show recap ──
+  &.is-lead {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    padding: 150px 18px 18px;
+    transition: none;
+
+    &:hover {
+      transform: none;
+      box-shadow: none;
+    }
+
+    &.has-faces {
+      flex-wrap: nowrap;
+      padding-top: 190px;
+
+      &::before {
+        background: linear-gradient(
+          0deg,
+          var(--card) 45%,
+          color-mix(in srgb, var(--card) 55%, transparent) 70%,
+          transparent
+        );
+      }
+    }
+
+    &::before {
+      background: linear-gradient(
+        0deg,
+        var(--card) 45%,
+        color-mix(in srgb, var(--card) 55%, transparent) 70%,
+        transparent
+      );
+    }
+
+    .show-card__brand {
+      position: absolute;
+      z-index: -1;
+      top: 22px;
+      left: 50%;
+      width: 60%;
+      height: 110px;
+      transform: translateX(-50%);
+
+      svg {
+        width: 72px;
+        height: 72px;
+      }
+    }
+
+    .show-card__photos {
+      inset: 0 0 45% 0;
+    }
+
+    .show-card__vs {
+      top: 24%;
+      width: 76px;
+      height: 92px;
+    }
+
+    .show-card__copy {
+      gap: 10px;
+      margin: 0;
+    }
+
+    h2 {
+      margin: 0;
+      @include t.display;
+      font-size: 56px;
+      line-height: 0.85;
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.8);
+    }
+
+    .show-card__size {
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .show-card__main {
+      font-size: 15px;
+      white-space: normal;
+    }
+
+    .show-card__score {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: color-mix(in srgb, var(--card) 70%, transparent);
+      backdrop-filter: blur(6px);
+    }
+
+    .show-card__rating {
+      font-size: 44px;
+
+      small {
+        display: inline;
+        font-size: 20px;
+      }
+    }
+
+    .show-card__meter span {
+      width: 18px;
+      height: 9px;
+    }
+
+    @media (min-width: t.$screen-md-min) {
+      flex-direction: row;
+      align-items: flex-end;
+      gap: 24px;
+      min-height: 340px;
+      padding: 30px;
+
+      &::before {
+        background:
+          linear-gradient(
+            90deg,
+            var(--card) 30%,
+            color-mix(in srgb, var(--card) 65%, transparent) 55%,
+            transparent 85%
+          ),
+          linear-gradient(
+            0deg,
+            color-mix(in srgb, var(--card) 80%, transparent),
+            transparent 55%
+          );
+      }
+
+      // The shade only covers the copy: it is gone before the faces start (40%)
+      &.has-faces::before {
+        background:
+          linear-gradient(
+            90deg,
+            var(--card) 22%,
+            color-mix(in srgb, var(--card) 55%, transparent) 33%,
+            transparent 42%
+          ),
+          linear-gradient(
+            0deg,
+            color-mix(in srgb, var(--card) 70%, transparent),
+            transparent 30%
+          );
+      }
+
+      &.has-faces .show-card__copy {
+        text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+      }
+
+      &.has-faces {
+        padding-top: 30px;
+      }
+
+      .show-card__brand {
+        top: 26px;
+        right: 5%;
+        left: auto;
+        width: 30%;
+        height: 52%;
+        transform: none;
+        justify-items: end;
+
+        img {
+          object-position: right center;
+        }
+      }
+
+      .show-card__photos {
+        inset: 0 230px 0 40%;
+      }
+
+      .show-card__vs {
+        top: 42%;
+        left: calc(40% + (60% - 230px) / 2);
+        width: 120px;
+        height: 146px;
+      }
+
+      .show-card__copy {
+        margin-right: auto;
+      }
+
+      h2 {
+        font-size: clamp(52px, 6vw, 84px);
+      }
+
+      .show-card__score {
+        flex-direction: column;
+        align-items: flex-end;
+        align-self: flex-end;
+        padding: 14px 18px;
+      }
+
+      .show-card__rating {
+        font-size: 64px;
+
+        small {
+          font-size: 22px;
+        }
+      }
+
+      .show-card__meter span {
+        width: 22px;
+        height: 10px;
+      }
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  &__button {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 46px;
+    padding: 10px 20px;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text);
+    @include t.display(800, false);
+    font-size: 15px;
+    text-decoration: none;
+    white-space: nowrap;
+
+    @media (min-width: t.$screen-md-min) {
+      flex: none;
+    }
+
+    &.is-primary {
+      background: var(--accent-fill);
+      color: var(--accent-on);
+      @include t.cut-s;
+    }
+
+    &:hover {
+      filter: brightness(1.12);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-text);
+      outline-offset: 3px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}

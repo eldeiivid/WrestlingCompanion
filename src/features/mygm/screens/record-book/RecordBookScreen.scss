@@ -1,122 +1,150 @@
 @use "../../../../styles/tokens" as t;
 
-.record-book-screen {
-  --records-ink: color-mix(in srgb, var(--career-accent, #{t.$accent}) 60%, #{t.$text});
-
-  container-type: inline-size;
+// Record Book (c-record-book.html §1–§2): head, sections and the record chips
+.record-book {
+  @include t.enter;
   display: grid;
-  gap: 22px;
-  width: 100%;
-  max-width: 1200px;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
+  width: 100%;
 
-  &__header {
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 6px 16px;
+    margin: 6px 0 18px;
+
     h1 {
       margin: 0;
-      font-size: clamp(1.875rem, 4vw, 2.625rem);
-      font-weight: 700;
-      line-height: 1.15;
-      letter-spacing: -0.045em;
+      @include t.display;
+      font-size: 44px;
+      line-height: 0.9;
+
+      @media (min-width: t.$screen-md-min) {
+        font-size: 56px;
+      }
     }
   }
 
-  &__eyebrow {
-    margin: 0 0 8px;
-    color: #e2c58a;
-    font-size: 0.6875rem;
-    font-weight: 650;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+  &__sub {
+    flex-basis: 100%;
+    color: var(--muted);
+    font-size: 14px;
+
+    @media (min-width: t.$screen-md-min) {
+      flex-basis: auto;
+      padding-bottom: 4px;
+    }
+
+    b {
+      color: var(--text);
+      font-weight: 600;
+    }
   }
 
-  &__description {
-    max-width: 60ch;
-    margin: 10px 0 0;
-    color: t.$text-muted;
-    font-size: 0.875rem;
-    line-height: 1.6;
-  }
-
+  // Same tabs as Rivalries: display type with a slanted underline
   &__sections {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    border-bottom: 1px solid rgba(t.$text, 0.12);
-  }
-
-  &__section-button,
-  &__records button {
-    min-width: 0;
-    min-height: 44px;
-    border: 0;
-    background: transparent;
-    color: t.$text-muted;
-    font: inherit;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    line-height: 1.45;
-    overflow-wrap: anywhere;
-    cursor: pointer;
-
-    &:hover {
-      color: t.$text;
-      background: rgba(t.$text, 0.04);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--records-ink);
-      outline-offset: -2px;
-    }
-  }
-
-  &__section-button {
     display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 10px;
-    border-bottom: 2px solid transparent;
-    text-align: start;
+    gap: 2px;
+    margin: 0 -8px;
+    overflow-x: auto;
+    scrollbar-width: none;
 
-    svg {
-      flex-shrink: 0;
-      width: 17px;
-    }
+    button {
+      position: relative;
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px;
+      background: none;
+      border: 0;
+      color: var(--muted);
+      @include t.display;
+      font-size: 18px;
+      white-space: nowrap;
+      cursor: pointer;
 
-    &[aria-pressed="true"] {
-      border-color: var(--records-ink);
-      color: var(--records-ink);
+      @media (min-width: t.$screen-md-min) {
+        padding: 10px 16px;
+        font-size: 20px;
+      }
+
+      svg {
+        display: none;
+
+        @media (min-width: t.$screen-md-min) {
+          display: block;
+        }
+      }
+
+      &:hover {
+        color: var(--text);
+      }
+
+      &[aria-pressed="true"] {
+        color: var(--text);
+
+        &::after {
+          content: "";
+          position: absolute;
+          right: 10px;
+          bottom: 0;
+          left: 10px;
+          height: 4px;
+          background: var(--accent-fill);
+          transform: skewX(-20deg);
+        }
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--accent-text);
+        outline-offset: -2px;
+      }
     }
   }
 
   &__records {
     display: flex;
-    flex-wrap: wrap;
-    gap: 4px 8px;
-    margin-top: -8px;
+    gap: 6px;
+    margin: 14px -16px 0;
+    padding-inline: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    @media (min-width: t.$screen-md-min) {
+      flex-wrap: wrap;
+      margin-inline: 0;
+      padding-inline: 0;
+    }
 
     button {
-      padding: 7px 12px;
-      border-radius: 9px;
+      flex: none;
+      min-height: 40px;
+      padding: 4px 16px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 0;
+      border-radius: 999px;
+      color: var(--muted);
+      @include t.display(700, false);
+      font-size: 15px;
+      cursor: pointer;
+
+      &:hover {
+        color: var(--text);
+      }
 
       &[aria-pressed="true"] {
-        background: color-mix(in srgb, var(--records-ink) 13%, transparent);
-        color: var(--records-ink);
+        background: var(--accent-fill);
+        color: var(--accent-on);
       }
-    }
-  }
 
-  &__rankings {
-    min-width: 0;
-  }
-
-  @container (min-width: 600px) {
-    &__sections {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 16px;
-    }
-
-    &__section-button {
-      padding-inline: 14px;
+      &:focus-visible {
+        outline: 2px solid var(--accent-text);
+        outline-offset: 2px;
+      }
     }
   }
 }

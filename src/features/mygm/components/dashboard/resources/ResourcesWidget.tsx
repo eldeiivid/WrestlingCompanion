@@ -1,14 +1,6 @@
 import { useCallback, useId, useState } from "react";
+import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import {
-  ArrowDownRight,
-  ArrowRight,
-  ArrowUpRight,
-  LoaderCircle,
-  Minus,
-  UsersRound,
-  Wallet,
-} from "lucide-react";
 
 import { useMyGmCareerPath } from "../../../hooks/useMyGmCareerPath";
 import { useResourceQuery } from "../../../hooks/resources/useResourceQuery";
@@ -30,163 +22,184 @@ interface ResourcesWidgetProps {
   fansTotal: string;
 }
 
-function ResourceSummary({ overview }: { overview: ResourceOverview }) {
+const minBig = (values: bigint[]) =>
+  values.reduce((a, b) => (a < b ? a : b), values[0] ?? 0n);
+const maxBig = (values: bigint[]) =>
+  values.reduce((a, b) => (a > b ? a : b), values[0] ?? 0n);
+
+// Budget: closing balance as a line, last 10 weeks. Coordinates are the only floats; totals stay BigInt.
+function BudgetLine({
+  overview,
+  chartId,
+}: {
+  overview: ResourceOverview;
+  chartId: string;
+}) {
+  const weeks = overview.weeks.slice(-10);
+  const totals = weeks.map((week) => BigInt(week.closing_total));
+  const minimum = minBig(totals).toString();
+  const maximum = maxBig(totals).toString();
+  const x = (index: number) =>
+    weeks.length <= 1 ? 150 : (index * 300) / (weeks.length - 1);
+  const y = (total: string) =>
+    74 - resourceChartRatio(total, minimum, maximum) * 64;
+  const points = weeks
+    .map((week, index) => `${x(index)},${y(week.closing_total)}`)
+    .join(" ");
+
+  return (
+    <svg
+      className="resources-widget__line"
+      viewBox="0 0 300 80"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={`${chartId}-fill`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="currentColor" stopOpacity="0.35" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <polygon
+        points={`${x(0)},80 ${points} ${x(weeks.length - 1)},80`}
+        fill={`url(#${chartId}-fill)`}
+      />
+      <polyline
+        points={points}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  );
+}
+
+// Fans: closing audience as bars from zero, last 10 weeks. The current week is provisional.
+function FansBars({ overview }: { overview: ResourceOverview }) {
+  const weeks = overview.weeks.slice(-10);
+  const totals = weeks.map((week) => BigInt(week.closing_total));
+  const floor = minBig([0n, ...totals]).toString();
+  const maximum = maxBig(totals).toString();
+
+  return (
+    <div className="resources-widget__bars" aria-hidden="true">
+      {weeks.map((week) => (
+        <span
+          key={week.tick}
+          className={week.is_current ? "is-current" : undefined}
+          style={{
+            height: `${8 + resourceChartRatio(week.closing_total, floor, maximum) * 92}%`,
+          }}
+          title={`Week ${week.week} · ${formatResource(week.closing_total, "fans")}`}
+        />
+      ))}
+    </div>
+  );
+}
+
+function ResourceCard({ overview }: { overview: ResourceOverview }) {
   const careerPath = useMyGmCareerPath();
   const chartId = useId();
   const isMoney = overview.resource === "money";
   const title = isMoney ? "Budget" : "Fans";
-  const Icon = isMoney ? Wallet : UsersRound;
   const comparison = overview.completed_comparison;
-  const decreasing =
-    comparison !== null && BigInt(comparison.absolute_change) < 0n;
-  const unchanged = comparison !== null && BigInt(comparison.absolute_change) === 0n;
-  const TrendIcon = unchanged ? Minus : decreasing ? ArrowDownRight : ArrowUpRight;
+  const change = comparison ? BigInt(comparison.absolute_change) : 0n;
+  const trend = !comparison
+    ? "pending"
+    : change > 0n
+      ? "up"
+      : change < 0n
+        ? "down"
+        : "flat";
   const weeks = overview.weeks.slice(-10);
-  const totals = weeks.map((week) => BigInt(week.closing_total));
-  const minimum = totals.reduce((a, b) => (a < b ? a : b), totals[0] ?? 0n);
-  const maximum = totals.reduce((a, b) => (a > b ? a : b), totals[0] ?? 0n);
-  const x = (index: number) =>
-    weeks.length <= 1 ? 160 : 8 + (index * 304) / (weeks.length - 1);
-  const y = (total: string) =>
-    72 - resourceChartRatio(total, minimum.toString(), maximum.toString()) * 56;
-  const points = weeks
-    .map((week, index) => `${x(index)},${y(week.closing_total)}`)
-    .join(" ");
+  const first = weeks[0];
   const latest = weeks[weeks.length - 1];
+  const total = formatResource(overview.current_total, overview.resource);
 
   return (
-    <article
-      className={`resources-widget__card resources-widget__card--${overview.resource}`}
-      aria-labelledby={`${chartId}-heading`}
+    <Link
+      className="resources-widget__card"
+      to={`${careerPath}/${isMoney ? "budget" : "fans"}`}
     >
-      <div className="resources-widget__card-header">
-        <span className="resources-widget__icon">
-          <Icon size={24} aria-hidden="true" />
-        </span>
-        <h3 id={`${chartId}-heading`}>{title}</h3>
-        <span className="resources-widget__period">
+      <span className="resources-widget__top">
+        <span className="resources-widget__kick">{title}</span>
+        <span className="resources-widget__pill">
           Week {overview.current_week.week} · In progress
         </span>
-      </div>
+      </span>
 
-      <p className="resources-widget__total">
-        {formatResource(overview.current_total, overview.resource)}
-      </p>
+      <span
+        className="resources-widget__total"
+        style={{ "--total-chars": total.length } as CSSProperties}
+      >
+        {total}
+      </span>
 
-      {comparison ? (
-        <div
-          className={`resources-widget__comparison${decreasing ? " resources-widget__comparison--negative" : unchanged ? " resources-widget__comparison--unchanged" : ""}`}
-        >
-          <p>
-            <TrendIcon size={20} aria-hidden="true" />
+      <span className="resources-widget__delta" data-trend={trend}>
+        {comparison ? (
+          <>
+            <span aria-hidden="true">
+              {trend === "up" ? "▲" : trend === "down" ? "▼" : "■"}
+            </span>{" "}
             {formatResource(
               comparison.absolute_change,
               overview.resource,
               true,
             )}
-            {comparison.percentage_change !== null && (
-              <span>({formatResourcePercentage(comparison.percentage_change)}%)</span>
-            )}
-          </p>
-          <span>Last completed week vs previous</span>
-          <small>
-            {formatResourceWeek(comparison.previous_tick)} →{" "}
-            {formatResourceWeek(comparison.current_tick)}
-          </small>
-        </div>
-      ) : (
-        <div className="resources-widget__comparison resources-widget__comparison--empty">
-          <p>Weekly comparison pending</p>
-          <span>Available after two completed weeks.</span>
-        </div>
-      )}
+            {comparison.percentage_change !== null &&
+              ` (${formatResourcePercentage(comparison.percentage_change)}%)`}
+            <small>
+              {" "}
+              ·{" "}
+              {formatResourceWeek(comparison.previous_tick).replace(
+                /^Season \d+ · /,
+                "",
+              )}{" "}
+              →{" "}
+              {formatResourceWeek(comparison.current_tick).replace(
+                /^Season \d+ · /,
+                "",
+              )}
+            </small>
+          </>
+        ) : (
+          <>
+            Weekly comparison pending <small>· after two completed weeks</small>
+          </>
+        )}
+      </span>
 
-      {latest && (
-        <div className="resources-widget__chart">
-          <svg
-            viewBox="0 0 320 90"
-            preserveAspectRatio="none"
-            role="img"
-            aria-labelledby={`${chartId}-title ${chartId}-description`}
-          >
-            <title id={`${chartId}-title`}>
-              {title}: last {weeks.length}{" "}
-              {weeks.length === 1 ? "week" : "weeks"}
-            </title>
-            <desc id={`${chartId}-description`}>
-              {formatResourceWeek(weeks[0].tick)} through{" "}
-              {formatResourceWeek(latest.tick)}. Closing total{" "}
-              {formatResource(latest.closing_total, overview.resource)}. The
-              current week is provisional. Open the {title.toLowerCase()} screen
-              for exact weekly data.
-            </desc>
-            <defs>
-              <linearGradient
-                id={`${chartId}-fill`}
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
-              >
-                <stop offset="0%" stopColor="currentColor" stopOpacity="0.2" />
-                <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            <line
-              x1="8"
-              x2="312"
-              y1="80"
-              y2="80"
-              className="resources-widget__baseline"
-            />
-            <polygon
-              points={`${x(0)},80 ${points} ${x(weeks.length - 1)},80`}
-              fill={`url(#${chartId}-fill)`}
-            />
-            <polyline
-              points={points}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              vectorEffect="non-scaling-stroke"
-              strokeLinejoin="round"
-            />
-            <circle
-              cx={x(weeks.length - 1)}
-              cy={y(latest.closing_total)}
-              r="4"
-              fill="currentColor"
-            />
-          </svg>
-          <div className="resources-widget__timeline" aria-hidden="true"><span title={formatResourceWeek(weeks[0].tick)}>Week {weeks[0].week}</span>{weeks.length > 1 && <span title={formatResourceWeek(latest.tick)}>Week {latest.week}</span>}</div>
-          <span>
-            Last {weeks.length} {weeks.length === 1 ? "week" : "weeks"} ·
-            Current week provisional
-          </span>
-        </div>
-      )}
-
-      <div className="resources-widget__current">
-        <span>This week so far</span>
-        <strong>
-          {formatResource(
-            overview.current_week.net_change,
-            overview.resource,
-            true,
+      {weeks.length > 1 && (
+        <span className="resources-widget__chart">
+          {isMoney ? (
+            <BudgetLine overview={overview} chartId={chartId} />
+          ) : (
+            <FansBars overview={overview} />
           )}
-        </strong>
-      </div>
-      <Link
-        className="resources-widget__link"
-        to={`${careerPath}/${isMoney ? "budget" : "fans"}`}
-      >
-        View {title.toLowerCase()}
-        <ArrowRight size={16} aria-hidden="true" />
-      </Link>
-    </article>
+        </span>
+      )}
+
+      <span className="resources-widget__meta">
+        <span>{first ? `Week ${first.week}` : ""}</span>
+        <span>
+          This week so far{" "}
+          <b>
+            {formatResource(
+              overview.current_week.net_change,
+              overview.resource,
+              true,
+            )}
+          </b>
+        </span>
+        <span>{latest && latest !== first ? `Week ${latest.week}` : ""}</span>
+      </span>
+    </Link>
   );
 }
 
+// Dashboard · Budget & Fans (STYLE-GUIDE §7 · c-dashboard.html). Each card opens its resource screen.
 export default function ResourcesWidget({
   careerId,
   currentTick,
@@ -219,18 +232,21 @@ export default function ResourcesWidget({
       aria-labelledby={headingId}
       aria-busy={loading}
     >
-      <header className="resources-widget__header">
-        <div>
-          <h2 id={headingId}>Budget &amp; Fans</h2>
-          <p>Your balance and audience, week by week.</p>
-        </div>
+      <header className="resources-widget__head">
+        <h2 id={headingId}>Budget &amp; Fans</h2>
+        <span>Your balance and audience, week by week</span>
       </header>
+
       {loading && (
-        <div className="resources-widget__state">
-          <LoaderCircle className="resources-widget__spinner" size={20} aria-hidden="true" />
-          <p role="status">Loading budget and fans…</p>
+        <div className="resources-widget__grid">
+          <span className="resources-widget__skeleton" />
+          <span className="resources-widget__skeleton" />
+          <p className="resources-widget__sr" role="status">
+            Loading budget and fans…
+          </p>
         </div>
       )}
+
       {error && (
         <div className="resources-widget__state">
           <p role="alert">{error}</p>
@@ -242,10 +258,11 @@ export default function ResourcesWidget({
           </button>
         </div>
       )}
+
       {data && (
         <div className="resources-widget__grid">
-          <ResourceSummary overview={data.budget} />
-          <ResourceSummary overview={data.fans} />
+          <ResourceCard overview={data.budget} />
+          <ResourceCard overview={data.fans} />
         </div>
       )}
     </section>

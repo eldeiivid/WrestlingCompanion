@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Check, CircleAlert, LoaderCircle, UserPlus, X } from "lucide-react";
+import { Check, CircleAlert, LoaderCircle } from "lucide-react";
 
 import { useSignWrestler } from "../../hooks/market/useSignWrestler";
 
@@ -9,12 +9,14 @@ import type {
   SignWrestlerResult,
 } from "../../types/market/marketContracts.types";
 
-import "./SignWrestlerModal.scss";
+import ContractModalHead from "./ContractModalHead";
+import { formatShortTick } from "../roster/profile/profileFormat";
 
 interface SignWrestlerModalProps {
   careerId: string;
   wrestler: SigningWrestlerReference;
   wrestlerName: string;
+  wrestlerImage?: string | null;
   currentTick: number;
   financesEnabled: boolean;
   budgetAvailable: string;
@@ -29,13 +31,6 @@ const currencyFormatter = new Intl.NumberFormat("en-US", {
   currency: "USD",
   maximumFractionDigits: 0,
 });
-
-function formatPeriod(tick: number): string {
-  const season = Math.floor((tick - 1) / 50) + 1;
-  const week = ((tick - 1) % 50) + 1;
-
-  return `Season ${season} · Week ${week}`;
-}
 
 function isOutsideDialog(
   dialog: HTMLDialogElement,
@@ -56,6 +51,7 @@ export default function SignWrestlerModal({
   careerId,
   wrestler,
   wrestlerName,
+  wrestlerImage = null,
   currentTick,
   financesEnabled,
   budgetAvailable,
@@ -204,7 +200,7 @@ export default function SignWrestlerModal({
   return (
     <dialog
       ref={dialogRef}
-      className="sign-wrestler-modal"
+      className="contract-modal"
       aria-labelledby={headingId}
       aria-describedby={descriptionId}
       onCancel={(event) => {
@@ -229,167 +225,200 @@ export default function SignWrestlerModal({
         }
       }}
     >
-      <header className="sign-wrestler-modal__header">
-        <div>
-          <h2 id={headingId}>Sign wrestler</h2>
-          <p>{wrestlerName}</p>
-        </div>
-
-        <button
-          className="sign-wrestler-modal__close"
-          type="button"
-          aria-label="Close signing form"
-          disabled={isSigning}
-          onClick={requestClose}
-        >
-          <X size={20} aria-hidden="true" />
-        </button>
-      </header>
+      <ContractModalHead
+        headingId={headingId}
+        action="Sign wrestler"
+        wrestlerName={wrestlerName}
+        wrestlerImage={wrestlerImage}
+        closeLabel="Close signing form"
+        isBusy={isSigning}
+        onClose={requestClose}
+      />
 
       <form
-        className="sign-wrestler-modal__form"
+        className="contract-modal__form"
         onSubmit={handleSubmit}
         aria-busy={isSigning}
       >
-        <p id={descriptionId} className="sign-wrestler-modal__description">
-          Enter the contract details shown in your game.
-        </p>
+        <div className="contract-modal__scroll">
+          <p id={descriptionId} className="contract-modal__intro">
+            Enter the contract details shown in your game. The contract starts
+            this week.
+          </p>
 
-        <fieldset className="sign-wrestler-modal__fields" disabled={isSigning}>
-          <legend className="sign-wrestler-modal__legend">
-            Contract details
-          </legend>
+          <fieldset className="contract-modal__fields" disabled={isSigning}>
+            <legend className="contract-modal__legend">Contract details</legend>
 
-          <label className="sign-wrestler-modal__field">
-            <span>Contract length (weeks)</span>
-
-            <input
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]+"
-              maxLength={10}
-              value={weeks}
-              required
-              autoFocus
-              placeholder="Enter the number of weeks"
-              aria-invalid={weeks !== "" && !hasValidWeeks}
-              aria-describedby={weeks !== "" && !hasValidWeeks ? weeksErrorId : undefined}
-              onChange={(event) => {
-                setWeeks(event.target.value);
-                clearError();
-              }}
-            />
-          </label>
-
-          {financesEnabled && (
-            <label className="sign-wrestler-modal__field">
-              <span>Signing cost</span>
-
-              <input
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]+"
-                maxLength={19}
-                value={cost}
-                required
-                placeholder="Enter the cost from your game"
-                aria-invalid={cost !== "" && (!hasValidCost || exceedsBudget)}
-                aria-describedby={cost !== "" && !hasValidCost
-                  ? costErrorId : exceedsBudget ? budgetErrorId : undefined}
-                onChange={(event) => {
-                  setCost(event.target.value);
-                  clearError();
-                }}
-              />
-
-              <span className="sign-wrestler-modal__hint">
-                Available budget:{" "}
-                {currencyFormatter.format(BigInt(budgetAvailable))}
+            <label className="contract-modal__field">
+              <span>Contract length</span>
+              <span className="contract-modal__input">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]+"
+                  maxLength={10}
+                  value={weeks}
+                  required
+                  autoFocus
+                  placeholder="0"
+                  aria-invalid={weeks !== "" && !hasValidWeeks}
+                  aria-describedby={
+                    weeks !== "" && !hasValidWeeks ? weeksErrorId : undefined
+                  }
+                  onChange={(event) => {
+                    setWeeks(event.target.value);
+                    clearError();
+                  }}
+                />
+                <i aria-hidden="true">weeks</i>
               </span>
             </label>
-          )}
-        </fieldset>
 
-        {weeks !== "" && !hasValidWeeks && (
-          <p className="sign-wrestler-modal__error" role="alert" id={weeksErrorId}>
-            Enter a valid contract length of at least one week.
-          </p>
-        )}
-
-        {financesEnabled && cost !== "" && !hasValidCost && (
-          <p className="sign-wrestler-modal__error" role="alert" id={costErrorId}>
-            Enter a whole signing cost between 0 and 9,223,372,036,854,775,807.
-          </p>
-        )}
-
-        {exceedsBudget && (
-          <p className="sign-wrestler-modal__error" role="alert" id={budgetErrorId}>
-            The signing cost exceeds the available budget.
-          </p>
-        )}
-
-        {endTick !== null && (
-          <div className="sign-wrestler-modal__summary">
-            <h3>Contract summary</h3>
-            <p>
-              Starts: <strong>{formatPeriod(currentTick)}</strong>
-            </p>
-
-            <p>
-              Last contracted week: <strong>{formatPeriod(endTick)}</strong>
-            </p>
-            {financesEnabled && hasValidCost && (
-              <>
-                <p>
-                  Signing cost
-                  <strong>{currencyFormatter.format(BigInt(cost))}</strong>
-                </p>
-                <p className={exceedsBudget ? "sign-wrestler-modal__over-budget" : undefined}>
-                  {exceedsBudget ? "Over budget" : "Budget after signing"}
-                  <strong>
-                    {currencyFormatter.format(exceedsBudget
-                      ? BigInt(cost) - BigInt(budgetAvailable)
-                      : BigInt(budgetAvailable) - BigInt(cost))}
-                  </strong>
-                </p>
-              </>
+            {financesEnabled && (
+              <label className="contract-modal__field">
+                <span>Signing cost</span>
+                <span className="contract-modal__input">
+                  <i aria-hidden="true">$</i>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]+"
+                    maxLength={19}
+                    value={cost}
+                    required
+                    placeholder="Cost from your game"
+                    aria-invalid={
+                      cost !== "" && (!hasValidCost || exceedsBudget)
+                    }
+                    aria-describedby={
+                      cost !== "" && !hasValidCost
+                        ? costErrorId
+                        : exceedsBudget
+                          ? budgetErrorId
+                          : undefined
+                    }
+                    onChange={(event) => {
+                      setCost(event.target.value);
+                      clearError();
+                    }}
+                  />
+                </span>
+                <span className="contract-modal__hint">
+                  Available budget:{" "}
+                  {currencyFormatter.format(BigInt(budgetAvailable))}
+                </span>
+              </label>
             )}
-          </div>
-        )}
+          </fieldset>
 
-        {errorMessage && (
-          <p className="sign-wrestler-modal__error" role="alert">
-            {errorMessage}
+          {weeks !== "" && !hasValidWeeks && (
+            <p className="contract-modal__error" role="alert" id={weeksErrorId}>
+              Enter a valid contract length of at least one week.
+            </p>
+          )}
+
+          {financesEnabled && cost !== "" && !hasValidCost && (
+            <p className="contract-modal__error" role="alert" id={costErrorId}>
+              Enter a whole signing cost between 0 and
+              9,223,372,036,854,775,807.
+            </p>
+          )}
+
+          {exceedsBudget && (
+            <p
+              className="contract-modal__error"
+              role="alert"
+              id={budgetErrorId}
+            >
+              The signing cost exceeds the available budget.
+            </p>
+          )}
+
+          {endTick !== null && (
+            <section className="contract-modal__receipt" aria-live="polite">
+              <h3>Contract summary</h3>
+              <dl>
+                <div>
+                  <dt>Starts</dt>
+                  <dd>{formatShortTick(currentTick)}</dd>
+                </div>
+                <div>
+                  <dt>Contract until</dt>
+                  <dd>{formatShortTick(endTick)}</dd>
+                </div>
+                {financesEnabled && hasValidCost && (
+                  <>
+                    <div>
+                      <dt>Signing cost</dt>
+                      <dd>{currencyFormatter.format(BigInt(cost))}</dd>
+                    </div>
+                    <div className={exceedsBudget ? "is-over" : undefined}>
+                      <dt>
+                        {exceedsBudget ? "Over budget by" : "Budget after"}
+                      </dt>
+                      <dd>
+                        {currencyFormatter.format(
+                          exceedsBudget
+                            ? BigInt(cost) - BigInt(budgetAvailable)
+                            : BigInt(budgetAvailable) - BigInt(cost),
+                        )}
+                      </dd>
+                    </div>
+                  </>
+                )}
+              </dl>
+            </section>
+          )}
+
+          {errorMessage && (
+            <p className="contract-modal__error" role="alert">
+              {errorMessage}
+            </p>
+          )}
+
+          <p
+            className={`contract-modal__ready${canSubmit ? " is-ready" : ""}`}
+            id={readinessId}
+          >
+            {canSubmit ? (
+              <Check size={16} aria-hidden="true" />
+            ) : (
+              <CircleAlert size={16} aria-hidden="true" />
+            )}
+            {isSigning
+              ? "Signing this wrestler…"
+              : !hasValidWeeks
+                ? "Enter a valid contract length to continue."
+                : financesEnabled && !hasValidCost
+                  ? "Enter the signing cost from your game. Use 0 if it is free."
+                  : exceedsBudget
+                    ? "Reduce the signing cost to fit your available budget."
+                    : "Contract details are ready. Confirm to add this wrestler to your roster."}
           </p>
-        )}
+        </div>
 
-        <p className={`sign-wrestler-modal__readiness${canSubmit ? " sign-wrestler-modal__readiness--ready" : ""}`} id={readinessId}>
-          {canSubmit ? <Check size={16} aria-hidden="true" /> : <CircleAlert size={16} aria-hidden="true" />}
-          {isSigning ? "Signing this wrestler…"
-            : !hasValidWeeks ? "Enter a valid contract length to continue."
-              : financesEnabled && !hasValidCost ? "Enter the signing cost from your game. Use 0 if it is free."
-                : exceedsBudget ? "Reduce the signing cost to fit your available budget."
-                  : "Contract details are ready. Confirm to add this wrestler to your roster."}
-        </p>
-
-        <footer className="sign-wrestler-modal__actions">
+        <footer className="contract-modal__actions">
           <button
-            className="sign-wrestler-modal__button"
+            className="contract-modal__button"
             type="button"
             disabled={isSigning}
             onClick={requestClose}
           >
             Cancel
           </button>
-
           <button
-            className="sign-wrestler-modal__button sign-wrestler-modal__button--primary"
+            className="contract-modal__button is-primary"
             type="submit"
             disabled={!canSubmit || isSigning}
             aria-describedby={readinessId}
           >
-            {isSigning ? <LoaderCircle className="sign-wrestler-modal__spinner" size={17} aria-hidden="true" />
-              : <UserPlus size={17} aria-hidden="true" />}
+            {isSigning && (
+              <LoaderCircle
+                className="contract-modal__spinner"
+                size={17}
+                aria-hidden="true"
+              />
+            )}
             {isSigning ? "Signing…" : "Sign wrestler"}
           </button>
         </footer>

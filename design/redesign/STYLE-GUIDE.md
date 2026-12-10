@@ -104,7 +104,9 @@ Al implementar: autoalojar las fuentes (p. ej. `@fontsource`) para que la PWA no
 - **Radio:** 4 px en tarjetas y filas; 6 px en modales; 14 px solo en la parte superior de los bottom sheets; `999px` en pills, chips y filtros; 50 % en botones circulares.
 - **Esquinas cortadas** (`.cut-s`, 10 px) en botones principales y en el CTA del header — rasgo de menú de juego.
 - **Inclinación** `skewX(-20deg)` en barras de nivel, medidores y el subrayado activo del menú.
-- **Contenedor:** mismo que la app (`.mygm-layout__content`): `max-width: 1600px`, centrado. Padding lateral 28 px escritorio / 14–16 px móvil.
+- **Breakpoints (decisión del propietario, 7 dic 2026):** solo los de `_tokens.scss`: `$screen-xs-min` 320, `$screen-sm-min` 576, `$screen-md-min` 768, `$screen-lg-min` 960, `$screen-xl-min` 1200, `$screen-c-min` 1530 y `$screen-f-min` 1800. No usar valores sueltos (760, 860, 1000, 1280…).
+- **Contenedor (decisión del propietario, 7 dic 2026):** el mixin `t.container` de `_tokens.scss` (90 % en móvil; 940 / 1140 / 1380 px desde `lg` / `xl` / `c`) para el contenido de cada sección, de modo que todos los márgenes coincidan. **No** lo usan las piezas que abarcan toda la pantalla (banners, hero shots, barras de navegación, fondos de escenario); su contenido interior sí. En la carrera lo aplica `.mygm-layout__container` alrededor de cada pantalla.
+- **Navegación por tamaño:** barra superior de menú desde `$screen-xl-min`; por debajo, barra inferior + "More". El nombre de la carrera y Fans aparecen en la barra superior desde `$screen-c-min`.
 - **Espaciado:** 40 px entre secciones; 14 px entre tarjetas; padding de tarjeta 22 px (16 px móvil).
 
 ---
@@ -128,7 +130,8 @@ Repositorio: `eldeiivid/wwe-mymg-assets`, carpeta `wwe-logo/` (fijar commit, hoy
 | Cabecera del último show | `sp-match-2.webp` |
 | Combates del último show | `sp-match-1.webp` |
 | Rivalidades (tarjeta y modal) | `rivalry-bg-3.webp` |
-| Campeonatos | `chp-bg-1.webp` (posición `center top`) |
+| Campeonatos (widget del dashboard, vitrina del perfil) | `chp-bg-1.webp` (posición `center top`) |
+| Pantalla Titles (cabecera, títulos, vitrinas y maletines) | `champions-bg.webp`, local en `src/assets/backgrounds/` (generado con IA, en gris, trae su propio foco: no añadir el haz CSS encima) |
 | Presupuesto y Fans | `stk-bg-1.webp` |
 | Accesos directos, Record Book | `wwe_mask-3.jpg` |
 | "VS" | `sp-match-vs.webp` (brocha, nunca texto tecleado) |
@@ -288,6 +291,13 @@ Un solo componente (`<dialog>` nativo con `showModal()`):
 
 Carrusel de noticias: 7 s por historia, **sin barra de progreso**; se pausa con hover, foco o mantener pulsado; swipe en móvil; filtros All / Titles / Rivalries; contador `‹ 7 / 9 ›`; se detiene fuera de pantalla (IntersectionObserver) y con la pestaña oculta.
 
+### 10.1 Entrada, carga y scroll
+
+- **Entrada de pantalla:** `@include t.enter-children($count, $delay, $step)` en el contenedor de cada pantalla o paso (fade + `translateY(12px)` .4 s, escalonado 45 ms por hijo, máximo 8 escalones). Para un bloque suelto, `@include t.enter($delay)`. Ambas usan `fill-mode: backwards` para no bloquear las transiciones de hover. Los `<dialog>` quedan fuera: tienen su propia apertura.
+- **Listas que llegan después:** el mismo mixin en la rejilla (p. ej. `enter-children(12, 0ms, 30ms)`), así el contenido que sustituye al skeleton entra con suavidad.
+- **Skeletons:** `@include t.skeleton` con la **forma del contenido real** (título, líneas, campos, tarjetas del mismo alto). Nunca un spinner a pantalla completa para cargar datos; el spinner solo para acciones (p. ej. "Creating career…").
+- **Scroll:** `ScrollToTop` (src/app) lleva al inicio en cada cambio de ruta, y `history.scrollRestoration = "manual"` hace lo mismo al recargar.
+
 Siempre respetar `prefers-reduced-motion: reduce` (sin animaciones ni autoplay).
 
 ---
@@ -309,6 +319,7 @@ Siempre respetar `prefers-reduced-motion: reduce` (sin animaciones ni autoplay).
 - Imágenes decorativas `alt=""`; el nombre del luchador siempre está en texto.
 - El carrusel tiene `aria-roledescription="carousel"`, región `aria-live="polite"` y controles etiquetados.
 - Objetivos táctiles ≥ 38 px; tab bar con `safe-area`.
+- Campos de texto (`input`, `select`, `textarea`): **16 px mínimo** de tamaño de letra, también en escritorio. Por debajo, Safari en iOS hace zoom a la pantalla al enfocarlos (decisión del propietario, 7 dic 2026).
 
 ---
 

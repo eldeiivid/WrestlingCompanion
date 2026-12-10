@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Gamepad2 } from "lucide-react";
+import { Eye } from "lucide-react";
 
 import type { MyGmCareerSummary } from "../../types/mygm.types";
 import { myGmCareerPath } from "../../routes/mygmPaths";
-import arenaBackground from "../../../../assets/backgrounds/news-arena.png";
+import { readableInk, seasonWeek, validBrandColor } from "../../rules/brandColor";
 
 import "./MyGmCareerCard.scss";
 
@@ -15,113 +15,100 @@ interface MyGmCareerCardProps {
   onOverview: (career: MyGmCareerSummary) => void;
 }
 
-type CareerCardTheme = CSSProperties & {
-  "--card-brand": string;
-  "--card-tint": string;
-  "--card-enter-delay": string;
-  "--card-arena": string;
-};
+const startedFormat = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" });
 
-export default function MyGmCareerCard({
-  career,
-  index = 0,
-  onOverview,
-}: MyGmCareerCardProps) {
+// One scene card per career, with its brand logo and background tinted with its own colour
+// (STYLE-GUIDE §7.1, §13). Outside a career there are no GM or wrestler photos (§7.8).
+export default function MyGmCareerCard({ career, index = 0, onOverview }: MyGmCareerCardProps) {
+  const titleId = useId();
   const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
+  const [failedBackgroundUrl, setFailedBackgroundUrl] = useState<string | null>(null);
 
-  const [failedBackgroundUrl, setFailedBackgroundUrl] = useState<string | null>(
-    null,
-  );
+  const { season, week } = seasonWeek(career.current_tick);
+  const brandColor = validBrandColor(career.brand_primary_color);
+  const started = new Date(career.created_at);
 
-  const [failedManagerUrl, setFailedManagerUrl] = useState<string | null>(null);
+  const theme = {
+    "--brand": brandColor,
+    "--brand-on": readableInk(brandColor),
+    "--season-progress": `${(week / 50) * 100}%`,
+    "--enter-index": Math.min(index, 6),
+  } as CSSProperties;
 
-  const season = Math.floor((career.current_tick - 1) / 50) + 1;
-  const week = ((career.current_tick - 1) % 50) + 1;
-
-  const brandColor =
-    career.brand_primary_color &&
-    /^#[0-9a-f]{6}$/i.test(career.brand_primary_color)
-      ? career.brand_primary_color
-      : "#C99A4E";
-
-  const theme: CareerCardTheme = {
-    "--card-brand": brandColor,
-    "--card-tint": `${brandColor}24`,
-    "--card-enter-delay": `${Math.min(index, 5) * 45}ms`,
-    "--card-arena": `url("${arenaBackground}")`,
-  };
-
-  const showLogo =
-    career.brand_logo_url !== null && career.brand_logo_url !== failedLogoUrl;
-
-  const showBackground =
-    career.brand_background_url !== null &&
-    career.brand_background_url !== failedBackgroundUrl;
-
-  const showManager =
-    career.manager_image_url !== null &&
-    career.manager_image_url !== failedManagerUrl;
+  const logoUrl = career.brand_logo_url !== failedLogoUrl ? career.brand_logo_url : null;
+  const backgroundUrl =
+    career.brand_background_url !== failedBackgroundUrl ? career.brand_background_url : null;
 
   return (
-    <li className="mygm-career-card" style={theme}>
-      <article className="mygm-career-card__surface">
-        <div className="mygm-career-card__visual">
-          {showBackground && career.brand_background_url && (
+    <li className="career-card" style={theme}>
+      <article className="career-card__scene" aria-labelledby={titleId}>
+        <div className="career-card__art" aria-hidden="true">
+          {backgroundUrl && (
             <img
-              className="mygm-career-card__background"
-              src={career.brand_background_url}
+              src={backgroundUrl}
               alt=""
               loading="lazy"
-              aria-hidden="true"
-              onError={() =>
-                setFailedBackgroundUrl(career.brand_background_url)
-              }
+              decoding="async"
+              onError={() => setFailedBackgroundUrl(backgroundUrl)}
             />
-          )}
-
-          <div className="mygm-career-card__brand">
-            {showLogo && career.brand_logo_url ? (
-              <img
-                className="mygm-career-card__logo"
-                src={career.brand_logo_url}
-                alt={career.brand_name || "Career brand"}
-                loading="lazy"
-                onError={() => setFailedLogoUrl(career.brand_logo_url)}
-              />
-            ) : (
-              <>
-                <Gamepad2 size={36} aria-hidden="true" />
-                <span>{career.brand_name || "MyGM career"}</span>
-              </>
-            )}
-          </div>
-
-          {showManager && career.manager_image_url && (
-            <div className="mygm-career-card__portrait" aria-hidden="true">
-              <img
-                src={career.manager_image_url}
-                alt=""
-                loading="lazy"
-                onError={() => setFailedManagerUrl(career.manager_image_url)}
-              />
-            </div>
           )}
         </div>
 
-        <div className="mygm-career-card__body">
-          <h3>{career.name}</h3>
+        <div className="career-card__top">
+          {logoUrl ? (
+            <img
+              className="career-card__logo"
+              src={logoUrl}
+              alt={career.brand_name || "Career brand"}
+              loading="lazy"
+              decoding="async"
+              onError={() => setFailedLogoUrl(logoUrl)}
+            />
+          ) : (
+            <span className="career-card__logo-text">{career.brand_name || "MyGM"}</span>
+          )}
 
-          <div className="mygm-career-card__period">
-            <span>Season {season}</span>
+          <span className="career-card__pill">
+            S{season} · W{week}
+          </span>
+        </div>
 
+        <div className="career-card__body">
+          <span className="career-card__kick">{career.brand_name || "MyGM career"}</span>
+
+          <h3 id={titleId}>{career.name}</h3>
+
+          <p className="career-card__meta">
+            <span>GM {career.manager_name || "not assigned"}</span>
+            {!Number.isNaN(started.getTime()) && <span>Started {startedFormat.format(started)}</span>}
+          </p>
+
+          <div className="career-card__season">
             <span>
-              <strong>Week {week}</strong>
+              Season {season} · Week {week} of 50
             </span>
+            <i aria-hidden="true" />
           </div>
 
-          <div className="mygm-career-card__footer">
-            <button type="button" className="mygm-career-card__overview" aria-label={`Career overview for ${career.name}`} aria-haspopup="dialog" onClick={() => onOverview(career)}>Career overview</button>
-            <Link className="mygm-career-card__continue" to={myGmCareerPath(career.slug)} aria-label={`Continue ${career.name}, season ${season}, week ${week}`}>Continue career <ArrowRight size={20} aria-hidden="true" /></Link>
+          <div className="career-card__actions">
+            <Link
+              className="career-card__continue cut-s"
+              to={myGmCareerPath(career.slug)}
+              aria-label={`Continue ${career.name}, season ${season}, week ${week}`}
+            >
+              Continue <span aria-hidden="true">›</span>
+            </Link>
+
+            <button
+              className="career-card__preview"
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={`Preview ${career.name}`}
+              onClick={() => onOverview(career)}
+            >
+              <Eye size={17} aria-hidden="true" />
+              Preview
+            </button>
           </div>
         </div>
       </article>

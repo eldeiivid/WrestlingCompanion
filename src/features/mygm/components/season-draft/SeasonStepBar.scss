@@ -1,0 +1,144 @@
+@use "../../../../styles/tokens" as t;
+
+// Step footer; on phones the dock on the bottom edge (no tab bar during the season change)
+.season-bar {
+  position: fixed;
+  z-index: 29;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: rgba(13, 14, 19, 0.97);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
+
+  &__status,
+  &__back,
+  &__long {
+    display: none;
+  }
+
+  &__roster {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    color: var(--muted);
+    font-size: 12px;
+
+    b {
+      color: var(--text);
+      @include t.display;
+      font-size: 18px;
+      line-height: 1;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    gap: 10px;
+    margin-left: auto;
+  }
+
+  &__next,
+  &__back {
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 46px;
+    padding: 0 16px;
+    border: 0;
+    @include t.display(800, false);
+    font-size: 16px;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-text);
+      outline-offset: 2px;
+    }
+  }
+
+  &__next {
+    display: inline-flex;
+    background: var(--accent-fill);
+    color: var(--accent-on);
+    @include t.cut-s;
+
+    &:focus-visible {
+      clip-path: none;
+    }
+
+    &:disabled {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+  }
+
+  &__back {
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: t.$radius-card;
+    color: var(--text);
+
+    &:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  &__spinner {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: season-bar-spin 0.9s linear infinite;
+    }
+  }
+
+  @media (min-width: t.$screen-md-min) {
+    position: static;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    margin-top: 18px;
+    padding: 16px 18px;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: t.$radius-card;
+    box-shadow: none;
+
+    &__status {
+      display: block;
+      color: var(--muted);
+      font-size: 14px;
+
+      b {
+        color: var(--text);
+        font-weight: 600;
+      }
+    }
+
+    &__roster,
+    &__short {
+      display: none;
+    }
+
+    &__back,
+    &__long {
+      display: inline-flex;
+    }
+
+    &__next,
+    &__back {
+      min-height: 48px;
+      padding: 0 20px;
+    }
+  }
+}
+
+@keyframes season-bar-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
