@@ -8,7 +8,7 @@ Leer primero [CLAUDE.md](../CLAUDE.md) (qué es el producto) y después este doc
 
 - **MyGM está construido y rediseñado por completo.** El rediseño terminó el 10 de diciembre y ya está en `main` en GitHub.
 - **My Universe es lo siguiente.** El alcance se acordó el 18 de diciembre en [11-my-universe.md](11-my-universe.md). No hay código, prototipos ni contratos de datos.
-- **Lo último está en la rama `redesign`**, incluido el documento de My Universe, y falta llevarlo a `main`. Ver [Estado de git](#estado-de-git).
+- **Todo está en `main` en GitHub**, incluido el documento de My Universe. Ver [Estado de git](#estado-de-git).
 
 ## Qué hemos hecho
 
@@ -60,11 +60,11 @@ Se acordaron en conversaciones y no todas se deducen del código.
 
 Comprobado el 22 de diciembre de 2026:
 
-- Repositorio: `eldeiivid/WrestlingCompanion`. La rama de trabajo es `redesign`.
-- El PR 1 (`redesign` → `main`) se fusionó el 10 de diciembre. El **`main` local está 27 commits atrás** del de GitHub.
+- Repositorio: `eldeiivid/WrestlingCompanion`. Las ramas `main` y `redesign` quedaron iguales el 22 de diciembre.
+- El rediseño entró en `main` con el PR 1, el 10 de diciembre.
 - No se ha comprobado qué versión sirve Vercel.
 
-Subido a `redesign` el 22 de diciembre, después del PR 1, y **todavía no fusionado en `main`**:
+Añadido a `main` el 22 de diciembre:
 
 - alcance de My Universe, este documento y sus enlaces;
 - lobby: "MyGM" pasa a "My GM" y se quita el texto "WWE 2K26";
@@ -80,7 +80,7 @@ Solo en la carpeta original, sin commit: `.agents/`, con skills de diseño (4,6 
 **En otro equipo**, GitHub no trae todo:
 
 1. Hacer commit y push de cualquier cambio nuevo antes de cambiar.
-2. Clonar el repositorio, cambiar a la rama `redesign` y ejecutar `npm ci`.
+2. Clonar el repositorio y ejecutar `npm ci`.
 3. Crear `.env` con `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. Está ignorado por git; copiar los valores a mano, sin subirlos.
 4. Copiar `supabase/exports/` si se quiere conservar la inspección de la BD. También está ignorado.
 5. Arrancar con `npm run dev`.
@@ -96,7 +96,8 @@ Ejecutadas el 22 de diciembre de 2026 sobre esta carpeta:
 | TypeScript (`tsc -b --noEmit`) | Sin errores |
 | Pruebas de `tests/` | **29 de 30 aprobadas** |
 | ESLint sobre `src` | 35 errores. El 4 de diciembre eran 37, todos de `react-hooks/set-state-in-effect` |
-| Build, pruebas PostgreSQL y app en el navegador | No ejecutados en esta revisión |
+| Build (`npm run build`) | Aprobado |
+| Pruebas PostgreSQL y flujos con sesión iniciada | No ejecutados en esta revisión |
 
 La prueba que falla es `editor displays the breakdown and hides financial fields when disabled`, en `tests/showIncome.test.mjs`. Su cargador no encuentra el módulo `./bookingPresentation`. Mientras no se arregle, esa prueba no comprueba nada del editor.
 
@@ -104,7 +105,6 @@ La prueba que falla es `editor displays the breakdown and hides financial fields
 
 ### 1. Cerrar lo pendiente de MyGM
 
-- Fusionar `redesign` en `main`.
 - Arreglar la prueba que falla.
 - Probar el ciclo completo en una **carrera de prueba**: crear, bookear, cerrar show, contratos, ajustes de recursos y cambio de temporada.
 - Repetir el export de la BD, porque el del 4 de diciembre no incluye las tres RPC del día 8.
