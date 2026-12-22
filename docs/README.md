@@ -4,12 +4,13 @@ Revisada el **4 de diciembre de 2026**, a partir de la conversación de producto
 
 ## Por dónde empezar
 
-1. Leer [CLAUDE.md](../CLAUDE.md) para conocer el producto y sus límites.
+1. Leer [CLAUDE.md](../CLAUDE.md) para conocer el producto y sus límites, y [Traspaso](00-traspaso.md) para saber qué se ha hecho y qué sigue.
 2. Leer [Producto y decisiones](01-producto.md) y [Arquitectura](02-arquitectura.md).
 3. Consultar [Flujos MyGM](03-flujos-mygm.md) y [Reglas de negocio](04-reglas-negocio.md) antes de modificar comportamiento.
 4. Para datos, leer [BD y contratos](05-base-datos.md), [Recursos y cierre de shows](06-recursos-y-resultados.md) y [Referencia de integraciones](09-referencia-integraciones.md).
 5. Para diseño, leer [UX/UI](07-ux-ui.md).
 6. Antes de ejecutar o desplegar, leer [Desarrollo y verificación](08-desarrollo-verificacion.md) y [Estado y pendientes](10-estado-pendientes.md).
+7. Para My Universe, leer [My Universe: alcance y decisiones](11-my-universe.md).
 
 ## Guía por tarea
 
@@ -22,7 +23,7 @@ Revisada el **4 de diciembre de 2026**, a partir de la conversación de producto
 | Cambiar presupuesto o fans | `06-recursos-y-resultados.md`, `supabase/sql/MYGM_RESOURCES.md` |
 | Modificar una RPC | `05-base-datos.md`, `09-referencia-integraciones.md`, servicio consumidor y script SQL si existe |
 | Investigar un fallo | `08-desarrollo-verificacion.md`, `10-estado-pendientes.md` |
-| Proponer Universe | `01-producto.md`; su alcance detallado está abierto |
+| Trabajar en My Universe | `11-my-universe.md` (acuerdos de producto, sin implementación), `01-producto.md` |
 
 Las rutas abreviadas de la tabla corresponden a `src/features/mygm/` cuando no comienzan por `src/` o `supabase/`.
 

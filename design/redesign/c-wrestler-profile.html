@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>C · Wrestler profile — Wrestling Book redesign</title>
+<link rel="stylesheet" href="./shared.css">
+<style>
+  /* Same accent system as c-dashboard.html: the show colour drives every highlight */
+  :root {
+    --accent: #0078FF; --accent-on: #fff;
+    --accent-text: color-mix(in srgb, var(--accent) 65%, #fff);
+    --accent-soft: color-mix(in srgb, var(--accent) 32%, transparent);
+    --accent-tint: color-mix(in srgb, var(--accent) 70%, transparent);
+    --card: #0d0e13;
+    --W: "https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/";
+  }
+  body { padding-bottom: 64px; }
+  .wrap { width: 100%; max-width: 1600px; margin-inline: auto; padding-inline: 28px; }
+
+  /* Prototype-only switchers */
+  .proto { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 28px; background: #000; font-size: 12px; color: var(--muted); }
+  .proto + .proto { padding-top: 0; }
+  .proto button { padding: 3px 10px; border: 1px solid #2a2a2a; background: #111; color: var(--text); font: 700 12px var(--display); text-transform: uppercase; cursor: pointer; }
+  .proto button[aria-pressed="true"] { background: var(--accent); color: var(--accent-on); border-color: var(--accent); }
+
+  /* Top bar (same as the app) */
+  .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: stretch; gap: 20px; height: 68px; padding: 0 28px; background: radial-gradient(420px 140% at 0% 50%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%), rgba(7,8,11,.9); backdrop-filter: blur(10px); }
+  .top > * { display: flex; align-items: center; }
+  .top .career { gap: 12px; }
+  .top .career .logo { height: 36px; width: auto; }
+  .top nav { margin: 0 auto; }
+  .top nav a { position: relative; height: 100%; display: flex; align-items: center; padding: 0 13px; font: italic 800 18px var(--display); text-transform: uppercase; color: var(--muted); }
+  .top nav a[aria-current] { color: var(--text); }
+  .top nav a[aria-current]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 4px; transform: skewX(-20deg); background: var(--accent); }
+  .top .cta { align-self: center; padding: 10px 18px; font-size: 16px; background: var(--accent); color: var(--accent-on); }
+  .tabbar { display: none; }
+
+  .kick { font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); }
+  .meta { font-size: 12px; color: var(--muted); }
+  .pill { align-self: flex-start; padding: 3px 10px; border-radius: 999px; font: 700 12px var(--display); text-transform: uppercase; background: rgba(255,255,255,.1); color: var(--text); }
+  .pill.hot { background: var(--accent); color: var(--accent-on); }
+  .pill.warn { background: #ffcf70; color: #111; }
+  .lvl { display: flex; gap: 4px; width: 140px; }
+  .lvl span { flex: 1; height: 6px; transform: skewX(-20deg); background: rgba(255,255,255,.14); }
+  .lvl span.on { background: var(--accent); }
+  .lvl.max span { background: #fff; }
+  .tex { background-color: var(--card); background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex); background-size: cover; background-position: center; background-blend-mode: color, normal; }
+  .fade { -webkit-mask-image: linear-gradient(to top, transparent 0, #000 38%), linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%); -webkit-mask-composite: source-in; mask-image: linear-gradient(to top, transparent 0, #000 38%), linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%); mask-composite: intersect; }
+
+  /* Section heads, as on the dashboard */
+  .shelf-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 0 0 14px; }
+  .shelf-head h2 { margin: 0; font: italic 800 32px var(--display); text-transform: uppercase; }
+  .shelf-head > span { color: var(--muted); font-size: 13px; }
+  .shelf-head .more { margin-left: auto; font: 700 16px var(--display); text-transform: uppercase; color: var(--accent-text); }
+
+  .back { display: inline-flex; align-items: center; gap: 6px; margin: 22px 0 14px; font: 700 16px var(--display); text-transform: uppercase; color: var(--accent-text); }
+
+  /* ── 1. Spotlight: the wrestler under the lights ── */
+  /* Show-colour texture and glow sit behind the photo (z -3), never over it */
+  .spot { --tex: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/stk-bg-1.webp"); position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; min-height: 540px; padding: 32px; border-radius: 4px; }
+  .spot .glow { position: absolute; z-index: -3; inset: 0; background: radial-gradient(45% 70% at 74% 30%, var(--accent-soft), transparent 70%); pointer-events: none; }
+  .spot::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, var(--card) 30%, color-mix(in srgb, var(--card) 70%, transparent) 50%, transparent 75%), linear-gradient(0deg, var(--card), transparent 40%); }
+  .spot .photo { position: absolute; z-index: -2; inset: 0 2% 0 44%; }
+  .spot .photo img { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+  .spot .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .spot h1 { margin: 2px 0 0; max-width: 60%; font: italic 800 84px/0.88 var(--display); text-transform: uppercase; text-shadow: 0 4px 24px rgba(0,0,0,.7); }
+  .spot .cls { color: var(--muted); font-size: 15px; }
+  .spot .cls b { color: var(--text); font-weight: 600; }
+  .belts { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 6px; }
+  .belts figure { margin: 0; display: flex; align-items: center; gap: 10px; }
+  .belts img { height: 46px; width: auto; filter: drop-shadow(0 4px 12px rgba(0,0,0,.8)); }
+  .belts figcaption { font: 700 15px/1.05 var(--display); text-transform: uppercase; max-width: 150px; }
+  .belts figcaption small { display: block; color: var(--muted); font: 500 12px var(--body); text-transform: none; margin-top: 2px; }
+
+  /* Skill chips (§7.6) */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .fact { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 96px; padding: 10px 14px; background: rgba(255,255,255,.06); border-radius: 4px; }
+  .fact small { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .fact b { font: italic 800 28px/1 var(--display); }
+  .fact b i { font-style: normal; font-size: 14px; color: var(--muted); }
+  .mic { display: flex; gap: 4px; padding-bottom: 6px; }
+  .mic i { width: 16px; height: 8px; transform: skewX(-20deg); background: rgba(255,255,255,.14); }
+  .mic i.on { background: var(--accent); }
+  .unlock { width: 100%; max-width: 120px; height: 6px; margin-bottom: 4px; background: rgba(255,255,255,.12); transform: skewX(-20deg); }
+  .unlock span { display: block; height: 100%; background: var(--accent); }
+
+  /* Contract strip: the one place with actions */
+  .contract { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 16px; padding: 14px 16px; background: rgba(0,0,0,.45); border-radius: 4px; backdrop-filter: blur(6px); max-width: 640px; }
+  .contract .what { display: flex; flex-direction: column; gap: 2px; margin-right: auto; }
+  .contract .what b { font: italic 800 22px var(--display); text-transform: uppercase; }
+  .contract.is-warn .what b { color: #ffcf70; }
+  .contract .acts { display: flex; gap: 8px; }
+  .btn-s { padding: 9px 16px; font: 800 15px var(--display); text-transform: uppercase; }
+  .btn-accent { background: var(--accent); color: var(--accent-on); }
+  .btn-ghost { background: rgba(255,255,255,.1); color: var(--text); }
+
+  /* ── 2. Career numbers ── */
+  .numbers { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 10px; margin-top: 28px; }
+  .numbers .fact { min-width: 0; padding: 14px 16px; background: var(--card); }
+  .numbers .fact b { font-size: 34px; }
+  .numbers .rate { grid-column: span 2; }
+  .wl { display: flex; height: 8px; gap: 3px; }
+  .wl span { transform: skewX(-20deg); }
+  .wl .w { background: var(--accent); }
+  .wl .l { background: rgba(255,255,255,.18); }
+
+  /* ── 3. Two columns: matches | titles, rivalries, contract ── */
+  .cols { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 36px; margin-top: 40px; align-items: start; }
+  .cols > div { display: grid; gap: 36px; min-width: 0; }
+
+  /* Match cards: face-off thumbnail where the loser is dimmed, result slab and star rating */
+  .form { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+  .form small { margin-right: 6px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .form span { display: grid; place-items: center; width: 24px; height: 24px; transform: skewX(-14deg); font: 800 13px var(--display); }
+  .form .w { background: var(--accent); color: var(--accent-on); }
+  .form .l { background: rgba(255,255,255,.1); color: var(--muted); }
+  .rows { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .bout { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 150px minmax(0,1fr) auto; align-items: center; gap: 18px; min-height: 108px; padding: 0 18px 0 0; background: var(--card); border-radius: 4px; transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
+  .bout:hover { transform: translateY(-3px); box-shadow: 0 18px 36px -20px var(--accent-soft); }
+  .bout::before { content: ""; position: absolute; z-index: -1; inset: 0; background: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-1.webp") left center / cover; opacity: .35; -webkit-mask-image: linear-gradient(90deg, #000 20%, transparent 55%); mask-image: linear-gradient(90deg, #000 20%, transparent 55%); }
+  .faceoff { position: relative; align-self: stretch; display: flex; }
+  .faceoff .ph { position: relative; flex: 1; min-width: 0; }
+  .faceoff .ph + .ph { margin-left: -14%; }
+  .faceoff img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; transition: transform .4s ease, filter .2s; -webkit-mask-image: linear-gradient(to top, transparent 0, #000 35%), linear-gradient(to right, transparent 0, #000 12%, #000 88%, transparent 100%); -webkit-mask-composite: source-in; mask-image: linear-gradient(to top, transparent 0, #000 35%), linear-gradient(to right, transparent 0, #000 12%, #000 88%, transparent 100%); mask-composite: intersect; }
+  .faceoff .ph.lost img { filter: grayscale(1) brightness(.5); }
+  .faceoff .ph.won { z-index: 1; }
+  .faceoff .ini { position: absolute; inset: 0; display: grid; place-items: center; font: italic 800 22px var(--display); color: var(--muted); }
+  .faceoff .vs { position: absolute; z-index: 2; left: 50%; top: 50%; width: 34px; height: 42px; transform: translate(-50%, -50%); background: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-vs.webp") center / contain no-repeat; filter: drop-shadow(0 3px 8px #000); }
+  .faceoff .n { position: absolute; z-index: 2; right: 4px; bottom: 6px; padding: 1px 6px; border-radius: 999px; background: rgba(0,0,0,.8); font: 700 11px var(--display); }
+  .bout:hover .faceoff img { transform: scale(1.05); }
+  .bout .body { min-width: 0; padding: 14px 0; }
+  .bout h3 { margin: 3px 0 4px; font: italic 800 24px/1 var(--display); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bout .tm { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; margin-left: 8px; border-radius: 999px; background: rgba(255,255,255,.1); font: 700 11px var(--display); text-transform: uppercase; color: var(--text); vertical-align: 1px; }
+  .bout .tm svg { width: 11px; height: 11px; stroke: currentColor; fill: none; stroke-width: 2; }
+  .verdict { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .slab { padding: 4px 14px; transform: skewX(-14deg); font: italic 800 18px var(--display); text-transform: uppercase; }
+  .slab.w { background: var(--accent); color: var(--accent-on); }
+  .slab.l { background: rgba(255,255,255,.08); color: var(--muted); }
+  .rating { display: flex; align-items: center; gap: 8px; }
+  .rating b { font: italic 800 22px/1 var(--display); }
+  .stars { position: relative; font-size: 14px; letter-spacing: 1px; color: rgba(255,255,255,.14); }
+  .stars::after { content: "★★★★★"; position: absolute; inset: 0; width: var(--p); overflow: hidden; color: var(--accent-text); white-space: nowrap; }
+
+  /* Championships: the belt under a spotlight (§7.8), past reigns as a hall of honours */
+  .showcase { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: center; padding: 30px 22px 22px; text-align: center; background: #08090c url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/chp-bg-1.webp") center top / cover; border-radius: 4px; }
+  .showcase + .showcase { margin-top: 10px; }
+  .showcase::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, var(--card) 30%, color-mix(in srgb, var(--card) 45%, transparent) 75%); }
+  .showcase .cone { position: absolute; z-index: -1; left: 50%; top: 0; width: 360px; height: 78%; transform: translateX(-50%); background: linear-gradient(180deg, rgba(255,236,190,.24), rgba(255,226,160,.05) 75%, transparent); clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); filter: blur(6px); pointer-events: none; }
+  .showcase .belt { position: relative; width: min(82%, 340px); }
+  .showcase .belt img { width: 100%; height: 130px; object-fit: contain; filter: drop-shadow(0 14px 22px rgba(0,0,0,.85)); }
+  .showcase .belt::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 40%, rgba(255,255,255,.55) 50%, transparent 60%) no-repeat; background-size: 300% 100%; background-position: 150% 0; -webkit-mask: var(--belt) center / contain no-repeat; mask: var(--belt) center / contain no-repeat; pointer-events: none; }
+  .showcase .floor { width: 62%; height: 18px; margin: -6px 0 14px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,236,190,.22), transparent); }
+  .showcase h3 { margin: 4px 0 2px; font: italic 800 30px/1 var(--display); text-transform: uppercase; text-wrap: balance; }
+  .showcase .since { color: var(--muted); font-size: 13px; }
+  .honours { display: flex; justify-content: center; margin-top: 16px; width: 100%; }
+  .honours span { flex: 1; max-width: 140px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .honours span + span { border-left: 1px solid rgba(255,255,255,.1); }
+  .honours b { font: italic 800 38px/1 var(--display); color: var(--text); letter-spacing: 0; }
+  .hall { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+  .plaque { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 14px 16px; text-align: center; background: radial-gradient(70% 60% at 50% 0%, rgba(255,236,190,.08), transparent 70%), var(--card); border-radius: 4px; }
+  .plaque img { width: 80%; height: 56px; object-fit: contain; margin-bottom: 6px; filter: grayscale(.35) drop-shadow(0 8px 14px rgba(0,0,0,.8)); }
+  .plaque b { font: 800 16px/1.05 var(--display); text-transform: uppercase; }
+  .plaque .wk { margin-top: 6px; font: italic 800 28px/1 var(--display); }
+  .plaque .wk i { font-style: normal; font-size: 12px; color: var(--muted); }
+  @media (prefers-reduced-motion: no-preference) and (min-width: 761px) {
+    .showcase .belt { animation: float 6s ease-in-out infinite; }
+    .showcase .belt::after { animation: glint 6s ease-in-out infinite; }
+    @keyframes float { 50% { transform: translateY(-8px); } }
+    @keyframes glint { 0%, 55% { background-position: 150% 0; } 85%, 100% { background-position: -50% 0; } }
+  }
+  .sub { margin: 14px 0 8px; font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .empty { padding: 22px; background: var(--card); border-radius: 4px; color: var(--muted); font-size: 14px; }
+
+  /* Rivalry mini scene */
+  .rival { --tex: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/rivalry-bg-3.webp"); position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; height: 260px; padding: 18px; border-radius: 4px; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+  .rival:hover { transform: translateY(-4px); }
+  .rival::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, var(--card) 22%, transparent 62%); }
+  .rival .ph { position: absolute; z-index: -2; inset: 0 0 26%; display: flex; }
+  .rival .ph img { flex: 1; min-width: 0; object-fit: cover; object-position: top center; }
+  .rival .vs { position: absolute; left: 50%; top: 18%; width: 80px; height: 96px; transform: translateX(-50%); background: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-vs.webp") center / contain no-repeat; filter: drop-shadow(0 6px 18px #000); }
+  .rival h3 { margin: 0; font: italic 800 26px/1 var(--display); text-transform: uppercase; }
+
+  /* Contract history timeline */
+  .spell { padding: 16px; background: var(--card); border-radius: 4px; }
+  .spell + .spell { margin-top: 8px; }
+  .spell header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .spell header b { font: italic 800 20px var(--display); text-transform: uppercase; }
+  .spell header .pill { margin-left: auto; }
+  .spell dl { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 12px 0 0; }
+  .spell dt { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .spell dd { margin: 2px 0 0; font: 700 16px var(--display); text-transform: uppercase; }
+  .spell ol { margin: 14px 0 0; padding: 0 0 0 16px; list-style: none; border-left: 2px solid rgba(255,255,255,.08); }
+  .spell li { position: relative; padding: 2px 0 10px; }
+  .spell li::before { content: ""; position: absolute; left: -22px; top: 6px; width: 10px; height: 10px; transform: skewX(-20deg); background: var(--accent); }
+  .spell li b { display: block; font: 800 16px var(--display); text-transform: uppercase; }
+  .spell li span { color: var(--muted); font-size: 13px; }
+
+  /* ── Tablet & phone ── */
+  @media (max-width: 1199px) {
+    .numbers { grid-template-columns: repeat(4, minmax(0,1fr)); }
+    .cols { grid-template-columns: minmax(0,1fr); }
+  }
+  @media (max-width: 760px) {
+    .wrap { padding-inline: 16px; }
+    .proto { padding-inline: 16px; }
+    .top { height: 56px; padding: 0 16px; }
+    .top nav, .top .cta { display: none; }
+    .tabbar { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(10,11,16,.98); }
+    .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; color: var(--muted); font: 700 11px var(--display); text-transform: uppercase; }
+    .tabbar a[aria-current] { color: var(--accent-text); }
+    .tabbar svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .tabbar .book { margin-top: -24px; color: var(--text); }
+    .tabbar .book .fab { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--accent-on); }
+    body { padding-bottom: 110px; }
+
+    .back { margin: 14px 0 10px; }
+    .spot { min-height: 0; padding: 300px 16px 18px; margin-inline: -16px; border-radius: 0; }
+    .spot .glow { background: radial-gradient(70% 40% at 50% 18%, var(--accent-soft), transparent 70%); }
+    .spot::before { background: linear-gradient(0deg, var(--card) 42%, transparent 62%); }
+    .spot .photo { inset: 0 0 auto; height: 380px; }
+    .spot h1 { max-width: none; font-size: 52px; }
+    .chips .fact { flex: 1; min-width: 0; padding: 8px 10px; }
+    .fact b { font-size: 24px; }
+    .contract { margin-top: 12px; }
+    .contract .acts { width: 100%; }
+    .contract .acts a { flex: 1; text-align: center; }
+    .numbers { grid-template-columns: repeat(2, minmax(0,1fr)); margin-top: 20px; }
+    .numbers .fact b { font-size: 28px; }
+    .cols, .cols > div { gap: 28px; margin-top: 28px; }
+    .shelf-head h2 { font-size: 26px; }
+    .bout { grid-template-columns: 104px minmax(0,1fr); gap: 12px; padding-right: 12px; }
+    .bout h3 { font-size: 19px; }
+    .bout .verdict { grid-column: 2; flex-direction: row; align-items: center; justify-content: space-between; padding-bottom: 12px; }
+    .bout .body { padding-bottom: 0; }
+    .slab { font-size: 15px; padding: 3px 12px; }
+    .shelf-head .form { flex-basis: 100%; margin-left: 0; }
+    .showcase .belt img { height: 100px; }
+    .honours b { font-size: 32px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .spot .photo img { animation: rise-photo .7s cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes rise-photo { from { opacity: 0; transform: translateY(18px) scale(1.03); } }
+  }
+</style>
+</head>
+<body>
+
+<div class="proto" role="group" aria-label="Prototype wrestler">
+  <span>Prototype only · wrestler:</span>
+  <button type="button" data-who="aj_styles" aria-pressed="true">Aj Styles · champion</button>
+  <button type="button" data-who="bayley">Bayley · rivalry</button>
+  <button type="button" data-who="aj_lee">Aj Lee · contract ending</button>
+</div>
+<div class="proto" role="group" aria-label="Prototype brand preview">
+  <span>Show colour:</span>
+  <button type="button" data-brand="raw">Raw</button>
+  <button type="button" data-brand="smackdown" aria-pressed="true">SmackDown</button>
+  <button type="button" data-brand="nxt">NXT</button>
+  <button type="button" data-brand="ecw">ECW</button>
+  <button type="button" data-brand="wcw">WCW</button>
+</div>
+
+<header class="top">
+  <div class="career">
+    <img src="../../src/assets/brand/symbol-satin-gold.svg" alt="Wrestling Book" width="30" height="30">
+    <img class="logo" data-brand-logo src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/brand-logo/smackdown.png" alt="SmackDown">
+  </div>
+  <nav aria-label="Career sections">
+    <a href="#">Home</a><a href="#" aria-current="page">Roster</a><a href="#">Market</a><a href="#">Titles</a><a href="#">Rivalries</a><a href="#">History</a><a href="#">Records</a>
+  </nav>
+  <a href="#" class="btn cut-s cta">Book show ›</a>
+</header>
+
+<nav class="tabbar" aria-label="Career sections">
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Home</a>
+  <a href="#" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 010 8M22 21c0-3-2-6-5-7"/></svg>Roster</a>
+  <a href="#" class="book"><span class="fab"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17"/><path d="M3 9h18M8 2v4M16 2v4M12 12v6M9 15h6"/></svg></span>Book</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M2 9h5M17 9h5M2 15h5M17 15h5"/></svg>Titles</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a>
+</nav>
+
+<main class="wrap" id="page"></main>
+
+<script>
+  const IMG = 'https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/';
+  const R = (s) => `${IMG}roster/${s}.webp`;
+  const T = (s) => `${IMG}titles/${s}.webp`;
+
+  // Real data from Test Career 2 (read from the current profile screen, 7 Dec 2026). Mic skill values from the roster cards.
+  const PEOPLE = {
+    aj_styles: {
+      name: 'Aj Styles', role: 'Face', gender: 'Male', category: 'Active', cls: 'Specialist', secondary: null, ring: 20, mic: 4,
+      contract: { label: 'No expiration', detail: 'Joined S1 · W1 through the draft · 7 weeks on your roster', warn: false, extend: false },
+      stats: { matches: 3, wins: 3, losses: 0, rating: '3.83', high: 1, promos: 0 },
+      titles: [{ belt: 'smackdown-male-world', name: 'Undisputed WWE Champion', tier: 'World', weeks: 7, defenses: 3, won: 'S1 · W1' }],
+      past: [], rivalries: [],
+      matches: [
+        { when: 'S1 · W7 · Segment 1', vs: 'Big E', pics: ['big_e'], how: '1 vs 1 · Tables', title: true, win: true, score: 3 },
+        { when: 'S1 · W6 · Segment 1', vs: 'Austin Theory', pics: ['austin_theory'], how: '1 vs 1 · Ladder', title: true, win: true, score: 4.5 },
+        { when: 'S1 · W1 · Segment 9', vs: 'Aleister Black', pics: ['aleister_black'], how: '1 vs 1 · Normal', title: true, win: true, score: 4 },
+      ],
+      spells: [{ brand: 'SmackDown', via: 'Draft', status: 'Active', facts: [['Joined', 'S1 · W1'], ['Last contracted week', 'No expiration']], actions: [] }],
+    },
+    bayley: {
+      name: 'Bayley', role: 'Face', gender: 'Female', category: 'Active', cls: 'Specialist', secondary: null, ring: 15, mic: 4,
+      contract: { label: 'No expiration', detail: 'Joined S1 · W1 through the draft · 7 weeks on your roster', warn: false, extend: false },
+      stats: { matches: 5, wins: 1, losses: 4, rating: '3.70', high: 2, promos: 0 },
+      titles: [], past: [],
+      rivalries: [{ name: 'Bayley vs Alexa Bliss', kind: 'Singles', level: 4, weeks: 7, pics: ['bayley', 'alexa_bliss'] }],
+      matches: [
+        { when: 'S1 · W7 · Segment 2', vs: 'Alexa Bliss', pics: ['alexa_bliss'], how: '1 vs 1 · Normal', win: false, score: 4.5 },
+        { when: 'S1 · W6 · Segment 4', vs: '5 opponents', pics: ['fallon_henley', 'alexa_bliss'], extra: 3, how: '6-Way Free For All · Steel Cage · Winner: Fallon Henley', title: true, win: false, score: 4.5 },
+        { when: 'S1 · W5 · Segment 2', vs: 'Alexa Bliss', pics: ['alexa_bliss'], how: '1 vs 1 · Normal', win: false, score: 4 },
+        { when: 'S1 · W4 · Segment 1', vs: 'Alexa Bliss', pics: ['alexa_bliss'], how: '1 vs 1 · Normal', win: true, score: 2 },
+        { when: 'S1 · W2 · Segment 1', vs: 'Alexa Bliss', pics: ['alexa_bliss'], how: '1 vs 1 · Normal', win: false, score: 3.5 },
+      ],
+      spells: [{ brand: 'SmackDown', via: 'Draft', status: 'Active', facts: [['Joined', 'S1 · W1'], ['Last contracted week', 'No expiration']], actions: [] }],
+    },
+    aj_lee: {
+      name: 'Aj Lee', role: 'Face', gender: 'Female', category: 'Active', cls: 'Striker', secondary: { level: 5, needed: 15 }, ring: 5, mic: 5,
+      contract: { label: '7 weeks left', detail: 'Until S1 · W14 · signed through the market', warn: true, extend: true },
+      stats: { matches: 2, wins: 1, losses: 1, rating: '4.75', high: 2, promos: 1 },
+      titles: [],
+      past: [{ belt: 'smackdown-female-midcard', name: "Women's United States Champion", when: 'S1 · W1 – S1 · W5', weeks: 4, defenses: 0 }],
+      rivalries: [],
+      matches: [
+        { when: 'S1 · W6 · Segment 4', vs: '5 opponents', pics: ['fallon_henley', 'bayley'], extra: 3, how: '6-Way Free For All · Steel Cage · Winner: Fallon Henley', title: true, win: false, score: 4.5 },
+        { when: 'S1 · W1 · Segment 3', vs: 'Alexa Bliss', pics: ['alexa_bliss'], how: '1 vs 1 · TLC', title: true, win: true, score: 5 },
+      ],
+      spells: [
+        { brand: 'SmackDown', via: 'Market', status: 'Active', facts: [['Joined', 'S1 · W5'], ['Last contracted week', 'S1 · W14'], ['Remaining', '7 weeks']], actions: [{ when: 'S1 · W5', what: 'Contract signed', how: '10 weeks · until S1 · W14 · signing cost $998' }] },
+        { brand: 'SmackDown', via: 'Draft', status: 'Terminated', facts: [['Joined', 'S1 · W1'], ['Left roster', 'S1 · W5']], actions: [{ when: 'S1 · W5', what: 'Contract terminated', how: 'Released without a termination cost or refund' }] },
+      ],
+    },
+  };
+
+  const page = document.getElementById('page');
+  const fmt = (n) => (Number.isInteger(n) ? n : n.toFixed(1));
+
+  function render(key) {
+    const p = PEOPLE[key], s = p.stats;
+    const rate = s.matches ? Math.round((s.wins / s.matches) * 1000) / 10 : 0;
+    const champ = p.titles.length > 0;
+    page.innerHTML = `
+      <a class="back" href="#">‹ Roster</a>
+
+      <!-- 1. Spotlight -->
+      <section class="spot tex" aria-labelledby="name">
+        <div class="glow" aria-hidden="true"></div>
+        <div class="photo fade" aria-hidden="true"><img src="${R(key)}" alt=""></div>
+        <div class="pills">
+          <span class="pill">${p.category}</span>
+          ${champ ? '<span class="pill hot">Champion</span>' : ''}
+          ${p.contract.warn ? `<span class="pill warn">${p.contract.label}</span>` : ''}
+        </div>
+        <span class="kick">${p.role} · ${p.gender}</span>
+        <h1 id="name">${p.name}</h1>
+        <span class="cls"><b>${p.cls}</b>${p.secondary ? ` · Secondary class unlocks at ring level ${p.secondary.needed}` : ' · No secondary class'}</span>
+        ${champ ? `<div class="belts">${p.titles.map(t => `<figure><img src="${T(t.belt)}" alt=""><figcaption>${t.name}<small>${t.weeks} weeks · ${t.defenses} defenses</small></figcaption></figure>`).join('')}</div>` : ''}
+        <div class="chips">
+          <div class="fact"><small>Mic skill</small><span class="mic" role="img" aria-label="${p.mic} of 5">${[1,2,3,4,5].map(n => `<i class="${n <= p.mic ? 'on' : ''}"></i>`).join('')}</span></div>
+          <div class="fact"><small>Ring level</small><b>${p.ring}</b>${p.secondary ? `<span class="unlock" title="Level ${p.secondary.level} of ${p.secondary.needed}"><span style="width:${(p.secondary.level / p.secondary.needed) * 100}%"></span></span>` : ''}</div>
+          <div class="fact"><small>Win rate</small><b>${fmt(rate)}<i>%</i></b></div>
+        </div>
+        <div class="contract${p.contract.warn ? ' is-warn' : ''}">
+          <span class="what"><small class="meta">Contract</small><b>${p.contract.label}</b><span class="meta">${p.contract.detail}</span></span>
+          <span class="acts">
+            ${p.contract.extend ? '<a href="#" class="btn-s btn-accent cut-s">Extend</a>' : ''}
+            <a href="#" class="btn-s btn-ghost cut-s">Release</a>
+          </span>
+        </div>
+      </section>
+
+      <!-- 2. Career numbers -->
+      <section class="numbers" aria-label="Career statistics">
+        <div class="fact rate"><small>Record</small><b>${s.wins}–${s.losses}</b><span class="wl" aria-hidden="true"><span class="w" style="flex:${s.wins}"></span><span class="l" style="flex:${s.losses}"></span></span></div>
+        <div class="fact"><small>Matches</small><b>${s.matches}</b></div>
+        <div class="fact"><small>Win rate</small><b>${fmt(rate)}<i>%</i></b></div>
+        <div class="fact"><small>Avg rating</small><b>${s.rating}<i>/5</i></b></div>
+        <div class="fact"><small>4.5★ matches</small><b>${s.high}</b></div>
+        <div class="fact"><small>Promos</small><b>${s.promos}</b></div>
+      </section>
+
+      <div class="cols">
+        <div>
+          <!-- 3. Recent matches -->
+          <section>
+            <header class="shelf-head"><h2>Recent matches</h2>
+              <span class="form" role="img" aria-label="Form, oldest to newest: ${p.matches.slice().reverse().map(m => (m.win ? 'win' : 'loss')).join(', ')}"><small>Form</small>${p.matches.slice(0, 5).reverse().map(m => `<span class="${m.win ? 'w' : 'l'}">${m.win ? 'W' : 'L'}</span>`).join('')}</span>
+            </header>
+            <ol class="rows">
+              ${p.matches.map(m => `
+                <li><a href="#" class="bout">
+                  <span class="faceoff" aria-hidden="true">
+                    <span class="ph ${m.win ? 'won' : 'lost'}"><img src="${R(key)}" alt=""></span>
+                    <span class="ph ${m.win ? 'lost' : 'won'}"><span class="ini">${m.pics[0].split('_').map(w => w[0].toUpperCase()).join('').slice(0, 2)}</span><img src="${R(m.pics[0])}" alt="" onerror="this.remove()"></span>
+                    <span class="vs"></span>
+                    ${m.extra ? `<span class="n">+${m.extra + 1}</span>` : ''}
+                  </span>
+                  <span class="body">
+                    <span class="kick">${m.when}</span>
+                    <h3>vs ${m.vs}</h3>
+                    <span class="meta">${m.how}${m.title ? '<span class="tm"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4"/></svg>Title match</span>' : ''}</span>
+                  </span>
+                  <span class="verdict">
+                    <span class="slab ${m.win ? 'w' : 'l'}">${m.win ? 'Win' : 'Loss'}</span>
+                    <span class="rating"><span class="stars" style="--p:${(m.score / 5) * 100}%" role="img" aria-label="${fmt(m.score)} of 5 stars">★★★★★</span><b>${fmt(m.score)}</b></span>
+                  </span>
+                </a></li>`).join('')}
+            </ol>
+          </section>
+        </div>
+
+        <div>
+          <!-- 4. Championships -->
+          <section>
+            <header class="shelf-head"><h2>Championships</h2><span>${p.titles.length} current · ${p.past.length} past</span></header>
+            ${p.titles.map(t => `
+              <a href="#" class="showcase">
+                <span class="cone" aria-hidden="true"></span>
+                <span class="belt" style="--belt:url('${T(t.belt)}')"><img src="${T(t.belt)}" alt=""></span>
+                <span class="floor" aria-hidden="true"></span>
+                <span class="kick">${t.tier} · Current champion</span>
+                <h3>${t.name}</h3>
+                <span class="since">Champion since ${t.won}</span>
+                <span class="honours"><span><b>${t.weeks}</b>Weeks</span><span><b>${t.defenses}</b>Defenses</span></span>
+              </a>`).join('')}
+            ${p.past.length ? `<p class="sub">Past reigns</p><div class="hall">${p.past.map(t => `<a href="#" class="plaque"><img src="${T(t.belt)}" alt=""><b>${t.name}</b><span class="meta">${t.when} · ${t.defenses} defenses</span><span class="wk">${t.weeks}<i> weeks</i></span></a>`).join('')}</div>` : ''}
+            ${!p.titles.length && !p.past.length ? '<p class="empty">No championship reigns yet.</p>' : ''}
+          </section>
+
+          <!-- 5. Rivalries (hidden in the app when empty? see notes) -->
+          <section>
+            <header class="shelf-head"><h2>Rivalries</h2><span>${p.rivalries.length} active</span></header>
+            ${p.rivalries.length ? p.rivalries.map(r => `
+              <a href="#" class="rival tex"><span class="ph fade" aria-hidden="true">${r.pics.map(x => `<img src="${R(x)}" alt="">`).join('')}</span><span class="vs" aria-hidden="true"></span>
+                <span class="pill hot">${r.level === 4 ? 'Max level · ready for a finale' : r.kind}</span>
+                <h3>${r.name}</h3>
+                <span class="lvl ${r.level === 4 ? 'max' : ''}">${[1,2,3,4].map(n => `<span class="${n <= r.level ? 'on' : ''}"></span>`).join('')}</span>
+                <span class="meta">Level ${r.level} / 4 · ${r.weeks} weeks</span></a>`).join('') : '<p class="empty">No active rivalries.</p>'}
+          </section>
+
+          <!-- 6. Contract history -->
+          <section>
+            <header class="shelf-head"><h2>Contract history</h2><span>${p.spells.length} roster ${p.spells.length === 1 ? 'spell' : 'spells'}</span></header>
+            ${p.spells.map(sp => `
+              <article class="spell">
+                <header><b>${sp.brand}</b><span class="meta">Joined through ${sp.via}</span><span class="pill ${sp.status === 'Active' ? 'hot' : ''}">${sp.status}</span></header>
+                <dl>${sp.facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+                ${sp.actions.length ? `<ol>${sp.actions.map(a => `<li><span class="kick">${a.when}</span><b>${a.what}</b><span>${a.how}</span></li>`).join('')}</ol>` : ''}
+              </article>`).join('')}
+          </section>
+        </div>
+      </div>`;
+  }
+
+  document.querySelectorAll('[data-who]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-who]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    render(b.dataset.who);
+  }));
+
+  const BRANDS = { raw: ['#E2231A', '#fff'], smackdown: ['#0078FF', '#fff'], nxt: ['#FFC72C', '#111'], ecw: ['#A259FF', '#fff'], wcw: ['#e08651', '#111'] };
+  document.querySelectorAll('[data-brand]').forEach(b => b.addEventListener('click', () => {
+    const key = b.dataset.brand, [c, on] = BRANDS[key];
+    document.querySelectorAll('[data-brand]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    document.documentElement.style.setProperty('--accent', c);
+    document.documentElement.style.setProperty('--accent-on', on);
+    document.querySelectorAll('[data-brand-logo]').forEach(img => { img.src = `${IMG}brand-logo/${key}.png`; img.alt = key; });
+  }));
+
+  // ?who=bayley opens another wrestler directly
+  const first = PEOPLE[new URLSearchParams(location.search).get('who')] ? new URLSearchParams(location.search).get('who') : 'aj_styles';
+  document.querySelectorAll('[data-who]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.who === first)));
+  render(first);
+</script>
+</body>
+</html>

@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>C · Market — Wrestling Book redesign</title>
+<link rel="stylesheet" href="./shared.css">
+<style>
+  /* Same accent system as c-dashboard.html: the show colour drives every highlight */
+  :root {
+    --accent: #0078FF; --accent-on: #fff;
+    --accent-text: color-mix(in srgb, var(--accent) 65%, #fff);
+    --accent-soft: color-mix(in srgb, var(--accent) 32%, transparent);
+    --accent-tint: color-mix(in srgb, var(--accent) 70%, transparent);
+    --card: #0d0e13;
+    --W: "https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/";
+  }
+  body { padding-bottom: 64px; }
+  .wrap { width: 100%; max-width: 1600px; margin-inline: auto; padding-inline: 28px; }
+
+  /* Prototype-only switchers */
+  .proto { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 28px; background: #000; font-size: 12px; color: var(--muted); }
+  .proto + .proto { padding-top: 0; }
+  .proto button { padding: 3px 10px; border: 1px solid #2a2a2a; background: #111; color: var(--text); font: 700 12px var(--display); text-transform: uppercase; cursor: pointer; }
+  .proto button[aria-pressed="true"] { background: var(--accent); color: var(--accent-on); border-color: var(--accent); }
+
+  /* Top bar (same as the app) */
+  .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: stretch; gap: 20px; height: 68px; padding: 0 28px; background: radial-gradient(420px 140% at 0% 50%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%), rgba(7,8,11,.9); backdrop-filter: blur(10px); }
+  .top > * { display: flex; align-items: center; }
+  .top .career { gap: 12px; }
+  .top .career .logo { height: 36px; width: auto; }
+  .top nav { margin: 0 auto; }
+  .top nav a { position: relative; height: 100%; display: flex; align-items: center; padding: 0 13px; font: italic 800 18px var(--display); text-transform: uppercase; color: var(--muted); }
+  .top nav a[aria-current] { color: var(--text); }
+  .top nav a[aria-current]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 4px; transform: skewX(-20deg); background: var(--accent); }
+  .top .cta { align-self: center; padding: 10px 18px; font-size: 16px; background: var(--accent); color: var(--accent-on); }
+  .tabbar { display: none; }
+
+  .kick { font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); }
+  .meta { font-size: 12px; color: var(--muted); }
+  .pill { align-self: flex-start; padding: 3px 10px; border-radius: 999px; font: 700 11px var(--display); text-transform: uppercase; background: rgba(0,0,0,.55); color: var(--text); }
+  .tex { background-color: var(--card); background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex); background-size: cover; background-position: center; background-blend-mode: color, normal; }
+  .fade { -webkit-mask-image: linear-gradient(to top, transparent 0, #000 38%), linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%); -webkit-mask-composite: source-in; mask-image: linear-gradient(to top, transparent 0, #000 38%), linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%); mask-composite: intersect; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .btn-s { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 16px; border: 0; font: 800 15px var(--display); text-transform: uppercase; cursor: pointer; }
+  .btn-accent { background: var(--accent); color: var(--accent-on); }
+  .btn-ghost { background: rgba(255,255,255,.1); color: var(--text); }
+  .mic { display: flex; gap: 3px; padding-bottom: 4px; }
+  .mic i { width: 12px; height: 7px; transform: skewX(-20deg); background: rgba(255,255,255,.14); }
+  .mic i.on { background: var(--accent); }
+  .shelf-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 0 0 14px; }
+  .shelf-head h2 { margin: 0; font: italic 800 32px var(--display); text-transform: uppercase; }
+  .shelf-head > span { color: var(--muted); font-size: 13px; }
+
+  /* ── 1. Free agency header: the market floor, with the budget always in sight ── */
+  .floor { --tex: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/wwe_mask-3.jpg"); position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 20px 32px; margin-top: 22px; padding: 30px 32px; border-radius: 4px; }
+  .floor::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, var(--card) 22%, color-mix(in srgb, var(--card) 55%, transparent) 60%, color-mix(in srgb, var(--card) 30%, transparent)); }
+  /* Silhouettes of the best free agents fade in on the right: the "board" of who is out there */
+  .floor .crowd { position: absolute; z-index: -2; inset: 0 0 0 46%; display: flex; }
+  .floor .crowd img { flex: 1; min-width: 0; object-fit: cover; object-position: top center; opacity: .55; filter: grayscale(1); }
+  .floor .crowd img + img { margin-left: -6%; }
+  .floor h1 { margin: 4px 0 6px; font: italic 800 72px/.9 var(--display); text-transform: uppercase; }
+  .floor p { margin: 0; max-width: 520px; color: var(--muted); font-size: 15px; line-height: 1.5; }
+  .ledger { display: flex; gap: 8px; }
+  .ledger > * { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 130px; padding: 12px 16px; background: rgba(0,0,0,.5); border-radius: 4px; backdrop-filter: blur(6px); }
+  .ledger small { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .ledger b { font: italic 800 30px/1 var(--display); }
+  .ledger a b::after { content: " ›"; color: var(--accent-text); }
+  .ledger .money b { color: var(--accent-text); }
+
+  /* ── 2. Best available: derived from the catalogue (top ring level), not a recommendation ── */
+  .best { margin-top: 36px; }
+  .best-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .lead { --tex: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/stk-bg-1.webp"); position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; height: 300px; padding: 20px; border-radius: 4px; transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
+  .lead:hover { transform: translateY(-4px); box-shadow: 0 20px 40px -20px var(--accent-soft); }
+  .lead::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, var(--card) 26%, color-mix(in srgb, var(--card) 60%, transparent) 50%, transparent 78%), linear-gradient(0deg, var(--card), transparent 40%); }
+  .lead .ph { position: absolute; z-index: -2; inset: 0 0 0 38%; }
+  .lead .ph img { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+  .lead .rank { position: absolute; top: 14px; left: 18px; font: italic 800 64px/1 var(--display); color: transparent; -webkit-text-stroke: 1.5px color-mix(in srgb, var(--accent-text) 70%, transparent); }
+  .lead h3 { margin: 0; max-width: 62%; font: italic 800 34px/.92 var(--display); text-transform: uppercase; text-shadow: 0 2px 12px rgba(0,0,0,.85); }
+  .lead .ring { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; }
+  .lead .ring b { font: italic 800 40px/1 var(--display); }
+  .lead .ring small { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .lead .go { margin-top: 8px; align-self: flex-start; position: relative; z-index: 1; }
+
+  /* ── 3. Scouting tools: search, sort and a Filters button that opens the filter dialog ── */
+  .tools { margin-top: 40px; display: grid; gap: 12px; }
+  .search-row { display: flex; gap: 10px; }
+  .field { position: relative; flex: 1; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; background: rgba(255,255,255,.06); border-radius: 4px; }
+  .field::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 3px; background: var(--accent); transform: skewX(-20deg) scaleX(0); transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+  .field:focus-within::after { transform: skewX(-20deg) scaleX(1); }
+  .field svg { width: 18px; height: 18px; stroke: var(--muted); fill: none; stroke-width: 2; flex: none; }
+  .field input { flex: 1; width: 0; min-width: 0; height: 52px; border: 0; background: none; color: var(--text); font: 500 16px var(--body); outline: none; }
+  .field input::placeholder { color: var(--muted); }
+  .sort { position: relative; display: flex; align-items: center; min-height: 52px; padding: 0 38px 0 14px; background: rgba(255,255,255,.06); border-radius: 4px; }
+  .sort select { appearance: none; border: 0; background: none; color: var(--text); font: 700 16px var(--display); text-transform: uppercase; cursor: pointer; }
+  .sort select option { background: #111; text-transform: none; }
+  .sort::after { content: "▾"; position: absolute; right: 14px; color: var(--muted); pointer-events: none; }
+  /* Filters button: opens the filter dialog; the badge counts active filters */
+  .filter-btn { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 18px; border: 0; border-radius: 4px; background: rgba(255,255,255,.06); color: var(--text); font: 700 16px var(--display); text-transform: uppercase; cursor: pointer; }
+  .filter-btn:hover { background: rgba(255,255,255,.1); }
+  .filter-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
+  .filter-btn .badge[hidden] { display: none; }
+  .filter-btn .badge { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--accent-on); font: 800 13px var(--display); }
+  /* Active filters stay visible under the search as removable pills */
+  .active-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .active-row:empty { display: none; }
+  .tag-x { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 8px 4px 12px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--text); font: 700 14px var(--display); text-transform: uppercase; cursor: pointer; }
+  .tag-x small { font: 500 11px var(--body); text-transform: none; color: var(--muted); }
+  .tag-x span[aria-hidden] { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,.35); font-size: 14px; }
+  .tag-x:hover span[aria-hidden] { background: var(--accent); color: var(--accent-on); }
+  .clear { border: 0; background: none; color: var(--accent-text); font: 700 15px var(--display); text-transform: uppercase; cursor: pointer; }
+
+  /* Filter dialog: one block per filter, options as segmented tiles */
+  .f-body { display: grid; gap: 22px; padding: 6px 24px 22px; overflow-y: auto; overscroll-behavior: contain; }
+  .f-group { margin: 0; padding: 0; border: 0; }
+  .f-group legend { margin-bottom: 10px; padding: 0; font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; background: rgba(255,255,255,.04); border-radius: 4px; }
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .opt { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 46px; padding: 8px 6px; border: 0; border-radius: 4px; background: transparent; color: var(--muted); font: 800 16px var(--display); text-transform: uppercase; cursor: pointer; transition: background .15s, color .15s; }
+  .tiles .opt { min-height: 64px; background: rgba(255,255,255,.04); }
+  .opt small { font: 500 11px var(--body); text-transform: none; color: var(--muted); }
+  .opt:hover { background: rgba(255,255,255,.08); color: var(--text); }
+  .opt[aria-pressed="true"] { background: var(--accent); color: var(--accent-on); }
+  .opt[aria-pressed="true"] small { color: inherit; opacity: .8; }
+  .f-head { display: flex; align-items: center; gap: 12px; padding: 22px 24px 14px; }
+  .f-head h2 { margin: 0; font: italic 800 32px/1 var(--display); text-transform: uppercase; }
+  .f-head .x { position: static; margin-left: auto; }
+  .f-foot { display: flex; align-items: center; gap: 10px; padding: 16px 24px; box-shadow: 0 -1px 0 rgba(255,255,255,.06); }
+  .f-foot .btn-accent { margin-left: auto; }
+  .handle { display: none; }
+
+  /* ── 4. Free agent cards: the roster card plus a "Free agent" tag and a Sign button ── */
+  .results-head { margin-top: 26px; }
+  .results-head .count { margin-left: auto; }
+  .grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .fa { --tex: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/stk-bg-1.webp"); position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; height: 372px; padding: 14px; border-radius: 4px; transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
+  .fa:hover { transform: translateY(-4px); box-shadow: 0 20px 40px -20px var(--accent-soft); }
+  .fa:hover .ph img { transform: scale(1.04); }
+  .fa::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, var(--card) 40%, color-mix(in srgb, var(--card) 55%, transparent) 55%, transparent 70%); }
+  .fa .ph { position: absolute; z-index: -2; inset: 0 0 34% 0; display: grid; place-items: center; color: var(--muted); font: italic 800 40px var(--display); }
+  .fa .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; transition: transform .4s ease; }
+  .fa .top-row { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; gap: 6px; }
+  /* Skewed "Free agent" tag: the one mark that says this wrestler is not yours yet */
+  .tag { padding: 3px 9px 3px 7px; background: var(--accent); color: var(--accent-on); font: italic 800 11px var(--display); text-transform: uppercase; transform: skewX(-14deg); }
+  .fa h3 { margin: 0; font: italic 800 24px/.95 var(--display); text-transform: uppercase; text-shadow: 0 2px 12px rgba(0,0,0,.85); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  /* The name is the link to the profile; its ::after covers the card so the whole card opens it */
+  .fa h3 a::after { content: ""; position: absolute; inset: 0; z-index: 0; }
+  .fa .cls { font-size: 12px; color: var(--muted); text-transform: capitalize; }
+  .fa .stats { display: flex; gap: 6px; margin-top: 4px; }
+  .fa .stats > span { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; padding: 6px 8px; background: rgba(255,255,255,.05); border-radius: 4px; }
+  .fa .stats > span:first-child { flex: 1; }
+  .fa .stats small { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .fa .stats b { font: italic 800 20px/1 var(--display); }
+  .fa .sign { position: relative; z-index: 1; margin-top: 8px; width: 100%; }
+  .fa .sign:focus-visible { clip-path: none; outline: 2px solid var(--accent-text); outline-offset: 2px; }
+
+  .skel { height: 372px; border-radius: 4px; background: linear-gradient(100deg, rgba(255,255,255,.04) 30%, rgba(255,255,255,.08) 50%, rgba(255,255,255,.04) 70%) 0 0 / 300% 100%; animation: shimmer 1.4s linear infinite; }
+  @keyframes shimmer { to { background-position: -300% 0; } }
+
+  .empty { display: flex; align-items: center; gap: 18px; padding: 30px 24px; background: var(--card); border-radius: 4px; }
+  .empty h3 { margin: 0; font: italic 800 26px var(--display); text-transform: uppercase; }
+  .empty p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  .empty .btn-s { margin-left: auto; }
+
+  .pages[hidden] { display: none; }
+  .pages { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 24px; color: var(--muted); font-size: 14px; }
+
+  /* ── 5. Sign dialog (same as the app's contract dialogs) ── */
+  dialog { width: min(560px, calc(100% - 32px)); max-height: min(88dvh, 860px); padding: 0; border: 0; border-radius: 6px; background: var(--card); color: var(--text); box-shadow: 0 30px 80px rgba(0,0,0,.7); }
+  dialog::backdrop { background: rgba(4,5,8,.72); backdrop-filter: blur(6px); }
+  dialog[open] { display: flex; flex-direction: column; animation: din .28s cubic-bezier(.2,.8,.2,1); }
+  @keyframes din { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+  .d-head { --tex: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/stk-bg-1.webp"); position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; min-height: 170px; padding: 24px 24px 18px; }
+  .d-head::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, var(--card) 28%, transparent 70%), linear-gradient(0deg, var(--card), transparent 55%); }
+  .d-head .ph { position: absolute; z-index: -2; top: 0; right: 4%; bottom: 0; width: 48%; }
+  .d-head .ph img { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+  .d-head h2 { margin: 0; font: italic 800 38px/.92 var(--display); text-transform: uppercase; }
+  .d-head h2 span { display: block; margin-bottom: 6px; font: 700 13px var(--display); color: var(--accent-text); letter-spacing: .04em; }
+  .x { position: absolute; top: 12px; right: 12px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: var(--text); font-size: 20px; cursor: pointer; }
+  .d-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 6px 24px 22px; overflow-y: auto; }
+  .d-body p { margin: 0; color: var(--muted); font-size: 14px; }
+  .d-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .d-fields .field { min-width: 0; }
+  .d-fields label { display: grid; gap: 6px; }
+  .d-fields label > span { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .d-fields i { font: 700 15px var(--display); font-style: normal; color: var(--muted); text-transform: uppercase; }
+  .receipt { margin: 0; padding: 14px 16px; border-radius: 4px; background: radial-gradient(60% 90% at 100% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%), rgba(255,255,255,.04); }
+  .receipt h3 { margin: 0 0 6px; font: 700 13px var(--display); text-transform: uppercase; color: var(--accent-text); }
+  .receipt div { display: flex; justify-content: space-between; padding: 7px 0; }
+  .receipt div + div { border-top: 1px dashed rgba(255,255,255,.1); }
+  .receipt dt { color: var(--muted); font-size: 13px; }
+  .receipt dd { margin: 0; font: 800 18px var(--display); text-transform: uppercase; }
+  .d-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 24px; box-shadow: 0 -1px 0 rgba(255,255,255,.06); }
+
+  /* ── Tablet & phone ── */
+  @media (max-width: 1399px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 1099px) {
+    .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .best-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .best-row > :nth-child(3) { display: none; }
+    .floor { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 760px) {
+    .wrap { padding-inline: 16px; }
+    .proto { padding-inline: 16px; }
+    .top { height: 56px; padding: 0 16px; }
+    .top nav, .top .cta { display: none; }
+    .tabbar { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(10,11,16,.98); }
+    .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; color: var(--muted); font: 700 11px var(--display); text-transform: uppercase; }
+    .tabbar a[aria-current] { color: var(--accent-text); }
+    .tabbar svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .tabbar .book { margin-top: -24px; color: var(--text); }
+    .tabbar .book .fab { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--accent-on); }
+    body { padding-bottom: 110px; }
+
+    .floor { margin: 0 -16px; padding: 26px 16px 18px; border-radius: 0; gap: 16px; }
+    .floor .crowd { inset: 0 0 30% 30%; }
+    .floor::before { background: linear-gradient(90deg, var(--card) 10%, color-mix(in srgb, var(--card) 40%, transparent) 70%), linear-gradient(0deg, var(--card) 30%, transparent 70%); }
+    .floor h1 { font-size: 52px; }
+    .floor p { font-size: 14px; }
+    .ledger > * { flex: 1; min-width: 0; padding: 10px 12px; }
+    .ledger b { font-size: 24px; }
+
+    .best { margin-top: 28px; }
+    .best-row { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 0 16px 4px; scrollbar-width: none; }
+    .best-row > * { flex: 0 0 82%; scroll-snap-align: start; }
+    .best-row > :nth-child(3) { display: flex; }
+    .lead { height: 250px; }
+    .lead h3 { font-size: 28px; }
+
+    .tools { margin-top: 28px; }
+    /* Phones: search on its own row, sort and filters share the next one */
+    .search-row { display: grid; grid-template-columns: 1fr 1fr; }
+    .search-row .field { grid-column: 1 / -1; }
+    .sort { padding-right: 30px; }
+    .sort select { width: 100%; font-size: 15px; }
+    .filter-btn { justify-content: center; }
+    .f-body, .f-head, .f-foot { padding-inline: 16px; }
+    .f-foot { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+    .f-foot .btn-accent { flex: 1; }
+    .handle { display: block; position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; border-radius: 999px; background: rgba(255,255,255,.3); transform: translateX(-50%); }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .fa { height: 318px; padding: 10px; }
+    .fa h3 { font-size: 20px; }
+    .fa .stats b { font-size: 18px; }
+    .fa .sign { padding: 8px 10px; font-size: 14px; }
+    .shelf-head h2 { font-size: 26px; }
+    .empty { flex-wrap: wrap; }
+    .empty .btn-s { margin-left: 0; }
+
+    dialog { width: 100%; max-width: none; margin: auto 0 0; border-radius: 14px 14px 0 0; max-height: 92dvh; }
+    dialog::backdrop { backdrop-filter: none; }
+    .d-fields { grid-template-columns: minmax(0, 1fr); }
+    .d-foot > * { flex: 1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="proto" role="group" aria-label="Prototype brand preview">
+  <span>Show colour:</span>
+  <button type="button" data-brand="raw">Raw</button>
+  <button type="button" data-brand="smackdown" aria-pressed="true">SmackDown</button>
+  <button type="button" data-brand="nxt">NXT</button>
+  <button type="button" data-brand="ecw">ECW</button>
+  <button type="button" data-brand="wcw">WCW</button>
+</div>
+<div class="proto" role="group" aria-label="Prototype state preview">
+  <span>State:</span>
+  <button type="button" data-state="results" aria-pressed="true">Results</button>
+  <button type="button" data-state="empty">No matches</button>
+  <button type="button" data-state="loading">Loading</button>
+</div>
+
+<header class="top">
+  <div class="career">
+    <img src="../../src/assets/brand/symbol-satin-gold.svg" alt="Wrestling Book" width="30" height="30">
+    <img class="logo" data-brand-logo src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/brand-logo/smackdown.png" alt="SmackDown">
+  </div>
+  <nav aria-label="Career sections">
+    <a href="#">Home</a><a href="#">Roster</a><a href="#" aria-current="page">Market</a><a href="#">Titles</a><a href="#">Rivalries</a><a href="#">History</a><a href="#">Records</a>
+  </nav>
+  <a href="#" class="btn cut-s cta">Book show ›</a>
+</header>
+
+<nav class="tabbar" aria-label="Career sections">
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Home</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 010 8M22 21c0-3-2-6-5-7"/></svg>Roster</a>
+  <a href="#" class="book"><span class="fab"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17"/><path d="M3 9h18M8 2v4M16 2v4M12 12v6M9 15h6"/></svg></span>Book</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M2 9h5M17 9h5M2 15h5M17 15h5"/></svg>Titles</a>
+  <a href="#" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a>
+</nav>
+
+<main class="wrap">
+  <!-- 1. Free agency header -->
+  <section class="floor tex" aria-labelledby="market-title">
+    <span class="crowd" aria-hidden="true" id="crowd"></span>
+    <div>
+      <span class="kick">Free agency</span>
+      <h1 id="market-title">Market</h1>
+      <p>Scout the wrestlers who are not on any roster. When you sign one in your game, record the contract here.</p>
+    </div>
+    <div class="ledger">
+      <div class="money"><small>Budget</small><b>$70,000</b></div>
+      <div><small>Free agents</small><b>367</b></div>
+      <a href="#"><small>Your roster</small><b>24</b></a>
+    </div>
+  </section>
+
+  <!-- 2. Best available -->
+  <section class="best" aria-labelledby="best-title" id="best">
+    <header class="shelf-head"><h2 id="best-title">Best available</h2><span>Highest ring level on the market right now</span></header>
+    <div class="best-row" id="best-row"></div>
+  </section>
+
+  <!-- 3. Tools -->
+  <section class="tools" aria-label="Search and filter free agents">
+    <div class="search-row">
+      <label class="field"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><span class="sr">Search free agents</span><input type="search" id="q" placeholder="Search by name"></label>
+      <label class="sort"><span class="sr">Sort free agents</span>
+        <select id="sort">
+          <option value="name">Name A–Z</option>
+          <option value="ring">Ring level</option>
+          <option value="mic">Mic skill</option>
+        </select>
+      </label>
+      <button class="filter-btn" type="button" id="open-filters" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24"><path d="M3 5h18M6 12h12M10 19h4"/></svg>Filters<span class="badge" id="badge" hidden></span>
+      </button>
+    </div>
+    <div class="active-row" id="active-row" aria-label="Active filters"></div>
+  </section>
+
+  <!-- 4. Results -->
+  <section aria-labelledby="all-title">
+    <header class="shelf-head results-head"><h2 id="all-title">Free agents</h2><span class="count" id="count"></span></header>
+    <div id="results"></div>
+    <nav class="pages" aria-label="Free agent pages" id="pages">
+      <button class="btn-s btn-ghost cut-s" type="button" disabled>‹ Previous</button>
+      <span>Page 1 of 16</span>
+      <button class="btn-s btn-ghost cut-s" type="button">Next ›</button>
+    </nav>
+  </section>
+</main>
+
+<!-- 4b. Filter dialog: choices apply when you press "Show …" -->
+<dialog id="filters" aria-labelledby="filters-title">
+  <span class="handle" aria-hidden="true"></span>
+  <header class="f-head">
+    <h2 id="filters-title">Filters</h2>
+    <button class="x" type="button" aria-label="Close filters" onclick="this.closest('dialog').close()">×</button>
+  </header>
+  <div class="f-body" id="f-body"></div>
+  <footer class="f-foot">
+    <button class="btn-s btn-ghost cut-s" type="button" id="f-reset">Reset</button>
+    <button class="btn-s btn-accent cut-s" type="button" id="f-apply"></button>
+  </footer>
+</dialog>
+
+<!-- 5. Sign dialog -->
+<dialog id="sign" aria-labelledby="sign-title">
+  <header class="d-head tex">
+    <span class="ph fade" aria-hidden="true"><img id="sign-img" src="" alt=""></span>
+    <h2 id="sign-title"><span>Sign wrestler</span><b id="sign-name"></b></h2>
+    <button class="x" type="button" aria-label="Close signing form" onclick="this.closest('dialog').close()">×</button>
+  </header>
+  <div class="d-body">
+    <p>Enter the contract details shown in your game. The contract starts this week.</p>
+    <div class="d-fields">
+      <label><span>Contract length</span><span class="field"><input inputmode="numeric" value="20"><i>weeks</i></span></label>
+      <label><span>Signing cost</span><span class="field"><i>$</i><input inputmode="numeric" value="5000"></span></label>
+    </div>
+    <section class="receipt"><h3>Contract summary</h3>
+      <dl>
+        <div><dt>Starts</dt><dd>S1 · W8</dd></div>
+        <div><dt>Contract until</dt><dd>S1 · W27</dd></div>
+        <div><dt>Signing cost</dt><dd>$5,000</dd></div>
+        <div><dt>Budget after</dt><dd>$65,000</dd></div>
+      </dl>
+    </section>
+  </div>
+  <footer class="d-foot">
+    <button class="btn-s btn-ghost cut-s" type="button" onclick="this.closest('dialog').close()">Cancel</button>
+    <button class="btn-s btn-accent cut-s" type="button" onclick="this.closest('dialog').close()">Sign wrestler</button>
+  </footer>
+</dialog>
+
+<script>
+  const IMG = 'https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/';
+  const R = (s) => `${IMG}roster/${s}.webp`;
+
+  // Real catalogue rows (supabase/exports/10_catalogos.csv): name, gender, role, class, mic, ring, category, image.
+  // Two legends and a local wrestler are added to show the categories; their photos may be missing (initials fallback).
+  const FA = [
+    ['Asuka','f','h','striker',4,15,'active','asuka'],['Becky Lynch','f','h','specialist',5,15,'active','becky_lynch'],
+    ['Bianca Belair','f','f','powerhouse',4,10,'active','bianca_belair'],['Bray Wyatt','m','f','powerhouse',5,15,'active','bray_wyatt'],
+    ['Brock Lesnar','m','h','powerhouse',4,20,'active','brock_lesnar'],['Bron Breakker','m','h','powerhouse',4,5,'active','bron_breakker'],
+    ['Carmelo Hayes','m','f','cruiserweight',3,10,'active','carmelo_hayes'],['Chad Gable','m','h','specialist',4,10,'active','chad_gable'],
+    ['Charlotte Flair','f','f','giant',4,10,'active','charlotte_flair'],['Cm Punk','m','f','striker',5,20,'active','cm_punk'],
+    ['Cody Rhodes','m','f','specialist',5,20,'active','cody_rhodes'],['Dragon Lee','m','f','cruiserweight',2,10,'active','dragon_lee'],
+    ['Drew McIntyre','m','h','powerhouse',5,15,'active','drew_mcintyre'],['Ethan Page','m','h','cruiserweight',2,10,'active','ethan_page'],
+    ['Finn Balor','m','h','striker',5,15,'active','finn_balor'],['Giulia','f','h','powerhouse',1,10,'active','giulia'],
+    ['Gunther','m','h','giant',5,15,'active','gunther'],['Ivy Nile','f','f','powerhouse',2,5,'active','ivy_nile'],
+    ['Iyo Sky','f','f','cruiserweight',3,15,'active','iyo_sky'],['Jacob Fatu','m','f','powerhouse',3,10,'active','jacob_fatu'],
+    ['Jade Cargill','f','h','giant',4,5,'active','jade_cargill'],['Joe Hendry','m','f','striker',5,10,'active','joe_hendry'],
+    ['Andre The Giant','m','f','giant',3,15,'legend','andre_the_giant'],['Abra Kaslam','m','f','specialist',null,0,'local','abra_kaslam'],
+  ].map(([name, g, r, cls, mic, ring, cat, img]) => ({ name, gender: g === 'f' ? 'Female' : 'Male', role: r === 'f' ? 'Face' : 'Heel', cls, mic, ring, cat, img }));
+
+  // Each filter: segmented row (few options) or tiles (more options); "All" clears it
+  const FILTERS = {
+    gender: { label: 'Gender', kind: 'seg', options: ['Male', 'Female'] },
+    role: { label: 'Role', kind: 'seg', options: ['Face', 'Heel'] },
+    cat: { label: 'Category', kind: 'seg', options: ['active', 'legend', 'local'] },
+    cls: { label: 'Primary class', kind: 'tiles', options: ['powerhouse', 'striker', 'specialist', 'cruiserweight', 'giant'] },
+  };
+  const active = { gender: null, role: null, cat: null, cls: null };
+  let draft = { ...active };
+  let state = 'results';
+
+  const ini = (n) => n.split(/\s+/).slice(0, 2).map(p => p[0]).join('');
+  const photo = (w) => `<img src="${R(w.img)}" alt="" loading="lazy" onerror="this.remove()">`;
+  const micMeter = (m) => m === null ? '<b>—</b>' : `<span class="mic" role="img" aria-label="${m} of 5">${[1,2,3,4,5].map(n => `<i class="${n <= m ? 'on' : ''}"></i>`).join('')}</span>`;
+  const cap = (s) => s[0].toUpperCase() + s.slice(1);
+
+  document.getElementById('crowd').innerHTML = ['cody_rhodes', 'becky_lynch', 'gunther', 'iyo_sky'].map(s => `<img src="${R(s)}" alt="">`).join('');
+
+  document.getElementById('best-row').innerHTML = FA.filter(w => w.cat === 'active').sort((a, b) => b.ring - a.ring || b.mic - a.mic).slice(0, 3).map((w, i) => `
+    <article class="lead tex">
+      <span class="ph fade" aria-hidden="true">${photo(w)}</span>
+      <span class="rank" aria-hidden="true">${i + 1}</span>
+      <span class="kick">${w.role} · ${w.gender} · <span style="text-transform:capitalize">${w.cls}</span></span>
+      <h3>${w.name}</h3>
+      <span class="ring"><b>${w.ring}</b><small>Ring level</small></span>
+      <button class="btn-s btn-accent cut-s go" type="button" data-sign="${w.img}" aria-haspopup="dialog">Sign</button>
+    </article>`).join('');
+
+  const pass = (f, q) => (w) => (!f.gender || w.gender === f.gender) && (!f.role || w.role === f.role) && (!f.cat || w.cat === f.cat) && (!f.cls || w.cls === f.cls) && (!q || w.name.toLowerCase().includes(q));
+
+  // Toolbar: badge on the Filters button and removable pills for what is applied
+  function renderActive() {
+    const on = Object.entries(active).filter(([, v]) => v);
+    const badge = document.getElementById('badge');
+    badge.hidden = !on.length; badge.textContent = on.length;
+    document.getElementById('open-filters').setAttribute('aria-label', on.length ? `Filters, ${on.length} active` : 'Filters');
+    document.getElementById('active-row').innerHTML = on.length ? on.map(([k, v]) => `
+      <button class="tag-x" type="button" data-remove="${k}" aria-label="Remove filter ${FILTERS[k].label}: ${v}"><small>${FILTERS[k].label}</small>${v}<span aria-hidden="true">×</span></button>`).join('') + `<button class="clear" type="button" id="clear">Clear all</button>` : '';
+  }
+
+  function renderDialog() {
+    document.getElementById('f-body').innerHTML = Object.entries(FILTERS).map(([key, f]) => `
+      <fieldset class="f-group"><legend>${f.label}</legend>
+        <div class="${f.kind}">
+          <button class="opt" type="button" data-d="${key}" data-v="" aria-pressed="${!draft[key]}">All</button>
+          ${f.options.map(o => `<button class="opt" type="button" data-d="${key}" data-v="${o}" aria-pressed="${draft[key] === o}">${o}</button>`).join('')}
+        </div>
+      </fieldset>`).join('');
+    document.getElementById('f-apply').textContent = 'Show results';
+  }
+
+  function renderResults() {
+    const q = document.getElementById('q').value.trim().toLowerCase();
+    const sort = document.getElementById('sort').value;
+    let list = FA.filter(pass(active, q));
+    if (sort === 'ring') list.sort((a, b) => b.ring - a.ring);
+    else if (sort === 'mic') list.sort((a, b) => (b.mic ?? -1) - (a.mic ?? -1));
+    else list.sort((a, b) => a.name.localeCompare(b.name));
+    if (state === 'empty') list = [];
+
+    const out = document.getElementById('results');
+    const filtered = q || Object.values(active).some(Boolean);
+    document.getElementById('count').textContent = state === 'loading' ? '' : filtered ? `${list.length} match your filters` : 'Showing 1–24 of 367';
+    document.getElementById('pages').hidden = state !== 'results' || filtered;
+
+    if (state === 'loading') { out.innerHTML = `<ul class="grid" aria-hidden="true">${'<li class="skel"></li>'.repeat(12)}</ul><p class="sr" role="status">Loading free agents…</p>`; return; }
+    if (!list.length) { out.innerHTML = `<div class="empty"><div><h3>No free agents match</h3><p>Try another name or clear some filters.</p></div><button class="btn-s btn-ghost cut-s" type="button" id="clear2">Clear filters</button></div>`; return; }
+    out.innerHTML = `<ul class="grid">${list.map(w => `
+      <li><article class="fa tex">
+        <span class="ph fade" aria-hidden="true">${ini(w.name)}${photo(w)}</span>
+        <span class="top-row"><span class="tag">Free agent</span><span class="pill">${cap(w.cat)}</span></span>
+        <span class="kick">${w.role} · ${w.gender}</span>
+        <h3><a href="#">${w.name}</a></h3>
+        <span class="cls">${w.cls}</span>
+        <span class="stats"><span><small>Mic</small>${micMeter(w.mic)}</span><span><small>Ring</small><b>${w.ring}</b></span></span>
+        <button class="btn-s btn-accent cut-s sign" type="button" data-sign="${w.img}" aria-haspopup="dialog" aria-label="Sign ${w.name}">Sign</button>
+      </article></li>`).join('')}</ul>`;
+  }
+
+  function render() { renderActive(); renderResults(); }
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#open-filters')) { draft = { ...active }; renderDialog(); document.getElementById('filters').showModal(); return; }
+    const opt = e.target.closest('[data-d]');
+    if (opt) { draft[opt.dataset.d] = opt.dataset.v || null; renderDialog(); return; }
+    if (e.target.closest('#f-reset')) { Object.keys(draft).forEach(k => draft[k] = null); renderDialog(); return; }
+    if (e.target.closest('#f-apply')) { Object.assign(active, draft); document.getElementById('filters').close(); render(); return; }
+    const rm = e.target.closest('[data-remove]');
+    if (rm) { active[rm.dataset.remove] = null; render(); return; }
+    if (e.target.closest('#clear, #clear2')) { Object.keys(active).forEach(k => active[k] = null); document.getElementById('q').value = ''; if (state === 'empty') setState('results'); render(); return; }
+    const sign = e.target.closest('[data-sign]');
+    if (sign) {
+      const w = FA.find(x => x.img === sign.dataset.sign);
+      document.getElementById('sign-name').textContent = w.name;
+      document.getElementById('sign-img').src = R(w.img);
+      document.getElementById('sign').showModal();
+    }
+  });
+  document.getElementById('q').addEventListener('input', renderResults);
+  document.getElementById('sort').addEventListener('change', renderResults);
+  ['sign', 'filters'].forEach(id => document.getElementById(id).addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }));
+
+  function setState(s) {
+    state = s;
+    document.querySelectorAll('[data-state]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.state === s)));
+    renderResults();
+  }
+  document.querySelectorAll('[data-state]').forEach(b => b.addEventListener('click', () => setState(b.dataset.state)));
+
+  const BRANDS = { raw: ['#E2231A', '#fff'], smackdown: ['#0078FF', '#fff'], nxt: ['#FFC72C', '#111'], ecw: ['#A259FF', '#fff'], wcw: ['#e08651', '#111'] };
+  document.querySelectorAll('[data-brand]').forEach(b => b.addEventListener('click', () => {
+    const key = b.dataset.brand, [c, on] = BRANDS[key];
+    document.querySelectorAll('[data-brand]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    document.documentElement.style.setProperty('--accent', c);
+    document.documentElement.style.setProperty('--accent-on', on);
+    document.querySelectorAll('[data-brand-logo]').forEach(img => { img.src = `${IMG}brand-logo/${key}.png`; img.alt = key; });
+  }));
+
+  // ?state=empty|loading opens another state directly
+  const s = new URLSearchParams(location.search).get('state');
+  render();
+  if (s) setState(s);
+</script>
+</body>
+</html>

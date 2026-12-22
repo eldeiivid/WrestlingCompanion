@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>C · New career — Wrestling Book redesign</title>
+<link rel="stylesheet" href="./shared.css">
+<style>
+  /* Career setup (STYLE-GUIDE §2.3, §7, §9). Gold until a show is picked; from then on the
+     whole flow wears that show's colour, the way the career will look once it is created. */
+  :root {
+    --accent: #e0b25a; --accent-on: #101216; --accent-text: #f2cf7d;
+    --accent-fill: linear-gradient(180deg, #f6dc9c 0%, #e4b85f 55%, #d9a94e 100%);
+    --accent-soft: color-mix(in srgb, var(--accent) 34%, transparent);
+    --card: #0d0e13;
+    --bar: 76px;
+  }
+  body { padding-bottom: calc(var(--bar) + 32px + env(safe-area-inset-bottom, 0px)); font-size: 15px; }
+  .ico { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  button { font: inherit; color: inherit; }
+  a:focus-visible, button:focus-visible, input:focus-visible + .tile, label:focus-within { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+  .cut-s { clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* Same container as the app: 90% → 940 / 1140 / 1380 (_tokens.scss) */
+  .wrap { width: 100%; max-width: 90%; margin-inline: auto; }
+  @media (min-width: 960px) { .wrap { max-width: 940px; } }
+  @media (min-width: 1200px) { .wrap { max-width: 1140px; } }
+  @media (min-width: 1530px) { .wrap { max-width: 1380px; } }
+
+  /* ── Header (library bar) ── */
+  .top { position: sticky; top: 0; z-index: 30; height: 64px; background: radial-gradient(420px 140% at 0% 50%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%), rgba(7,8,11,.92); backdrop-filter: blur(10px); box-shadow: 0 12px 30px rgba(0,0,0,.35); transition: background .4s; }
+  .top .wrap { height: 100%; display: flex; align-items: center; gap: 14px; }
+  .top .logo { height: 30px; width: auto; }
+  .crumb { color: var(--muted); font: 700 14px var(--display); text-transform: uppercase; letter-spacing: .04em; }
+  .crumb b { color: var(--accent-text); font-weight: 700; }
+  .cancel { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--muted); font: 700 14px var(--display); text-transform: uppercase; }
+  .cancel:hover { background: rgba(255,255,255,.1); color: var(--text); }
+
+  /* ── Stage: the show you pick takes the spotlight ── */
+  .stage { position: relative; isolation: isolate; min-height: 300px; display: flex; align-items: flex-end; overflow: hidden; }
+  .stage .bg { position: absolute; z-index: -3; inset: 0; background: url("../../src/assets/backgrounds/lobby-mygm-dekstop.webp") right 45% / cover; transition: opacity .4s; }
+  .stage .bg::after { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--accent) 65%, transparent); mix-blend-mode: color; }
+  body:not([data-brand]) .stage .bg::after { display: none; }
+  .stage::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgba(7,8,11,.92) 0%, rgba(7,8,11,.5) 45%, transparent 70%), linear-gradient(0deg, var(--bg) 0%, transparent 50%); }
+  .stage .in { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 40px 0 26px; }
+  .stage .copy { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; }
+  .eyebrow { padding: 5px 12px; background: var(--accent-fill); color: var(--accent-on); font: 800 14px var(--display); text-transform: uppercase; transition: background .4s, color .4s; }
+  .stage h1 { margin: 0; font: italic 800 clamp(44px, 6vw, 84px)/.88 var(--display); text-transform: uppercase; text-shadow: 0 4px 30px rgba(0,0,0,.6); overflow-wrap: anywhere; }
+  .stage h1 span { display: block; color: var(--accent-text); }
+  .ids { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(0,0,0,.55); font: 700 13px var(--display); text-transform: uppercase; }
+  .pill.hot { background: var(--accent-fill); color: var(--accent-on); }
+  .pill.ghost { color: var(--muted); }
+  .stage .art { position: relative; flex: none; display: flex; align-items: flex-end; height: 220px; }
+  .stage .art .blogo { height: 96px; width: auto; max-width: 260px; object-fit: contain; filter: drop-shadow(0 6px 18px rgba(0,0,0,.7)); }
+  .stage .art .gm { height: 240px; width: auto; margin: 0 0 -26px -30px; -webkit-mask-image: linear-gradient(0deg, transparent, #000 30%); mask-image: linear-gradient(0deg, transparent, #000 30%); }
+
+  /* ── Steps: four skewed slabs ── */
+  .steps { position: sticky; top: 64px; z-index: 25; background: rgba(7,8,11,.94); backdrop-filter: blur(8px); }
+  .steps ol { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 auto; padding: 12px 0; list-style: none; }
+  .steps button { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0; border: 0; background: none; color: var(--muted); text-align: left; cursor: pointer; }
+  .steps button:disabled { cursor: default; }
+  .steps .lbl { display: flex; align-items: baseline; gap: 8px; font: italic 800 17px var(--display); text-transform: uppercase; white-space: nowrap; }
+  .steps .lbl small { font: 700 13px var(--display); color: var(--muted); }
+  .steps .bar { width: 100%; height: 5px; background: rgba(255,255,255,.1); transform: skewX(-20deg); }
+  .steps [data-state="done"] { color: var(--text); }
+  .steps [data-state="done"] .bar { background: color-mix(in srgb, var(--accent) 55%, transparent); }
+  .steps [data-state="current"] { color: var(--text); }
+  .steps [data-state="current"] .lbl small { color: var(--accent-text); }
+  .steps [data-state="current"] .bar { background: var(--accent); }
+
+  /* ── Layout: the step + a live preview of the career card ── */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: 28px; }
+  @media (min-width: 1200px) { .layout { grid-template-columns: minmax(0, 1fr) 340px; } }
+  .pane { display: none; }
+  body[data-step="1"] .pane[data-pane="1"], body[data-step="2"] .pane[data-pane="2"], body[data-step="3"] .pane[data-pane="3"], body[data-step="4"] .pane[data-pane="4"] { display: block; animation: enter .3s ease-out; }
+  @keyframes enter { from { opacity: 0; transform: translateY(10px); } }
+  .pane > header { margin-bottom: 22px; }
+  .pane > header h2 { margin: 0; font: italic 800 40px/.95 var(--display); text-transform: uppercase; }
+  .pane > header p { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
+  .block { margin: 0 0 30px; padding: 0; border: 0; min-width: 0; }
+  .block > legend, .block > h3 { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 4px; padding: 0; font: italic 800 24px var(--display); text-transform: uppercase; }
+  .block > legend span, .block > h3 span { padding: 2px 8px; background: rgba(255,255,255,.08); color: var(--accent-text); font: 800 13px var(--display); font-style: normal; transform: skewX(-12deg); }
+  .hint { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+
+  /* Borderless fields with the skewed accent slab on focus (auth forms) */
+  .field { position: relative; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; background: rgba(255,255,255,.06); border-radius: 4px; }
+  .field::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 3px; background: var(--accent); transform: skewX(-20deg) scaleX(0); transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+  .field:focus-within::after { transform: skewX(-20deg) scaleX(1); }
+  .field:focus-within { outline: none; }
+  .field input { flex: 1; min-width: 0; height: 52px; padding: 0; border: 0; background: none; color: var(--text); font: 500 16px var(--body); outline: none; }
+  .field input::placeholder { color: var(--muted); }
+  .field .pre { color: var(--muted); font: 700 18px var(--display); }
+  .field.big input { height: 64px; font: italic 800 30px var(--display); text-transform: uppercase; }
+  .field.big { min-height: 64px; }
+  .count { color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+  /* Brand scene tiles */
+  .brands { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  @media (min-width: 768px) { .brands { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  .brand input, .gm input, .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .brand .tile { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 6px; height: 150px; padding: 12px; overflow: hidden; border-radius: 4px; background: var(--card); cursor: pointer; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+  .brand .tile::before { content: ""; position: absolute; z-index: -2; inset: 0; background: var(--bgimg) center / cover; filter: saturate(.35) brightness(.55); transition: filter .25s, transform .4s; }
+  .brand .tile::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, var(--card) 4%, transparent 70%); box-shadow: inset 0 -4px 0 var(--c); }
+  .brand img { position: absolute; top: 18px; left: 50%; height: 62px; width: 80%; object-fit: contain; transform: translateX(-50%); filter: drop-shadow(0 4px 12px rgba(0,0,0,.7)) saturate(.6); transition: filter .25s; }
+  .brand .name { font: italic 800 18px var(--display); text-transform: uppercase; }
+  .brand .chk { position: absolute; top: 8px; right: 8px; display: none; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--c); color: var(--on); }
+  .brand input:checked + .tile::before { filter: none; transform: scale(1.06); }
+  .brand input:checked + .tile img { filter: drop-shadow(0 4px 12px rgba(0,0,0,.7)); }
+  .brand input:checked + .tile::after { box-shadow: inset 0 -6px 0 var(--c), inset 0 0 0 2px var(--c); }
+  .brand input:checked + .tile .chk { display: grid; }
+  @media (hover: hover) { .brand .tile:hover { transform: translateY(-4px); } .brand .tile:hover::before { filter: saturate(.8) brightness(.75); } }
+
+  /* GM portraits */
+  .gms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  @media (min-width: 768px) { .gms { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  @media (min-width: 1530px) { .gms { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  .gm .tile { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; height: 168px; padding: 10px; overflow: hidden; border-radius: 4px; background: radial-gradient(80% 60% at 50% 100%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%), rgba(255,255,255,.04); cursor: pointer; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+  .gm img { position: absolute; z-index: -1; left: 50%; bottom: 0; height: 92%; width: auto; max-width: none; transform: translateX(-50%); -webkit-mask-image: linear-gradient(0deg, transparent 2%, #000 40%); mask-image: linear-gradient(0deg, transparent 2%, #000 40%); filter: saturate(.7); transition: filter .2s; }
+  .gm .name { font: italic 800 16px/1 var(--display); text-transform: uppercase; text-shadow: 0 2px 10px rgba(0,0,0,.9); }
+  .gm .chk { position: absolute; top: 8px; right: 8px; display: none; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-fill); color: var(--accent-on); }
+  .gm input:checked + .tile { box-shadow: inset 0 0 0 2px var(--accent), inset 0 -5px 0 var(--accent); }
+  .gm input:checked + .tile img { filter: none; }
+  .gm input:checked + .tile .chk { display: grid; }
+  .gms[data-collapsed="true"] .gm:nth-child(n+11):not(:has(input:checked)) { display: none; }
+  @media (max-width: 767px) { .gms[data-collapsed="true"] .gm:nth-child(n+7):not(:has(input:checked)) { display: none; } }
+  @media (hover: hover) { .gm .tile:hover { transform: translateY(-4px); } }
+  .linkbtn { margin-top: 10px; padding: 6px 0; border: 0; background: none; color: var(--accent-text); font: 700 15px var(--display); text-transform: uppercase; cursor: pointer; }
+
+  /* Season setup */
+  .duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  @media (min-width: 768px) { .duo { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } }
+  .plain { min-width: 0; margin: 0; padding: 0; border: 0; }
+  .plain > legend { padding: 0; }
+  .sub { display: block; margin-bottom: 8px; color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg label { position: relative; }
+  .seg .tile { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--muted); font: 700 15px var(--display); text-transform: uppercase; cursor: pointer; }
+  .seg .tile:hover { background: rgba(255,255,255,.1); color: var(--text); }
+  .seg input:checked + .tile { background: var(--accent-fill); color: var(--accent-on); }
+  .stepper { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 4px; background: rgba(255,255,255,.06); }
+  .stepper button { width: 44px; height: 44px; border: 0; border-radius: 2px; background: rgba(255,255,255,.06); font: 800 22px var(--display); cursor: pointer; }
+  .stepper button:hover { background: rgba(255,255,255,.12); }
+  .stepper input { width: 64px; height: 44px; border: 0; background: none; color: var(--text); font: italic 800 28px var(--display); text-align: center; outline: none; -moz-appearance: textfield; }
+  .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .stepper small { padding-right: 10px; color: var(--muted); font: 700 14px var(--display); text-transform: uppercase; }
+
+  /* Tracking cards */
+  .tracks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  @media (min-width: 768px) { .tracks { grid-template-columns: 1fr 1fr; } }
+  .track { position: relative; isolation: isolate; padding: 16px; overflow: hidden; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .track::before { content: ""; position: absolute; z-index: -1; inset: 0; background: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/stk-bg-1.webp") center / cover; opacity: 0; transition: opacity .3s; }
+  .track::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, var(--card) 30%, color-mix(in srgb, var(--card) 55%, transparent)); opacity: 0; transition: opacity .3s; }
+  .track[data-on="true"]::before { opacity: .5; }
+  .track[data-on="true"]::after { opacity: 1; }
+  .track .head { display: flex; align-items: center; gap: 12px; }
+  .track .head svg { color: var(--accent-text); width: 22px; height: 22px; }
+  .track h4 { margin: 0; font: italic 800 22px var(--display); text-transform: uppercase; }
+  .track p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+  .switch { position: relative; margin-left: auto; width: 52px; height: 30px; flex: none; border: 0; border-radius: 999px; background: rgba(255,255,255,.14); cursor: pointer; transition: background .2s; }
+  .switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+  .switch[aria-checked="true"] { background: var(--accent); }
+  .switch[aria-checked="true"]::after { transform: translateX(22px); background: var(--accent-on); }
+  .track .amount { display: none; margin-top: 14px; }
+  .track[data-on="true"] .amount { display: block; }
+  .error { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; padding: 12px 14px; border-radius: 4px; background: rgba(255,138,122,.1); color: #ffb4ab; font-size: 14px; }
+
+  /* ── Roster step ── */
+  .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .tools .field { flex: 1 1 280px; max-width: 420px; min-height: 46px; }
+  .tools .field input { height: 46px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pills button { min-height: 38px; padding: 6px 14px; border: 0; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--muted); font: 700 14px var(--display); text-transform: uppercase; cursor: pointer; }
+  .pills button:hover { background: rgba(255,255,255,.1); color: var(--text); }
+  .pills button[aria-pressed="true"] { background: var(--accent-fill); color: var(--accent-on); }
+  .filters { display: none; gap: 14px 24px; flex-wrap: wrap; margin: 0 0 16px; padding: 14px; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .filters[data-open="true"] { display: flex; }
+  .filters .sub { margin-bottom: 6px; }
+  .results { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+  .results b { color: var(--text); }
+  .wgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  @media (min-width: 576px) { .wgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 960px) { .wgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .wcard { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; height: 250px; padding: 10px; overflow: hidden; border: 0; border-radius: 4px; background: radial-gradient(80% 50% at 50% 100%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%), rgba(255,255,255,.04); text-align: left; cursor: pointer; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+  .wcard img { position: absolute; z-index: -1; inset: 0 0 auto; width: 100%; height: 78%; object-fit: cover; object-position: center top; -webkit-mask-image: linear-gradient(0deg, transparent 0%, #000 35%); mask-image: linear-gradient(0deg, transparent 0%, #000 35%); }
+  .wcard .add { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(0,0,0,.6); }
+  .wcard .add svg { width: 16px; height: 16px; }
+  .wcard .nm { font: italic 800 20px/1 var(--display); text-transform: uppercase; text-shadow: 0 2px 10px rgba(0,0,0,.9); }
+  .wcard .meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .wcard .meta span { padding: 2px 7px; border-radius: 999px; background: rgba(0,0,0,.55); color: var(--muted); font: 700 11px var(--display); text-transform: uppercase; }
+  .wcard .meta .heel { color: #ffb4ab; } .wcard .meta .face { color: var(--green); }
+  .wcard .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 8px; }
+  .wcard .stats span { padding: 4px 6px; border-radius: 2px; background: rgba(255,255,255,.06); color: var(--muted); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
+  .wcard .stats b { display: block; color: var(--text); font: italic 800 17px var(--display); letter-spacing: 0; }
+  .wcard[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent), inset 0 -5px 0 var(--accent); }
+  .wcard[aria-pressed="true"] .add { background: var(--accent-fill); color: var(--accent-on); }
+  @media (hover: hover) { .wcard:hover { transform: translateY(-4px); } }
+  .pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 18px; color: var(--muted); font: 700 15px var(--display); text-transform: uppercase; }
+  .pager button { width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255,255,255,.06); font: 800 20px var(--display); cursor: pointer; }
+
+  /* ── Championships step ── */
+  .slots { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  @media (min-width: 576px) { .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1530px) { .slots { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .slot { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 4px; min-height: 210px; padding: 14px; overflow: hidden; border: 0; border-radius: 4px; background: radial-gradient(70% 70% at 75% 100%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%), rgba(255,255,255,.04); text-align: left; cursor: pointer; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+  .slot::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, var(--card) 6%, color-mix(in srgb, var(--card) 40%, transparent) 45%, transparent 70%); }
+  .slot .belt { position: absolute; top: 14px; left: 14px; width: 46%; max-width: 170px; height: 76px; object-fit: contain; object-position: left center; filter: drop-shadow(0 6px 12px rgba(0,0,0,.5)); }
+  .slot .holders { position: absolute; z-index: -2; right: 0; bottom: 0; display: flex; align-items: flex-end; height: 100%; }
+  .slot .holders img { height: 100%; width: 130px; object-fit: cover; object-position: center top; }
+  .slot .holders img + img { margin-left: -36px; }
+  .slot .kick { color: var(--accent-text); font: 700 12px var(--display); text-transform: uppercase; letter-spacing: .04em; }
+  .slot h4 { margin: 0; font: italic 800 22px/1 var(--display); text-transform: uppercase; max-width: 70%; }
+  .slot .title { color: var(--muted); font-size: 13px; max-width: 70%; }
+  .slot .state { margin-top: 6px; }
+  .slot[data-state="empty"] { background: rgba(255,255,255,.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .slot[data-state="empty"] .belt { filter: saturate(0) brightness(.55); opacity: .7; }
+  .slot[data-state="vacant"] .belt { filter: saturate(0) brightness(.85); }
+  @media (hover: hover) { .slot:hover { transform: translateY(-4px); } }
+  .mitb { display: flex; align-items: center; gap: 14px; margin-top: 12px; padding: 16px; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .mitb .cases { display: flex; flex: none; }
+  .mitb .cases img { width: 54px; height: 54px; object-fit: contain; filter: saturate(.3) brightness(.7); transition: filter .3s; }
+  .mitb .cases img + img { margin-left: -14px; }
+  .mitb[data-on="true"] .cases img { filter: drop-shadow(0 4px 10px rgba(0,0,0,.5)); }
+  .mitb h4 { margin: 0; font: italic 800 22px var(--display); text-transform: uppercase; }
+  .mitb p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+
+  /* ── Summary step ── */
+  .hero-card { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; min-height: 320px; padding: 24px; overflow: hidden; border-radius: 4px; background: var(--card); }
+  .hero-card .bgimg { position: absolute; z-index: -3; inset: 0; background: var(--brandbg, url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/stk-bg-1.webp")) center 30% / cover; }
+  .hero-card .bgimg::after { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--accent) 70%, transparent); mix-blend-mode: color; }
+  .hero-card::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, var(--card) 10%, color-mix(in srgb, var(--card) 60%, transparent) 50%, transparent 85%), linear-gradient(90deg, color-mix(in srgb, var(--card) 70%, transparent), transparent 60%); }
+  .hero-card::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--accent); }
+  .hero-card .gmimg { position: absolute; z-index: -2; right: 20px; bottom: 0; height: 94%; -webkit-mask-image: linear-gradient(0deg, transparent, #000 35%); mask-image: linear-gradient(0deg, transparent, #000 35%); }
+  .hero-card .blogo { height: 72px; width: auto; max-width: 50%; object-fit: contain; object-position: left; filter: drop-shadow(0 4px 14px rgba(0,0,0,.6)); }
+  .hero-card h3 { margin: 0; font: italic 800 52px/.9 var(--display); text-transform: uppercase; text-shadow: 0 4px 20px rgba(0,0,0,.6); max-width: 70%; overflow-wrap: anywhere; }
+  .hero-card .gmline { margin: 0; color: var(--muted); }
+  .reviews { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 12px; }
+  @media (min-width: 960px) { .reviews { grid-template-columns: 1fr 1fr; } .reviews .wide { grid-column: 1 / -1; } }
+  .review { padding: 16px; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .review header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .review h4 { margin: 0; font: italic 800 22px var(--display); text-transform: uppercase; }
+  .review h4 small { color: var(--muted); font: 700 14px var(--display); }
+  .edit { padding: 4px 0; border: 0; background: none; color: var(--accent-text); font: 700 15px var(--display); text-transform: uppercase; cursor: pointer; }
+  .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0; }
+  .chips div { padding: 10px 12px; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .chips dt { color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+  .chips dd { margin: 3px 0 0; font: italic 800 22px var(--display); text-transform: uppercase; }
+  .faces { display: flex; flex-wrap: wrap; gap: 6px; }
+  .faces span { position: relative; width: 52px; height: 52px; overflow: hidden; border-radius: 4px; background: rgba(255,255,255,.06); }
+  .faces img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+  .trows { display: grid; gap: 6px; }
+  @media (min-width: 768px) { .trows { grid-template-columns: 1fr 1fr; } }
+  .trow { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .trow img { width: 70px; height: 40px; object-fit: contain; }
+  .trow b { display: block; font: italic 800 17px var(--display); text-transform: uppercase; }
+  .trow span { color: var(--muted); font-size: 13px; }
+
+  /* ── Live preview (desktop) ── */
+  .side { display: none; }
+  @media (min-width: 1200px) { .side { display: block; } .side .sticky { position: sticky; top: 150px; } }
+  .side .sub { margin-bottom: 10px; }
+  .ccard { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; min-height: 360px; padding: 20px; overflow: hidden; border-radius: 4px; background: var(--card); }
+  .ccard .bgimg { position: absolute; z-index: -2; inset: 0; background: var(--brandbg, url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/stk-bg-1.webp")) center 30% / cover; }
+  .ccard .bgimg::after { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--accent) 70%, transparent); mix-blend-mode: color; }
+  .ccard::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, var(--card) 18%, color-mix(in srgb, var(--card) 70%, transparent) 46%, transparent 78%); }
+  .ccard::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--accent); }
+  .ccard .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .ccard .row img { height: 56px; width: auto; max-width: 60%; object-fit: contain; object-position: left; filter: drop-shadow(0 4px 14px rgba(0,0,0,.6)); }
+  .ccard .row .ph { font: italic 800 26px var(--display); text-transform: uppercase; color: var(--muted); }
+  .ccard .kick { color: var(--accent-text); font: 700 13px var(--display); text-transform: uppercase; }
+  .ccard h3 { margin: 4px 0 0; font: italic 800 34px/.92 var(--display); text-transform: uppercase; overflow-wrap: anywhere; }
+  .ccard .gmline { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+  .ccard .meter { margin-top: 10px; height: 4px; background: rgba(255,255,255,.12); transform: skewX(-20deg); }
+  .ccard .meter i { display: block; height: 100%; width: var(--p, 2%); background: var(--accent); }
+  .snap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 0; }
+  .snap div { padding: 10px; border-radius: 4px; background: rgba(255,255,255,.04); }
+  .snap dt { color: var(--muted); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+  .snap dd { margin: 3px 0 0; font: italic 800 22px var(--display); }
+  .side .note { margin: 12px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+  /* ── Action bar: always within reach while choosing ── */
+  .actions { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; padding-bottom: env(safe-area-inset-bottom, 0px); background: rgba(7,8,11,.96); box-shadow: 0 -12px 30px rgba(0,0,0,.45); }
+  .actions .wrap { display: flex; align-items: center; gap: 12px; height: var(--bar); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 12px 22px; border: 0; font: 800 17px var(--display); text-transform: uppercase; cursor: pointer; transition: transform .15s ease, filter .15s ease, background .2s, color .2s; }
+  .btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
+  .btn:active { transform: translateY(0) scale(.98); }
+  .btn.primary { background: var(--accent-fill); color: var(--accent-on); }
+  .btn.ghost { background: rgba(255,255,255,.08); }
+  .btn[hidden] { display: none; }
+  .tray:empty { display: none; }
+  .tray { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+  .tray .stack { display: flex; }
+  .tray .stack img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: center top; background: var(--card); box-shadow: 0 0 0 2px #07080b; }
+  .tray .stack img + img { margin-left: -10px; }
+  .tray b { color: var(--text); font: italic 800 20px var(--display); }
+  .actions .next { margin-left: auto; min-width: 230px; }
+
+  /* ── Slot dialog (STYLE-GUIDE §9) ── */
+  dialog { width: min(760px, 100% - 32px); max-height: min(88dvh, 860px); padding: 0; border: 0; border-radius: 6px; background: var(--card); color: var(--text); box-shadow: 0 30px 80px rgba(0,0,0,.7); overflow: hidden; }
+  dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; animation: dlg .28s cubic-bezier(.22,1,.36,1); }
+  @keyframes dlg { from { opacity: 0; transform: translateY(16px); } }
+  dialog::backdrop { background: rgba(4,5,8,.72); backdrop-filter: blur(6px); }
+  .dhead { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 150px; padding: 20px 24px; overflow: hidden; }
+  .dhead::before { content: ""; position: absolute; z-index: -1; inset: 0; background: radial-gradient(60% 90% at 80% 100%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%), linear-gradient(0deg, var(--card), transparent); }
+  .dhead .kick { color: var(--accent-text); font: 700 13px var(--display); text-transform: uppercase; }
+  .dhead h3 { margin: 0; font: italic 800 36px/.95 var(--display); text-transform: uppercase; }
+  .dhead img { position: absolute; z-index: -1; right: 70px; top: 18px; height: 110px; width: auto; filter: drop-shadow(0 8px 16px rgba(0,0,0,.6)); }
+  .close { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(0,0,0,.55); cursor: pointer; }
+  .dbody { overflow-y: auto; overscroll-behavior: contain; padding: 4px 24px 24px; }
+  .dbody .sub { margin-top: 16px; }
+  .belts { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+  .belts button, .picks button { position: relative; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 10px; border: 0; border-radius: 4px; background: rgba(255,255,255,.05); text-align: left; cursor: pointer; }
+  .belts img { width: 72px; height: 40px; object-fit: contain; }
+  .belts b, .picks b { font: italic 800 16px/1.05 var(--display); text-transform: uppercase; }
+  .belts [aria-pressed="true"], .picks [aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+  .picks img { width: 44px; height: 44px; border-radius: 2px; object-fit: cover; object-position: center top; }
+  .picks .vac { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 2px; background: rgba(255,255,255,.06); color: var(--muted); }
+  .picks small { display: block; color: var(--muted); font-size: 12px; }
+  .dfoot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 24px; box-shadow: 0 -12px 24px rgba(0,0,0,.35); }
+
+  /* ── Phones (≤ 767): bottom sheet, compact stage, action bar with count ── */
+  @media (max-width: 767px) {
+    :root { --bar: 70px; }
+    .top { height: 58px; background: rgba(7,8,11,.97); backdrop-filter: none; box-shadow: none; }
+    .top .logo { height: 24px; }
+    .crumb { display: none; }
+    .stage { min-height: 280px; }
+    .stage .bg { background-image: url("../../src/assets/backgrounds/lobby-mygm-mobile.webp"); background-position: center top; }
+    .stage .in { padding: 28px 0 18px; }
+    .stage h1 { font-size: 42px; }
+    .stage .art { position: absolute; top: 18px; right: 5%; height: auto; }
+    .stage .art .blogo { height: 52px; }
+    .stage .art .gm { display: none; }
+    .steps { top: 58px; }
+    .steps .lbl { font-size: 13px; }
+    .steps .lbl .t { display: none; }
+    .steps [data-state="current"] .lbl .t { display: inline; }
+    .pane > header h2 { font-size: 32px; }
+    .actions .next { min-width: 0; flex: 1; }
+    .actions .back { padding-inline: 14px; }
+    .actions .back span { display: none; }
+    .tray .stack { display: none; }
+    body[data-step="2"] .tray { flex: none; }
+    .wcard { height: 220px; }
+    .hero-card h3 { font-size: 40px; }
+    .hero-card .gmimg { height: 70%; right: -10px; }
+    dialog { width: 100%; max-width: none; max-height: 92dvh; margin: auto 0 0; border-radius: 14px 14px 0 0; }
+    dialog[open] { animation-name: sheet; }
+    @keyframes sheet { from { transform: translateY(100%); } }
+    dialog::backdrop { backdrop-filter: none; }
+    .dhead::after { content: ""; position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; border-radius: 999px; background: rgba(255,255,255,.35); transform: translateX(-50%); }
+    .dhead img { right: 56px; height: 80px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body data-step="1">
+<a class="sr" href="#pane-title-1">Skip to the setup</a>
+
+<header class="top">
+  <div class="wrap">
+    <img class="logo" src="../../src/assets/brand/logo-flat-gold.svg" alt="Wrestling Book">
+    <span class="crumb">MyGM · <b>New career</b></span>
+    <a class="cancel" href="#" onclick="return false">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg> Cancel
+    </a>
+  </div>
+</header>
+
+<section class="stage" aria-label="Career identity">
+  <div class="bg" id="stageBg" aria-hidden="true"></div>
+  <div class="wrap in">
+    <div class="copy">
+      <span class="eyebrow" id="eyebrow">Step 1 of 4 · Your debut as GM</span>
+      <h1 id="heroName">Your brand <span>starts here.</span></h1>
+      <div class="ids">
+        <span class="pill" id="idBrand">Choose your show</span>
+        <span class="pill ghost" id="idGm">No GM yet</span>
+        <span class="pill ghost" id="idWeek">Week 1</span>
+      </div>
+    </div>
+    <div class="art" aria-hidden="true">
+      <img class="blogo" id="heroLogo" alt="" hidden>
+      <img class="gm" id="heroGm" alt="" hidden>
+    </div>
+  </div>
+</section>
+
+<nav class="steps" aria-label="Setup steps">
+  <ol class="wrap" id="stepList"></ol>
+</nav>
+
+<main class="wrap layout">
+  <div>
+    <!-- 01 · Configuration -->
+    <section class="pane" data-pane="1" aria-labelledby="pane-title-1">
+      <header>
+        <h2 id="pane-title-1" tabindex="-1">Make this career yours.</h2>
+        <p>Match these details to your WWE 2K26 save.</p>
+      </header>
+
+      <div class="block">
+        <h3><span>01</span> Career name</h3>
+        <p class="hint">How it will appear in your library.</p>
+        <label class="field big">
+          <span class="sr">Career name</span>
+          <input id="nameInput" type="text" maxlength="80" placeholder="RAW: A new era" autocomplete="off">
+          <span class="count" id="nameCount">0 / 80</span>
+        </label>
+      </div>
+
+      <fieldset class="block">
+        <legend><span>02</span> Your show</legend>
+        <p class="hint">The brand you will lead. Its colour becomes your career's colour.</p>
+        <div class="brands" id="brands"></div>
+      </fieldset>
+
+      <fieldset class="block">
+        <legend><span>03</span> Your General Manager</legend>
+        <p class="hint">Who will guide your brand through the season?</p>
+        <div class="gms" id="gms" data-collapsed="true"></div>
+        <button class="linkbtn" type="button" id="moreGms" aria-expanded="false" aria-controls="gms">Show all 20 GMs ›</button>
+      </fieldset>
+
+      <div class="block">
+        <h3><span>04</span> Season setup</h3>
+        <p class="hint">Use the difficulty and week from your game.</p>
+        <div class="duo">
+          <fieldset class="plain">
+            <legend class="sub">Difficulty</legend>
+            <div class="seg" id="diff"></div>
+          </fieldset>
+          <div>
+            <span class="sub" id="weekLbl">Starting week</span>
+            <div class="stepper" role="group" aria-labelledby="weekLbl">
+              <button type="button" aria-label="Previous week" data-week="-1">−</button>
+              <input id="weekInput" type="number" inputmode="numeric" min="1" max="50" value="1" aria-label="Starting week">
+              <button type="button" aria-label="Next week" data-week="1">+</button>
+              <small>of 50</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="block">
+        <h3><span>05</span> What would you like to track?</h3>
+        <p class="hint">Turn on the totals you want to record. Enter them as they are in your save.</p>
+        <div class="tracks">
+          <div class="track" data-on="true" id="trackMoney">
+            <div class="head">
+              <svg class="ico" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>
+              <h4 id="finLbl">Finances</h4>
+              <button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="finLbl" data-track="trackMoney"></button>
+            </div>
+            <p>Income, expenses and budget after every show.</p>
+            <label class="field amount"><span class="pre">$</span><span class="sr">Starting budget</span><input type="text" inputmode="numeric" value="1,000,000" id="moneyInput"></label>
+          </div>
+          <div class="track" data-on="false" id="trackFans">
+            <div class="head">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <h4 id="fansLbl">Fans</h4>
+              <button class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="fansLbl" data-track="trackFans"></button>
+            </div>
+            <p>Your audience gains and losses each week.</p>
+            <label class="field amount"><span class="sr">Starting fans</span><input type="text" inputmode="numeric" value="10,000"></label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 · Roster -->
+    <section class="pane" data-pane="2" aria-labelledby="pane-title-2">
+      <header>
+        <h2 id="pane-title-2" tabindex="-1">Build your starting roster.</h2>
+        <p>Pick the wrestlers on your brand in your save. You need at least one.</p>
+      </header>
+      <div class="tools">
+        <label class="field">
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span class="sr">Find a wrestler</span>
+          <input type="search" placeholder="Find a wrestler" id="rosterSearch">
+        </label>
+        <div class="pills" role="group" aria-label="Sort wrestlers">
+          <button type="button" aria-pressed="true">Name</button>
+          <button type="button" aria-pressed="false">Mic</button>
+          <button type="button" aria-pressed="false">Ring</button>
+        </div>
+        <div class="pills"><button type="button" aria-pressed="false" id="filterBtn" aria-expanded="false" aria-controls="filters">Filters · 1</button></div>
+      </div>
+      <div class="filters" id="filters" data-open="false">
+        <div><span class="sub">Gender</span><div class="pills"><button aria-pressed="true">All</button><button aria-pressed="false">Men</button><button aria-pressed="false">Women</button></div></div>
+        <div><span class="sub">Role</span><div class="pills"><button aria-pressed="true">All</button><button aria-pressed="false">Face</button><button aria-pressed="false">Heel</button></div></div>
+        <div><span class="sub">Category</span><div class="pills"><button aria-pressed="false">All</button><button aria-pressed="true">Active</button><button aria-pressed="false">Legend</button><button aria-pressed="false">Local</button></div></div>
+        <div><span class="sub">Class</span><div class="pills"><button aria-pressed="true">All</button><button aria-pressed="false">Giant</button><button aria-pressed="false">Powerhouse</button><button aria-pressed="false">Specialist</button><button aria-pressed="false">Striker</button></div></div>
+      </div>
+      <p class="results"><b>367</b> wrestlers · page 1 of 31</p>
+      <div class="wgrid" id="wgrid"></div>
+      <nav class="pager" aria-label="Roster pages"><button type="button" aria-label="Previous page">‹</button> 1 / 31 <button type="button" aria-label="Next page">›</button></nav>
+    </section>
+
+    <!-- 03 · Championships -->
+    <section class="pane" data-pane="3" aria-labelledby="pane-title-3">
+      <header>
+        <h2 id="pane-title-3" tabindex="-1">Put the gold in place.</h2>
+        <p>Choose up to six championships. Crown your first champions from your roster, or leave a title vacant.</p>
+      </header>
+      <div class="slots" id="slots"></div>
+      <div class="mitb" data-on="false" id="mitb">
+        <div class="cases" aria-hidden="true">
+          <img src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/titles/male-moneyinthebank.png" alt="">
+          <img src="https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/titles/female-moneyinthebank.png" alt="">
+        </div>
+        <div>
+          <h4 id="mitbLbl">Money in the Bank</h4>
+          <p>Men's and women's briefcases. They start without holders.</p>
+        </div>
+        <button class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="mitbLbl" id="mitbSwitch"></button>
+      </div>
+    </section>
+
+    <!-- 04 · Summary -->
+    <section class="pane" data-pane="4" aria-labelledby="pane-title-4">
+      <header>
+        <h2 id="pane-title-4" tabindex="-1">Your next chapter is ready.</h2>
+        <p>One last look before you create your career.</p>
+      </header>
+      <article class="hero-card" id="sumCard">
+        <div class="bgimg" aria-hidden="true"></div>
+        <img class="gmimg" id="sumGm" alt="" aria-hidden="true">
+        <img class="blogo" id="sumLogo" alt="">
+        <div class="ids"><span class="pill hot">New career</span><span class="pill" id="sumWhen">Season 1 · Week 1</span></div>
+        <h3 id="sumName">Untitled career</h3>
+        <p class="gmline" id="sumGmName">GM —</p>
+      </article>
+      <div class="reviews">
+        <section class="review">
+          <header><h4>Starting setup</h4><button class="edit" type="button" data-go="1">Edit ›</button></header>
+          <dl class="chips" id="sumSetup"></dl>
+        </section>
+        <section class="review">
+          <header><h4>Roster <small id="sumRosterN"></small></h4><button class="edit" type="button" data-go="2">Edit ›</button></header>
+          <div class="faces" id="sumFaces"></div>
+        </section>
+        <section class="review wide">
+          <header><h4>Championships <small id="sumTitlesN"></small></h4><button class="edit" type="button" data-go="3">Edit ›</button></header>
+          <div class="trows" id="sumTitles"></div>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <!-- Live preview: the card exactly as it will sit in the career library -->
+  <aside class="side" aria-label="Career card preview">
+    <div class="sticky">
+      <span class="sub">In your library</span>
+      <article class="ccard">
+        <div class="bgimg" aria-hidden="true"></div>
+        <div class="row"><span class="ph" id="cLogoPh">Your show</span><img id="cLogo" alt="" hidden><span class="pill" id="cWhen">S1 · W1</span></div>
+        <div>
+          <span class="kick" id="cBrand">MyGM career</span>
+          <h3 id="cName">Untitled career</h3>
+          <p class="gmline" id="cGm">GM not chosen</p>
+          <div class="meter"><i id="cMeter"></i></div>
+        </div>
+      </article>
+      <dl class="snap">
+        <div><dt>Roster</dt><dd id="snapRoster">0</dd></div>
+        <div><dt>Titles</dt><dd id="snapTitles">0/6</dd></div>
+        <div><dt>Start</dt><dd id="snapWeek">W1</dd></div>
+      </dl>
+      <p class="note">Everything here is entered by you to match your save. Nothing is imported from the game.</p>
+    </div>
+  </aside>
+</main>
+
+<footer class="actions">
+  <div class="wrap">
+    <button class="btn ghost back cut-s" type="button" id="backBtn" hidden>‹ <span>Back</span></button>
+    <div class="tray" id="tray"></div>
+    <button class="btn primary next cut-s" type="button" id="nextBtn">Choose your roster ›</button>
+  </div>
+</footer>
+
+<dialog id="slotDlg" aria-labelledby="dlgTitle">
+  <div class="dhead">
+    <img id="dlgBelt" alt="">
+    <span class="kick" id="dlgKick">Slot</span>
+    <h3 id="dlgTitle">Men's World Championship</h3>
+    <button class="close" type="button" aria-label="Close" id="dlgClose"><svg class="ico" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </div>
+  <div class="dbody">
+    <span class="sub">Championship</span>
+    <div class="belts" id="dlgBelts"></div>
+    <span class="sub" id="dlgChampLbl">Champion · from your roster</span>
+    <div class="picks" id="dlgPicks"></div>
+  </div>
+  <div class="dfoot">
+    <button class="btn ghost cut-s" type="button" id="dlgClear">Remove title</button>
+    <button class="btn primary cut-s" type="button" id="dlgDone">Done</button>
+  </div>
+</dialog>
+
+<script>
+const A = "https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/";
+const BRANDS = [
+  { id: "ecw", name: "ECW", c: "#A259FF" }, { id: "nxt", name: "NXT", c: "#FFC72C" },
+  { id: "raw", name: "RAW", c: "#E2231A" }, { id: "smackdown", name: "SmackDown", c: "#0078FF" },
+  { id: "wcw", name: "WCW", c: "#e08651" },
+];
+const GMS = [["Adam Pearce","adampearce"],["Anonymous GM","annonymousgm"],["Ava","ava"],["Bobby Heenan","bobbyheenan"],["CM Punk","cmpunk"],["Custom GM","customgm"],["Eric Bischoff","ericbischoff"],["Mick Foley","mickfoley"],["Miss Elizabeth","misselizabeth"],["Mr Fuji","mrfuji"],["Nick Aldis","nickaldis"],["Paul Heyman","paulheyman"],["Sensational Sherri","sensationalsherri"],["Shawn Michaels","shawnmichaels"],["Stacy Keibler","stacykeibler"],["Stephanie McMahon","stephaniemcmahon"],["Theodore Long","theodorelong"],["Tyler Breeze","tylerbreeze"],["William Regal","williamregal"],["Xavier Woods","xavierwoods"]];
+const DIFFS = ["Easy", "Normal", "Hard", "Extreme", "Immortal"];
+// Demo page of the catalogue (real names and photos; some stats are placeholders)
+const W = [
+  ["Fallon Henley","fallon_henley","Striker","face",3,10,"f"],["Jaida Parker","jaida_parker","Striker","heel",3,10,"f"],["Flammer","flammer","Specialist","face",2,10,"f"],
+  ["AJ Lee","aj_lee","Striker","face",5,5,"f"],["AJ Styles","aj_styles","Specialist","face",4,20,"m"],["Akira Tozawa","akira_towaza","Striker","face",2,15,"m"],
+  ["Alba Fyre","alba_fyre","Striker","heel",4,10,"f"],["Alexa Bliss","alexa_bliss","Specialist","heel",5,15,"f"],["Bayley","bayley","Specialist","face",4,20,"f"],
+  ["Chelsea Green","chelsea_green","Striker","heel",5,10,"f"],["Iyo Sky","iyo_sky","Specialist","heel",3,20,"f"],["Kairi Sane","kairi_sane","Specialist","face",3,15,"f"],
+].map(([name, file, cls, role, mic, ring, g]) => ({ name, img: `${A}roster/${file}.webp`, cls, role, mic, ring, g }));
+const SLOTS = [
+  { key: "wm", label: "Men's World", g: "m", n: 1, title: "Undisputed WWE Championship", img: "smackdown-male-world.webp" },
+  { key: "ww", label: "Women's World", g: "f", n: 1, title: "WWE Women's Championship", img: "smackdown-female-world.webp" },
+  { key: "mm", label: "Men's Midcard", g: "m", n: 1, title: "United States Championship", img: "smackdown-male-midcard.webp" },
+  { key: "mw", label: "Women's Midcard", g: "f", n: 1, title: "Women's United States Championship", img: "smackdown-female-midcard.webp" },
+  { key: "tm", label: "Men's Tag Team", g: "m", n: 2, title: "WWE Tag Team Championship", img: "smackdown-male-tagteam.webp" },
+  { key: "tw", label: "Women's Tag Team", g: "f", n: 2, title: "WWE Women's Tag Team Championship", img: "female-tagteam.webp" },
+];
+const STEPS = ["Configuration", "Roster", "Championships", "Summary"];
+const NEXT = ["Choose your roster ›", "Put the gold in place ›", "Review your career ›", "Create career ›"];
+
+const S = { step: 1, name: "", brand: null, gm: null, diff: "Normal", week: 1, roster: new Set([3, 7, 8, 9, 4]), slots: {}, mitb: false };
+SLOTS.forEach(s => S.slots[s.key] = { on: false, champs: [] });
+Object.assign(S.slots.ww, { on: true, champs: [8] });
+Object.assign(S.slots.tw, { on: true, champs: [] });
+
+const $ = id => document.getElementById(id);
+const ink = hex => { const ch = o => { const v = parseInt(hex.slice(o, o + 2), 16) / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * ch(1) + .7152 * ch(3) + .0722 * ch(5) > .36 ? "#111111" : "#ffffff"; };
+
+// Brands
+$("brands").innerHTML = BRANDS.map(b => `
+  <label class="brand" style="--c:${b.c};--on:${ink(b.c)};--bgimg:url('${A}backgrounds/${b.id}-background.jpg')">
+    <input type="radio" name="brand" value="${b.id}">
+    <span class="tile"><img src="${A}brand-logo/${b.id}.png" alt=""><span class="name">${b.name}</span>
+    <span class="chk" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M20 6 9 17l-5-5"/></svg></span></span>
+  </label>`).join("");
+// GMs
+$("gms").innerHTML = GMS.map(([n, f], i) => `
+  <label class="gm"><input type="radio" name="gm" value="${i}">
+    <span class="tile"><img src="${A}managers/${f}.png" alt="" loading="lazy"><span class="name">${n}</span>
+    <span class="chk" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M20 6 9 17l-5-5"/></svg></span></span>
+  </label>`).join("");
+$("diff").innerHTML = DIFFS.map(d => `<label><input type="radio" name="diff" value="${d}" ${d === S.diff ? "checked" : ""}><span class="tile">${d}</span></label>`).join("");
+
+function setAccent(c) {
+  const r = document.documentElement.style;
+  if (!c) { ["--accent", "--accent-on", "--accent-text", "--accent-fill"].forEach(p => r.removeProperty(p)); return; }
+  r.setProperty("--accent", c); r.setProperty("--accent-on", ink(c));
+  r.setProperty("--accent-text", `color-mix(in srgb, ${c} 65%, #fff)`); r.setProperty("--accent-fill", c);
+}
+
+function renderSteps() {
+  $("stepList").innerHTML = STEPS.map((t, i) => {
+    const n = i + 1, st = n < S.step ? "done" : n === S.step ? "current" : "next";
+    return `<li><button type="button" data-state="${st}" ${n > S.step ? "disabled" : ""} ${st === "current" ? 'aria-current="step"' : ""} data-go="${n}">
+      <span class="lbl"><small>0${n}</small><span class="t">${t}</span></span><span class="bar"></span></button></li>`;
+  }).join("");
+}
+
+function renderRoster() {
+  $("wgrid").innerHTML = W.map((w, i) => `
+    <button class="wcard" type="button" aria-pressed="${S.roster.has(i)}" data-w="${i}" aria-label="${w.name}, ${w.cls}, ${w.role}">
+      <img src="${w.img}" alt="" loading="lazy">
+      <span class="add" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24">${S.roster.has(i) ? '<path d="M20 6 9 17l-5-5"/>' : '<path d="M12 5v14M5 12h14"/>'}</svg></span>
+      <span class="nm">${w.name}</span>
+      <span class="meta"><span>${w.cls}</span><span class="${w.role}">${w.role}</span></span>
+      <span class="stats"><span>Mic<b>${w.mic}</b></span><span>Ring<b>${w.ring}</b></span></span>
+    </button>`).join("");
+}
+
+function slotState(s) { const v = S.slots[s.key]; return !v.on ? "empty" : v.champs.length ? "set" : "vacant"; }
+function renderSlots() {
+  $("slots").innerHTML = SLOTS.map(s => {
+    const v = S.slots[s.key], st = slotState(s);
+    const holders = v.champs.map(i => `<img src="${W[i].img}" alt="">`).join("");
+    const who = st === "set" ? v.champs.map(i => W[i].name).join(" & ") : st === "vacant" ? "Vacant" : "No title";
+    const pill = st === "set" ? '<span class="pill hot">Champion set</span>' : st === "vacant" ? '<span class="pill">Starts vacant</span>' : '<span class="pill ghost">Add a title +</span>';
+    return `<button class="slot" type="button" data-slot="${s.key}" data-state="${st}" aria-haspopup="dialog">
+      <span class="holders" aria-hidden="true">${holders}</span>
+      <img class="belt" src="${A}titles/${s.img}" alt="">
+      <span class="kick">${s.label}</span><h4>${who}</h4>
+      <span class="title">${st === "empty" ? "Not in this career" : s.title}</span>
+      <span class="state">${pill}</span></button>`;
+  }).join("");
+}
+
+function render() {
+  document.body.dataset.step = S.step;
+  const b = BRANDS.find(x => x.id === S.brand), gm = S.gm !== null ? GMS[S.gm] : null;
+  if (b) document.body.dataset.brand = b.id; else delete document.body.dataset.brand;
+  setAccent(b?.c);
+  const bg = b ? `url('${A}backgrounds/${b.id}-background.jpg')` : "";
+  $("stageBg").style.backgroundImage = bg; $("stageBg").style.backgroundPosition = b ? "center 30%" : "";
+  document.documentElement.style.setProperty("--brandbg", bg || null);
+
+  const name = S.name.trim();
+  $("heroName").innerHTML = name ? name.replace(/[<&]/g, "") : "Your brand <span>starts here.</span>";
+  $("eyebrow").textContent = `Step ${S.step} of 4 · ${["Your debut as GM", "Your roster", "Your champions", "Final check"][S.step - 1]}`;
+  $("idBrand").textContent = b ? b.name : "Choose your show"; $("idBrand").className = b ? "pill hot" : "pill";
+  $("idGm").textContent = gm ? `GM ${gm[0]}` : "No GM yet"; $("idGm").className = gm ? "pill" : "pill ghost";
+  $("idWeek").textContent = `Season 1 · Week ${S.week}`;
+  $("heroLogo").hidden = !b; if (b) $("heroLogo").src = `${A}brand-logo/${b.id}.png`;
+  $("heroGm").hidden = !gm; if (gm) $("heroGm").src = `${A}managers/${gm[1]}.png`;
+
+  // Library card preview
+  $("cLogo").hidden = !b; $("cLogoPh").hidden = !!b; if (b) $("cLogo").src = `${A}brand-logo/${b.id}.png`;
+  $("cBrand").textContent = b ? b.name : "MyGM career";
+  $("cName").textContent = name || "Untitled career";
+  $("cGm").textContent = gm ? `GM ${gm[0]} · ${S.diff}` : "GM not chosen";
+  $("cWhen").textContent = `S1 · W${S.week}`; $("cMeter").style.setProperty("--p", `${S.week / 50 * 100}%`);
+  const titles = SLOTS.filter(s => S.slots[s.key].on).length;
+  $("snapRoster").textContent = S.roster.size; $("snapTitles").textContent = `${titles}/6`; $("snapWeek").textContent = `W${S.week}`;
+
+  // Action bar
+  $("backBtn").hidden = S.step === 1;
+  $("nextBtn").textContent = NEXT[S.step - 1];
+  const faces = [...S.roster].slice(0, 6).map(i => `<img src="${W[i].img}" alt="">`).join("");
+  $("tray").innerHTML = S.step === 2 ? `<span class="stack" aria-hidden="true">${faces}</span><span><b>${S.roster.size}</b> selected</span>`
+    : S.step === 3 ? `<span><b>${titles}</b> / 6 titles${S.mitb ? " · MITB on" : ""}</span>` : "";
+
+  // Summary
+  if (S.step === 4) {
+    $("sumName").textContent = name || "Untitled career";
+    $("sumGmName").textContent = gm ? `GM ${gm[0]}` : "GM —";
+    $("sumGm").hidden = !gm; if (gm) $("sumGm").src = `${A}managers/${gm[1]}.png`;
+    $("sumLogo").hidden = !b; if (b) { $("sumLogo").src = `${A}brand-logo/${b.id}.png`; $("sumLogo").alt = b.name; }
+    $("sumWhen").textContent = `Season 1 · Week ${S.week}`;
+    $("sumSetup").innerHTML = [["Difficulty", S.diff], ["Starting week", `W${S.week} of 50`], ["Budget", $("trackMoney").dataset.on === "true" ? "$" + $("moneyInput").value : "Off"], ["Fans", $("trackFans").dataset.on === "true" ? "Tracked" : "Off"]]
+      .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+    $("sumRosterN").textContent = `· ${S.roster.size} wrestlers`;
+    $("sumFaces").innerHTML = [...S.roster].map(i => `<span title="${W[i].name}"><img src="${W[i].img}" alt="${W[i].name}"></span>`).join("");
+    $("sumTitlesN").textContent = `· ${titles} of 6`;
+    $("sumTitles").innerHTML = SLOTS.filter(s => S.slots[s.key].on).map(s => { const v = S.slots[s.key];
+      return `<div class="trow"><img src="${A}titles/${s.img}" alt=""><div><b>${s.title}</b><span>${v.champs.length ? v.champs.map(i => W[i].name).join(" & ") : "Vacant"}</span></div></div>`; }).join("")
+      + (S.mitb ? `<div class="trow"><img src="${A}titles/male-moneyinthebank.png" alt=""><div><b>Money in the Bank</b><span>Men's and women's · no holders</span></div></div>` : "");
+  }
+  renderSteps(); renderSlots(); if (S.step === 2) renderRoster();
+}
+
+function go(n) { S.step = n; render(); window.scrollTo({ top: document.querySelector(".stage").offsetHeight, behavior: "instant" }); $(`pane-title-${n}`).focus({ preventScroll: true }); }
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-go],[data-w],[data-slot],[data-week],[data-track],.pills button");
+  if (!t) return;
+  if (t.dataset.go) go(+t.dataset.go);
+  else if (t.dataset.w) { const i = +t.dataset.w; S.roster.has(i) ? S.roster.delete(i) : S.roster.add(i); render(); }
+  else if (t.dataset.slot) openSlot(t.dataset.slot);
+  else if (t.dataset.week) { S.week = Math.min(50, Math.max(1, S.week + +t.dataset.week)); $("weekInput").value = S.week; render(); }
+  else if (t.dataset.track) { const c = $(t.dataset.track), on = c.dataset.on !== "true"; c.dataset.on = on; t.setAttribute("aria-checked", on); }
+  else if (t.id === "filterBtn") { const f = $("filters"), o = f.dataset.open !== "true"; f.dataset.open = o; t.setAttribute("aria-expanded", o); t.setAttribute("aria-pressed", o); }
+  else if (t.closest(".pills")) { t.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === t)); }
+});
+document.addEventListener("change", e => {
+  if (e.target.name === "brand") S.brand = e.target.value;
+  if (e.target.name === "gm") S.gm = +e.target.value;
+  if (e.target.name === "diff") S.diff = e.target.value;
+  render();
+});
+$("nameInput").addEventListener("input", e => { S.name = e.target.value; $("nameCount").textContent = `${e.target.value.length} / 80`; render(); });
+$("weekInput").addEventListener("change", e => { S.week = Math.min(50, Math.max(1, +e.target.value || 1)); e.target.value = S.week; render(); });
+$("moreGms").addEventListener("click", e => { const g = $("gms"), c = g.dataset.collapsed !== "true"; g.dataset.collapsed = c; e.currentTarget.setAttribute("aria-expanded", !c); e.currentTarget.textContent = c ? "Show all 20 GMs ›" : "Show fewer ‹"; });
+$("mitbSwitch").addEventListener("click", e => { S.mitb = !S.mitb; e.currentTarget.setAttribute("aria-checked", S.mitb); $("mitb").dataset.on = S.mitb; render(); });
+$("backBtn").addEventListener("click", () => go(S.step - 1));
+$("nextBtn").addEventListener("click", () => {
+  if (S.step < 4) go(S.step + 1);
+  else { $("nextBtn").textContent = "Creating…"; setTimeout(() => $("nextBtn").textContent = "Created ✓ (prototype)", 900); }
+});
+
+// Slot dialog
+let open = null;
+function openSlot(key) {
+  open = SLOTS.find(s => s.key === key);
+  const v = S.slots[key];
+  $("dlgKick").textContent = open.label + (open.n === 2 ? " · two champions" : "");
+  $("dlgTitle").textContent = open.title; $("dlgBelt").src = `${A}titles/${open.img}`;
+  $("dlgBelts").innerHTML = `<button type="button" aria-pressed="${v.on}" id="beltPick"><img src="${A}titles/${open.img}" alt=""><b>${open.title}</b></button>`;
+  renderPicks(); $("slotDlg").showModal();
+}
+function renderPicks() {
+  const v = S.slots[open.key];
+  const pool = [...S.roster].filter(i => W[i].g === open.g);
+  $("dlgChampLbl").textContent = `${open.n === 2 ? "Champions" : "Champion"} · from your roster (${pool.length} eligible)`;
+  $("dlgPicks").innerHTML = `<button type="button" aria-pressed="${v.on && !v.champs.length}" data-pick="vacant"><span class="vac">—</span><span><b>Vacant</b><small>Crown someone later</small></span></button>`
+    + pool.map(i => `<button type="button" aria-pressed="${v.champs.includes(i)}" data-pick="${i}"><img src="${W[i].img}" alt=""><span><b>${W[i].name}</b><small>${W[i].cls}</small></span></button>`).join("");
+}
+$("slotDlg").addEventListener("click", e => {
+  const v = open && S.slots[open.key];
+  if (e.target === $("slotDlg")) return $("slotDlg").close();
+  const p = e.target.closest("[data-pick]"), belt = e.target.closest("#beltPick");
+  if (belt) { v.on = !v.on; if (!v.on) v.champs = []; belt.setAttribute("aria-pressed", v.on); renderPicks(); }
+  if (p) { v.on = true; $("beltPick").setAttribute("aria-pressed", true);
+    if (p.dataset.pick === "vacant") v.champs = [];
+    else { const i = +p.dataset.pick; v.champs = v.champs.includes(i) ? v.champs.filter(x => x !== i) : [...v.champs, i].slice(-open.n); }
+    renderPicks(); }
+});
+$("dlgClose").onclick = $("dlgDone").onclick = () => $("slotDlg").close();
+$("dlgClear").onclick = () => { S.slots[open.key] = { on: false, champs: [] }; $("slotDlg").close(); };
+$("slotDlg").addEventListener("close", render);
+
+// Prototype shortcut: ?step=3&brand=smackdown
+const q = new URLSearchParams(location.search);
+if (q.get("brand")) S.brand = q.get("brand"), S.gm = 10, S.name = "SmackDown: Blue Era";
+if (q.get("brand")) { const r = document.querySelector(`input[name=brand][value=${S.brand}]`); if (r) r.checked = true; document.querySelector('input[name=gm][value="10"]').checked = true; $("nameInput").value = S.name; }
+S.step = Math.min(4, Math.max(1, +q.get("step") || 1));
+render();
+</script>
+</body>
+</html>

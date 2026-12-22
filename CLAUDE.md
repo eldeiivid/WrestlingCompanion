@@ -6,7 +6,7 @@ Este documento reúne la visión acordada con el propietario y una descripción 
 
 ## Documentación detallada y orden de lectura
 
-Empezar por este archivo y continuar en [docs/README.md](docs/README.md). El detalle está organizado por responsabilidad:
+Empezar por este archivo, seguir con [docs/00-traspaso.md](docs/00-traspaso.md) (qué se ha hecho, decisiones y próximos pasos al 22 de diciembre de 2026) y continuar en [docs/README.md](docs/README.md). El detalle está organizado por responsabilidad:
 
 1. [Producto, visión y decisiones](docs/01-producto.md).
 2. [Arquitectura y navegación](docs/02-arquitectura.md).
@@ -18,6 +18,7 @@ Empezar por este archivo y continuar en [docs/README.md](docs/README.md). El det
 8. [Entorno, pruebas y despliegue](docs/08-desarrollo-verificacion.md).
 9. [Inventario de RPC, parámetros y tablas consultadas](docs/09-referencia-integraciones.md).
 10. [Estado verificado, limitaciones y pendientes](docs/10-estado-pendientes.md).
+11. [My Universe: alcance y decisiones de producto](docs/11-my-universe.md).
 
 Antes de trabajar en un área, leer su documento y los archivos fuente enlazados. Los acuerdos de producto, el código local, las pruebas ejecutadas y el despliegue remoto son evidencias diferentes. No asumir que el repositorio incluye el esquema completo de producción o que una propuesta constituye un requisito aprobado.
 
@@ -80,7 +81,7 @@ La existencia de pantallas, servicios o scripts no certifica que todos los flujo
 
 ### My Universe
 
-Forma parte del objetivo del producto. En el lobby actual aparece como **Coming soon** y no tiene un flujo equivalente al de MyGM en las rutas de la aplicación. Su alcance detallado sigue por definir; no presentar ideas de funciones como requisitos ya acordados.
+Forma parte del objetivo del producto. En el lobby actual aparece como **Coming soon** y no tiene un flujo equivalente al de MyGM en las rutas de la aplicación. El 18 de diciembre de 2026 se acordaron su alcance y sus fases en [docs/11-my-universe.md](docs/11-my-universe.md): solo la variante de dirigir varios shows, sin presupuesto ni fans, con contenido custom, torneos, historias y stables. No hay implementación, y lo que ese documento marca como pendiente no es un requisito aprobado.
 
 ## Cómo trabajamos
 

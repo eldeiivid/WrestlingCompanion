@@ -77,14 +77,22 @@ export default function LobbyScreen() {
   } as CSSProperties;
 
   return (
-    <div className="lobby" style={art} data-effects-paused={effectsPaused || !pageActive}>
+    <div
+      className="lobby"
+      style={art}
+      data-effects-paused={effectsPaused || !pageActive}
+    >
       <a className="lobby__skip" href="#lobby-modes-title">
         Skip to game modes
       </a>
 
       <header className="lobby__header">
         <div className="lobby__wrap lobby__header-inner">
-          <Link className="lobby__brand" to="/" aria-label="Wrestling Book home">
+          <Link
+            className="lobby__brand"
+            to="/"
+            aria-label="Wrestling Book home"
+          >
             <img src={brandLogo} alt="" />
           </Link>
 
@@ -92,11 +100,19 @@ export default function LobbyScreen() {
             <button
               className="lobby__round lobby__effects"
               type="button"
-              aria-label={effectsPaused ? "Resume background effects" : "Pause background effects"}
+              aria-label={
+                effectsPaused
+                  ? "Resume background effects"
+                  : "Pause background effects"
+              }
               aria-pressed={effectsPaused}
               onClick={() => setEffectsPaused((value) => !value)}
             >
-              {effectsPaused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
+              {effectsPaused ? (
+                <Play size={16} aria-hidden="true" />
+              ) : (
+                <Pause size={16} aria-hidden="true" />
+              )}
             </button>
 
             <span className="lobby__avatar" aria-hidden="true">
@@ -116,7 +132,11 @@ export default function LobbyScreen() {
               aria-label={isSigningOut ? "Signing out" : "Sign out"}
             >
               {isSigningOut ? (
-                <LoaderCircle className="lobby__spinner" size={18} aria-hidden="true" />
+                <LoaderCircle
+                  className="lobby__spinner"
+                  size={18}
+                  aria-hidden="true"
+                />
               ) : (
                 <LogOut size={18} aria-hidden="true" />
               )}
@@ -141,12 +161,16 @@ export default function LobbyScreen() {
             </h1>
 
             <p className="lobby__description">
-              Your roster. Your rivalries. Your legacy. Choose your mode and take your place at ringside.
+              Your roster. Your rivalries. Your legacy. Choose your mode and
+              take your place at ringside.
             </p>
           </div>
         </section>
 
-        <section className="lobby__wrap lobby__shelf" aria-labelledby="lobby-modes-title">
+        <section
+          className="lobby__wrap lobby__shelf"
+          aria-labelledby="lobby-modes-title"
+        >
           {errorMessage && (
             <p className="lobby__error" role="alert">
               {errorMessage}
@@ -157,22 +181,29 @@ export default function LobbyScreen() {
             <h2 id="lobby-modes-title" tabIndex={-1}>
               Choose your mode
             </h2>
-            <span>WWE 2K26</span>
           </header>
 
           <div className="lobby__modes">
-            <article className="mode-card mode-card--mygm" aria-labelledby="mygm-mode-title">
+            <article
+              className="mode-card mode-card--mygm"
+              aria-labelledby="mygm-mode-title"
+            >
               <div className="mode-card__line">
-                <span className="mode-card__kick">The general manager's desk</span>
+                <span className="mode-card__kick">
+                  The general manager's desk
+                </span>
                 <span className="mode-card__pill mode-card__pill--hot">
                   <Check size={13} aria-hidden="true" />
                   Available
                 </span>
               </div>
 
-              <h3 id="mygm-mode-title">MyGM</h3>
+              <h3 id="mygm-mode-title">My GM</h3>
 
-              <p>Build a brand that leaves a legacy. Draft your roster, book the card and make every season count.</p>
+              <p>
+                Build a brand that leaves a legacy. Draft your roster, book the
+                card and make every season count.
+              </p>
 
               <ul className="mode-card__features" aria-label="MyGM features">
                 <li>
@@ -199,7 +230,10 @@ export default function LobbyScreen() {
               </div>
             </article>
 
-            <article className="mode-card mode-card--upcoming" aria-labelledby="universe-mode-title">
+            <article
+              className="mode-card mode-card--upcoming"
+              aria-labelledby="universe-mode-title"
+            >
               <div className="mode-card__line">
                 <span className="mode-card__kick">Creative sandbox</span>
                 <span className="mode-card__pill">Coming soon</span>
@@ -207,9 +241,15 @@ export default function LobbyScreen() {
 
               <h3 id="universe-mode-title">Universe</h3>
 
-              <p>A world built around your imagination. Shape your brands, create rivalries and tell stories on your terms.</p>
+              <p>
+                A world built around your imagination. Shape your brands, create
+                rivalries and tell stories on your terms.
+              </p>
 
-              <ul className="mode-card__features" aria-label="Planned Universe features">
+              <ul
+                className="mode-card__features"
+                aria-label="Planned Universe features"
+              >
                 <li>
                   <Globe2 size={16} aria-hidden="true" />
                   Brands
@@ -220,7 +260,9 @@ export default function LobbyScreen() {
                 </li>
               </ul>
 
-              <p className="mode-card__note">The next chapter is in the works.</p>
+              <p className="mode-card__note">
+                The next chapter is in the works.
+              </p>
             </article>
           </div>
 
