@@ -57,9 +57,10 @@ const versus = (a, b) => `<div class="photos${b ? ' is-vs' : ''}">${side(a)}${b 
 // Three dashboards are being compared: remember which one the reviewer opened last
 const DASH = { a: 'u-dashboard.html', b: 'u-dashboard-b.html', c: 'u-dashboard-c.html' };
 const dashFile = () => DASH[sessionStorage.getItem('wb-dash')] || DASH.c; // C is the approved one
-const link = { dash: (id) => `./${dashFile()}?show=${encodeURIComponent(id)}`, cal: './u-calendar.html', book: (key) => `./u-booking.html?event=${encodeURIComponent(key)}`, uni: './u-universe.html', setup: (id) => `./u-show-setup.html?show=${encodeURIComponent(id)}` };
+const link = { dash: (id) => `./${dashFile()}?show=${encodeURIComponent(id)}`, cal: './u-calendar.html', book: (key) => `./u-booking.html?event=${encodeURIComponent(key)}`, results: (key) => `./u-results.html?event=${encodeURIComponent(key)}`, uni: './u-universe.html', setup: (id) => `./u-show-setup.html?show=${encodeURIComponent(id)}` };
 // Booking opens the next show of that brand
 const bookOf = (id) => { const ev = nextEvent((e) => e.kind === 'show' && e.show.id === id); return ev ? link.book(ev.key) : ''; };
+const resultsOf = (id) => { const ev = nextEvent((e) => e.kind === 'show' && e.show.id === id); return ev ? link.results(ev.key) : ''; };
 const SECTIONS = {
   universe: () => [
     ['Home', link.uni, I.universe], ['Calendar', link.cal, I.cal], ['Wrestlers', '', I.people], ['Titles', '', I.belt], ['Stories', '', I.story],
@@ -67,7 +68,7 @@ const SECTIONS = {
   ],
   show: (id) => [
     ['Home', link.dash(id), I.ring], ['Roster', '', I.people], ['Titles', '', I.belt], ['Booking', bookOf(id), I.book],
-    ['Results', '', I.bell], ['History', '', I.clock], ['Setup', link.setup(id), I.gear],
+    ['Results', resultsOf(id), I.bell], ['History', '', I.clock], ['Setup', link.setup(id), I.gear],
   ],
 };
 const navLink = ([label, href], current) => `<a href="${href || '#'}"${href ? '' : ' data-soon'}${label === current ? ' aria-current="page"' : ''}>${label}</a>`;
@@ -95,7 +96,7 @@ function renderChrome({ show = null, section, preview = false }) {
       </div>
       <div class="sub-bar">
         <nav class="sections" aria-label="${show ? esc(show.name || 'New show') : 'Universe'} sections">${sections.map((x) => navLink(x, section)).join('')}</nav>
-        ${preview || section === 'Booking' ? '' : `<a ${bookHref} class="btn btn-accent cut-s cta">Book ${esc(show ? show.name : bookLabel)} ›</a>`}
+        ${preview || section === 'Booking' || section === 'Results' ? '' : `<a ${bookHref} class="btn btn-accent cut-s cta">Book ${esc(show ? show.name : bookLabel)} ›</a>`}
       </div>
     </header>
     <nav class="tabbar" aria-label="Main sections">

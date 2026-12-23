@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Universe · Results — Wrestling Book prototype</title>
+<link rel="stylesheet" href="./shared.css">
+<link rel="stylesheet" href="./u-shared.css">
+<style>
+  .head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px; padding: 26px 0 0; }
+  .head h1 { margin: 0; font: italic 800 clamp(42px, 5vw, 66px)/.88 var(--display); text-transform: uppercase; }
+  .head .meta { font-size: 15px; } .head .link { margin-left: auto; }
+  .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-top: 22px; }
+  .steps button { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-items: center; min-height: 66px; padding: 10px 20px; border: 0; background: rgba(28,30,38,.92); color: var(--text); text-align: left; cursor: pointer; clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
+  .steps button + button { margin-left: -9px; padding-left: 34px; clip-path: polygon(16px 0, 100% 0, 100% 100%, 0 100%); }
+  .steps .n { grid-row: 1 / 3; font: italic 800 38px/1 var(--display); color: #6b7081; } .steps b { font: italic 800 22px/1 var(--display); text-transform: uppercase; } .steps small { font-size: 12.5px; color: var(--muted); }
+  .steps [aria-current] { background: var(--accent-fill); color: var(--accent-on); } .steps [aria-current] :is(.n, small) { color: inherit; } .steps button:disabled { cursor: not-allowed; } .steps button:disabled b { color: #8b90a1; }
+
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px 28px; align-items: start; margin-top: 22px; }
+  .recs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; } .recs li { scroll-margin-top: 130px; }
+
+  /* A segment at rest: who, what happened, and a photo of each side with the loser faded */
+  .bout { width: 100%; height: 124px; padding: 14px 20px; border: 0; justify-content: center; align-items: flex-start; color: inherit; text-align: left; cursor: pointer; }
+  .bout::before { background: linear-gradient(90deg, var(--card) 36%, color-mix(in srgb, var(--card) 40%, transparent) 62%, transparent); }
+  button.bout:hover { filter: brightness(1.18); }
+  .bout .photos { inset: 0 110px 0 48%; } .bout .photos.many { left: 40%; } .bout .vs-art { width: 56px; height: 68px; top: 55%; }
+  .bout .photos:not(.is-vs):not(.many) { overflow: hidden; -webkit-mask-image: linear-gradient(0deg, transparent, #000 45%); mask-image: linear-gradient(0deg, transparent, #000 45%); } .bout .photos:not(.is-vs):not(.many) img { height: 165%; object-fit: contain; -webkit-mask-image: none; mask-image: none; }
+  .bout .ph { transition: opacity .25s, filter .25s; } .bout .ph.lost { opacity: .38; filter: grayscale(1); }
+  .bout h3 { max-width: 58%; font-size: 24px; } .bout h3 i, .open-top h3 i { color: var(--muted); }
+  .line { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; max-width: 62%; font-size: 13px; color: var(--muted); } .line span { display: inline-flex; align-items: center; gap: 6px; } .line img { height: 17px; } .line .ico { width: 14px; height: 14px; color: var(--accent-text); } .line .st { color: var(--text); font-weight: 600; }
+  .state { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); padding: 9px 14px; background: rgba(12,13,18,.9); font: 700 15px/1 var(--display); text-transform: uppercase; } .state.ok { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; background: var(--accent-fill); color: var(--accent-on); }
+
+  /* The segment being recorded */
+  .open-card { border-radius: 4px; overflow: hidden; background: #101218; }
+  .open-top { position: relative; isolation: isolate; display: grid; gap: 6px; padding: 18px 22px 16px; } .open-top::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, #101218, transparent 130%); }
+  .open-top h3 { margin: 0; font: italic 800 34px/.95 var(--display); text-transform: uppercase; }
+  .form { display: grid; gap: 28px; padding: 8px 22px 22px; } .q { display: grid; gap: 12px; min-width: 0; border: 0; padding: 0; margin: 0; } .q > .lbl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font: italic 800 23px/1 var(--display); text-transform: uppercase; padding: 0; } legend.lbl { margin-bottom: 12px; } .lbl small { font: 400 13px var(--body); text-transform: none; color: var(--muted); }
+
+  /* Winner: the wrestlers themselves are the buttons */
+  .win-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; } .win-row.many { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .win { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 6px; height: 232px; padding: 14px 16px; border: 0; border-radius: 4px; color: var(--text); text-align: left; cursor: pointer; }
+  .win-row.many .win { height: 190px; }
+  .win::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, #0b0c11 6%, transparent 52%); } .win .ph { position: absolute; z-index: -2; inset: 10px 0 0; display: flex; justify-content: center; } .win .ph img { height: 100%; min-width: 0; object-fit: contain; object-position: bottom; transition: transform .3s; } .win .duo img + img { margin-left: -34%; }
+  .win b { font: italic 800 25px/.95 var(--display); text-transform: uppercase; text-shadow: 0 2px 10px #000; } .win .won { padding: 5px 10px; background: var(--accent-fill); color: var(--accent-on); font: italic 800 16px/1 var(--display); text-transform: uppercase; } .win .belt { position: absolute; top: 12px; left: 14px; height: 34px; filter: drop-shadow(0 3px 8px #000); }
+  @media (hover: hover) { .win:hover .ph img { transform: scale(1.04); } } .win:focus-visible { outline-offset: -3px; } .win.lost { filter: grayscale(1) brightness(.55); } .win.lost:hover { filter: grayscale(.4) brightness(.85); }
+  .other { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .stars { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; } .stars > div { display: flex; gap: 4px; }
+  .star { position: relative; width: 44px; height: 44px; } .star svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: #2b2e39; } .star svg.on { fill: var(--accent-text); clip-path: inset(0 calc(100% - var(--w)) 0 0); } .star button { position: absolute; z-index: 1; inset: 0 50% 0 0; padding: 0; border: 0; background: none; cursor: pointer; } .star button + button { inset: 0 0 0 50%; } .star:hover svg:not(.on) { fill: #434857; }
+  .stars b { font: italic 800 24px/1 var(--display); text-transform: uppercase; }
+
+  .panel { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; align-items: center; gap: 8px 16px; padding: 14px 16px; border-radius: 4px; background: rgba(255,255,255,.055); } .panel > img { width: 74px; max-height: 50px; object-fit: contain; } .panel > .ico { width: 30px; height: 30px; justify-self: center; color: var(--accent-text); } .panel b { display: block; font: italic 800 20px/1.05 var(--display); text-transform: uppercase; } .panel .wide { grid-column: 2 / -1; }
+  .switcher { position: relative; width: 52px; height: 30px; border: 0; border-radius: 30px; background: #3a3e4b; cursor: pointer; } .switcher::after { content: ""; position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; } .switcher[aria-checked="true"] { background: var(--accent); } .switcher[aria-checked="true"]::after { transform: translateX(22px); }
+  textarea.inp { height: 74px; padding-top: 12px; resize: vertical; } .form-foot { display: flex; justify-content: flex-end; }
+
+  /* What closing the show will do, always in view on wide screens */
+  .side { position: sticky; top: 130px; display: grid; gap: 26px; } .side h2 { margin: 0 0 12px; font: italic 800 24px/1 var(--display); text-transform: uppercase; }
+  .big { font: italic 800 78px/.8 var(--display); } .big small { font-size: 24px; color: var(--muted); }
+  .will { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; } .will li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; } .will img { width: 52px; max-height: 40px; object-fit: contain; } .will .ico { width: 24px; height: 24px; justify-self: center; color: var(--accent-text); } .will b { display: block; font: italic 800 17px/1.05 var(--display); text-transform: uppercase; } .will .meta { display: block; margin-top: 2px; }
+
+  /* Review */
+  .recap { position: relative; isolation: isolate; overflow: hidden; display: grid; align-content: end; gap: 10px; min-height: 340px; margin-top: 22px; padding: 26px 30px; border-radius: 4px; } .recap::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, var(--card) 24%, color-mix(in srgb, var(--card) 35%, transparent) 58%, transparent), linear-gradient(0deg, var(--card), transparent 40%); }
+  .recap .ph { position: absolute; z-index: -2; inset: 16px 5% 0 auto; width: 46%; display: flex; justify-content: center; } .recap .ph img { height: 100%; min-width: 0; object-fit: contain; object-position: bottom; } .recap .duo img + img { margin-left: -20%; }
+  .recap h2 { margin: 0; max-width: 60%; font: italic 800 clamp(34px, 4.4vw, 58px)/.9 var(--display); text-transform: uppercase; } .recap .big { margin-top: 8px; }
+  .changes { grid-auto-columns: minmax(270px, 1fr); gap: 12px; } .change { height: 250px; padding: 16px; } .change .photos { inset: 0 0 34%; } .change .photos:not(.is-vs) img { object-fit: contain; } .change h3 { font-size: 23px; } .change .corner { position: absolute; top: 12px; left: 14px; height: 36px; max-width: 90px; object-fit: contain; filter: drop-shadow(0 3px 8px #000); }
+  .closing { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 14px 20px; margin-top: 26px; } .closing p { flex: 1; min-width: 260px; margin: 0; font-size: 15px; }
+
+  @media (max-width: 1199px) { .cols { grid-template-columns: 1fr; } .side { position: static; } }
+  @media (max-width: 767px) {
+    .head .link { margin: 4px 0 0; } .steps button { grid-template-columns: minmax(0, 1fr); padding: 10px 14px; min-height: 66px; } .steps button + button { padding-left: 28px; } .steps .n { display: none; } .steps b { font-size: 19px; }
+    .bout { height: 224px; padding: 14px; justify-content: flex-end; } .bout::before { background: linear-gradient(0deg, var(--card) 30%, color-mix(in srgb, var(--card) 30%, transparent) 60%, transparent); } .bout .photos, .bout .photos.many { inset: 0 0 38%; } .bout h3, .line { max-width: none; } .bout h3 { font-size: 23px; } .state { top: 12px; right: 12px; transform: none; }
+    .open-top { padding: 16px 16px 12px; } .open-top h3 { font-size: 27px; } .form { padding: 6px 16px 18px; } .win { height: 196px; padding: 12px; } .win b { font-size: 21px; } .win-row.many { grid-template-columns: 1fr 1fr; } .win .belt { height: 26px; }
+    .star { width: 42px; height: 42px; } .panel { grid-template-columns: 52px minmax(0, 1fr) auto; padding: 12px; gap: 8px 12px; } .panel > img { width: 52px; } .panel .wide { grid-column: 1 / -1; } .form-foot .btn, .closing .btn { width: 100%; justify-content: center; }
+    .recap { min-height: 400px; padding: 18px 16px; } .recap::before { background: linear-gradient(0deg, var(--card) 30%, transparent 72%); } .recap .ph { inset: 10px 0 34%; width: auto; } .recap h2 { max-width: none; } .recap .big { font-size: 60px; } .changes { grid-auto-columns: 78%; }
+  }
+  @media (prefers-reduced-motion: reduce) { .switcher::after, .win .ph img { transition: none; } }
+</style>
+</head>
+<body>
+<div class="proto" role="group" aria-label="Prototype controls">
+  <span>Prototype:</span>
+  <button type="button" data-sample>Fill every result</button>
+  <button type="button" data-blank>Clear results</button>
+  <button type="button" data-reset>Reset data</button>
+</div>
+<div id="chrome"></div>
+<main id="page"></main>
+
+<script src="./u-data.js"></script>
+<script src="./u-chrome.js"></script>
+<script src="./u-dash-parts.js"></script>
+<script>
+  // Same names the MyGM catalog gives to each rating
+  const RATINGS = { 0.5: 'Awful', 1: 'Dull', 1.5: 'Disappointing', 2: 'Mediocre', 2.5: 'Okay', 3: 'Good', 3.5: 'Great', 4: 'Amazing', 4.5: 'Classic', 5: 'Legendary' };
+  const ev = eventFromUrl(), ctx = contextOf(ev), { show, stories } = ctx;
+  const card = cardFor(ev, ctx), closed = store.results?.[ev.key];
+  const evName = show ? show.name : ev.ple.name;
+  // The draft: one entry per segment { win: side | 'draw' | 'nc', stars, keeps, chapter, title, note }
+  const draft = store.drafts?.[ev.key] || {};
+  const of = (s) => draft[s.id] || {};
+  const put = (s, change) => { draft[s.id] = { ...of(s), ...change }; (store.drafts ||= {})[ev.key] = draft; if (!save()) toast('This browser could not save the results.'); };
+  const plain = (ids) => ids.map((id) => PEOPLE[id].name).join(' and ');
+  const beats = (ids) => (ids.length > 1 ? 'beat' : 'beats');
+  const matches = () => card.filter((s) => s.kind === 'match');
+  const pending = () => matches().filter((s) => of(s).win === undefined);
+  let step = closed ? 'review' : 'record', at0 = Math.max(0, card.findIndex((s) => s.kind === 'match' && of(s).win === undefined));
+
+  const average = () => { const list = matches().map((s) => of(s).stars).filter(Boolean); return list.length ? String(+(list.reduce((a, b) => a + b, 0) / list.length).toFixed(2)) : null; };
+  const kickOf = (s, i) => `${i === card.length - 1 && s.kind === 'match' ? 'Main event, ' : ''}${s.kind === 'match' ? `${FORMATS.find((f) => f[0] === s.format)[1]}${s.stip !== 'Normal' ? `, ${s.stip}` : ''}` : s.promo}`;
+  const joinOf = (s) => (s.kind === 'match' ? 'vs' : s.promo === 'Face to face' ? 'and' : 'calls out');
+
+  /* Everything that a result changes. Each one knows how to show itself and how to apply itself on closing */
+  function chapterTitle(s) {
+    const r = of(s), a = plain(s.sides[0]), b = s.sides[1] && plain(s.sides[1]);
+    if (s.kind === 'match') return typeof r.win === 'number' ? `${plain(s.sides[r.win])} ${beats(s.sides[r.win])} ${s.sides.filter((_, i) => i !== r.win).map(plain).join(', ')}` : `${s.sides.map(plain).join(' vs ')}${r.win ? `, ${r.win === 'draw' ? 'a draw' : 'no contest'}` : ''}`;
+    return s.promo === 'Turn' ? `${a} turns ${PEOPLE[s.sides[0][0]].align === 'face' ? 'heel' : 'face'}` : s.promo === 'Face to face' ? `${a} and ${b} meet face to face` : b ? `${a} ${s.sides[0].length > 1 ? 'call' : 'calls'} out ${b}` : `${a} takes the microphone`;
+  }
+  function titleChange(s) {
+    const t = s.title && titleOf(s.title), r = of(s); if (!t || r.win === undefined) return null;
+    const won = typeof r.win === 'number' ? s.sides[r.win] : null, champ = t.holders.length ? plain(t.holders) : '', name = shortTitle(t), base = { img: t.img, ico: I.belt, tex: 't-champ', who: won && !r.keeps ? won : t.holders.length ? t.holders : s.sides[0] };
+    if (t.since > ev.day) return { ...base, title: name, text: 'A later show already decided this title, so it stays as it is.' };
+    if (won && same(won, t.holders)) return { ...base, title: `${champ} ${won.length > 1 ? 'retain' : 'retains'}`, text: `${name}, defense ${t.defenses + 1}`, apply() { t.defenses += 1; (store.defended ||= {})[t.id] = ev.day; } };
+    if (!won || r.keeps) return { ...base, title: champ ? `${champ} ${t.holders.length > 1 ? 'keep' : 'keeps'} the title` : 'Still vacant', text: name, canKeep: !!won && !!champ };
+    return { ...base, title: `New ${won.length > 1 ? 'champions' : 'champion'}: ${plain(won)}`, text: champ ? `${name}, ends the reign of ${champ}` : `${name}, it was vacant`, canKeep: !!champ, apply() { t.holders = [...won]; t.since = ev.day; t.defenses = 0; (store.defended ||= {})[t.id] = ev.day; } };
+  }
+  function changesOf(s) {
+    const r = of(s), out = [], t = titleChange(s), won = typeof r.win === 'number' ? s.sides[r.win] : null;
+    if (t) out.push(t);
+    if (s.tour && r.win !== undefined) out.push({ ico: I.bracket, tex: 't-stat', who: won || s.sides[0], title: won ? `${plain(won)} ${won.length > 1 ? 'advance' : 'advances'}` : 'The bracket stays open', text: s.tour, apply: won && (() => (store.ties ||= []).push({ a: s.sides[0][0], b: s.sides[1][0], winner: won[0] })) });
+    if (s.kind === 'promo' && s.promo === 'Turn') { const id = s.sides[0][0], to = PEOPLE[id].align === 'face' ? 'heel' : 'face'; out.push({ ico: I.people, tex: 't-turn', who: [id], title: `${PEOPLE[id].name} turns ${to}`, text: 'Alignment changes', apply() { (store.aligns ||= {})[id] = to; } }); }
+    const story = s.story && stories.find((x) => x.name === s.story);
+    if (story && r.chapter !== false && (s.kind === 'promo' || r.win !== undefined)) { const last = r.title?.trim() || chapterTitle(s); out.push({ ico: I.story, tex: 't-rival', who: story.a, vs: story.b, story, title: story.name, text: last, apply() { (store.chapters ||= []).push({ name: story.name, last, day: ev.day }); } }); }
+    return out;
+  }
+  // Two segments of one story add one chapter each, so their numbers go up along the card
+  const allChanges = () => { const n = {}; return card.flatMap(changesOf).map((x) => (x.story ? { ...x, text: `Chapter ${x.story.chapters + (n[x.title] = (n[x.title] || 0) + 1)}: ${x.text}` } : x)); };
+
+  /* ── Pieces ── */
+  const STAR = '<path d="M12 1.800l3.100 6.700 7.300.9-5.400 5 1.400 7.200L12 18l-6.400 3.600 1.400-7.200-5.400-5 7.300-.9z"/>';
+  const sideOf = (ids, cls = '') => `<div class="ph${ids.length > 1 ? ' duo' : ''}${cls}">${ids.map((id) => face(id)).join('')}</div>`;
+  const sidePhotos = (s) => { const w = of(s).win, lost = (i) => (typeof w === 'number' && i !== w ? ' lost' : ''); return `<div class="photos${s.sides.length === 2 ? ' is-vs' : s.sides.length > 2 ? ' many' : ''}">${s.sides.map((x, i) => sideOf(x, lost(i))).join('')}${s.sides.length === 2 && s.kind === 'match' ? '<span class="vs-art"></span>' : ''}</div>`; };
+  const art = (x) => (x.img ? `<img src="${esc(x.img)}" alt="">` : ico(x.ico));
+  function headline(s) {
+    const w = of(s).win;
+    if (typeof w === 'number') return `${names(s.sides[w])} <i>def.</i> ${s.sides.filter((_, i) => i !== w).map(names).join(', ')}`;
+    return s.sides.map(names).join(` <i>${joinOf(s)}</i> `);
+  }
+  function rest(s, i, still) {
+    const r = of(s), done = s.kind === 'promo' || r.win !== undefined, tag = still ? 'div' : 'button';
+    const facts = still && closed ? [] : changesOf(s).map((x) => `<span>${art(x)}${esc(x.title)}</span>`);
+    return `<${tag} ${still ? '' : `type="button" data-open="${i}"`} class="scene bout tex ${sceneOf(s)}"${still ? ' style="cursor:default"' : ''}>${sidePhotos(s)}<span class="kick">${kickOf(s, i)}</span><h3>${headline(s)}</h3>
+      <span class="line">${r.win === 'draw' ? '<span class="st">Draw</span>' : r.win === 'nc' ? '<span class="st">No contest</span>' : ''}${r.stars ? `<span class="st">★ ${r.stars} ${RATINGS[r.stars]}</span>` : ''}${facts.join('')}</span>
+      ${still ? '' : done ? `<span class="state ok">${ico(s.kind === 'promo' ? I.story : I.check)}</span>` : '<span class="state cut-s">Record</span>'}</${tag}>`;
+  }
+  function form(s, i) {
+    const r = of(s), t = s.title && titleOf(s.title), tc = titleChange(s), story = s.story && stories.find((x) => x.name === s.story), last = i === card.length - 1;
+    const winner = s.kind !== 'match' ? '' : `<fieldset class="q"><legend class="lbl">Who won?</legend><div class="win-row${s.sides.length > 2 ? ' many' : ''}">${s.sides.map((x, k) => `<button type="button" class="win tex t-main${r.win !== undefined && r.win !== k ? ' lost' : ''}" data-win="${k}" aria-pressed="${r.win === k}">${sideOf(x)}${t?.holders.length && same(x, t.holders) && t.img ? `<img class="belt" src="${esc(t.img)}" alt="Champion">` : ''}${r.win === k ? '<span class="won cut-s">Winner</span>' : ''}<b>${names(x)}</b></button>`).join('')}</div>
+      <div class="seg other">${[['draw', 'Draw'], ['nc', 'No contest']].map(([v, l]) => `<button type="button" data-win="${v}" aria-pressed="${r.win === v}">${l}</button>`).join('')}</div></fieldset>`;
+    const rating = s.kind !== 'match' ? '' : `<div class="q"><span class="lbl">Match rating <small>Optional</small></span><div class="stars"><div role="group" aria-label="Match rating">${[1, 2, 3, 4, 5].map((n) => `<span class="star"><svg viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg><svg viewBox="0 0 24 24" class="on" style="--w:${Math.max(0, Math.min(1, (r.stars || 0) - n + 1)) * 100}%" aria-hidden="true">${STAR}</svg>${[n - .5, n].map((v) => `<button type="button" data-stars="${v}" aria-pressed="${r.stars === v}" aria-label="${v} ${v === 1 ? 'star' : 'stars'}, ${RATINGS[v]}"></button>`).join('')}</span>`).join('')}</div>${r.stars ? `<b>${r.stars} ${RATINGS[r.stars]}</b>` : '<span class="meta">The left half of a star counts as half.</span>'}</div></div>`;
+    const title = tc ? `<div class="q"><span class="lbl">Championship</span><div class="panel">${art(tc)}<div><b>${esc(tc.title)}</b><span class="meta">${esc(tc.text)}</span></div>${tc.canKeep ? `<div class="seg wide"><button type="button" data-keeps="" aria-pressed="${!r.keeps}">Title changes hands</button><button type="button" data-keeps="1" aria-pressed="${!!r.keeps}">Won by DQ or count-out</button></div>` : ''}</div></div>` : '';
+    const chapter = story ? `<div class="q"><span class="lbl">Story</span><div class="panel">${ico(I.story)}<div><b>${esc(story.name)}</b><span class="meta">${r.chapter === false ? 'This segment will not be a chapter' : `Adds chapter ${story.chapters + 1 + card.slice(0, i).filter((x) => x.story === s.story && of(x).chapter !== false).length}`}</span></div><button type="button" class="switcher" role="switch" data-chapter aria-checked="${r.chapter !== false}" aria-label="Add a chapter to ${esc(story.name)}"></button>${r.chapter === false ? '' : `<label class="field wide"><span>Chapter title</span><input class="inp" data-text="title" maxlength="90" value="${esc(r.title ?? '')}" placeholder="${esc(chapterTitle(s))}"></label>`}</div></div>` : '';
+    const turn = s.promo === 'Turn' && s.kind === 'promo' ? changesOf(s).filter((x) => x.tex === 't-turn').map((x) => `<div class="panel">${art(x)}<div><b>${esc(x.title)}</b><span class="meta">Applies when you close the show</span></div></div>`).join('') : '';
+    return `<article class="open-card"><header class="open-top tex ${sceneOf(s)}"><span class="kick">Segment ${i + 1}, ${kickOf(s, i)}</span><h3>${s.sides.map(names).join(` <i>${joinOf(s)}</i> `)}</h3>${s.tour || s.runin ? `<span class="meta">${[s.tour, s.runin && `${PEOPLE[s.runin].name} interferes`].filter(Boolean).map(esc).join('. ')}</span>` : ''}</header>
+      <div class="form">${winner}${title}${rating}${turn}${chapter}<label class="q"><span class="lbl">What happened <small>Optional</small></span><textarea class="inp" data-text="note" maxlength="300">${esc(r.note ?? s.note ?? '')}</textarea></label>
+      <div class="form-foot"><button type="button" class="btn btn-accent cut-s" data-next${last && pending().length ? ' disabled' : ''}>${last ? 'Review the show' : 'Next segment'} ›</button></div></div></article>`;
+  }
+
+  /* ── Page ── */
+  const willList = (list) => `<ul class="will">${list.map((x) => `<li>${art(x)}<span><b>${esc(x.title)}</b><span class="meta">${esc(x.text)}</span></span></li>`).join('')}</ul>`;
+  function summary() {
+    const left = pending().length, list = allChanges(), avg = average();
+    return `${avg ? `<section aria-label="Show rating"><div class="big">${avg}<small> / 5</small></div><p class="meta" style="margin:12px 0 0">Show rating, the average of the matches you rate</p></section>` : ''}
+      ${list.length ? `<section aria-labelledby="wi-t"><h2 id="wi-t">When you close ${esc(evName)}</h2>${willList(list)}</section>` : ''}
+      <button type="button" class="btn btn-accent cut-s" style="justify-content:center" data-step="review"${left ? ' disabled' : ''}>${left ? `${plural(left, 'winner')} left` : 'Review the show ›'}</button>`;
+  }
+  const recordStep = () => `<div class="wrap cols"><ol class="recs">${card.map((s, i) => `<li id="r${i}">${i === at0 ? form(s, i) : rest(s, i)}</li>`).join('')}</ol>
+      <aside class="side">${summary()}</aside></div>`;
+  function reviewStep() {
+    const list = closed ? closed.changes : allChanges(), avg = closed ? closed.rating : average(), main = [...matches()].reverse()[0], w = main && of(main).win, star = main ? main.sides[typeof w === 'number' ? w : 0] : card[0].sides[0], next = closed && nextEvent(), before = !closed && statusOf(ev) === 'upcoming' && nextEvent().day < ev.day && nextEvent();
+    return `<section class="wrap" aria-label="Summary"><div class="recap tex ${main ? sceneOf(main) : 't-show'}">${sideOf(star)}<span class="kick">${main ? 'Main event' : 'Tonight'}</span><h2>${main ? headline(main) : names(star)}</h2><div class="big">${avg ?? '–'}<small>${avg ? ' / 5' : ' not rated'}</small></div></div></section>
+      ${list.length ? `<section class="wrap shelf" aria-labelledby="ch-t"><div class="shelf-head"><h2 id="ch-t">${closed ? 'What changed' : 'What changes'}</h2>${arrows}</div><div class="changes rail">${list.map((x) => `<article class="scene change tex ${x.tex}">${versus(x.who, x.vs)}${x.img ? `<img class="corner" src="${esc(x.img)}" alt="">` : ''}<h3>${esc(x.title)}</h3><span class="meta">${esc(x.text)}</span></article>`).join('')}</div></section>` : ''}
+      <section class="wrap shelf" aria-labelledby="fu-t"><div class="shelf-head"><h2 id="fu-t">Full card</h2>${closed ? '' : '<span class="sub">Tap a segment to correct it</span>'}</div><ol class="recs">${card.map((s, i) => `<li>${rest(s, i, !!closed)}</li>`).join('')}</ol></section>
+      <div class="wrap closing">${closed ? `${next ? `<p class="meta">Next: ${esc(next.name)}, ${fmtLong(next.day)}</p><a class="btn btn-ghost cut-s" href="${show ? link.dash(show.id) : link.uni}">${show ? `${esc(show.name)} home` : 'Universe home'}</a><a class="btn btn-accent cut-s" href="${link.book(next.key)}">Book ${esc(next.kind === 'show' ? next.show.name : next.ple.name)} ›</a>` : '<p class="meta">The year is complete.</p>'}` : `<p class="meta">${before ? `Record or skip ${esc(before.name)} first, it comes before this one.` : 'Closing saves the results and applies these changes.'}</p><button type="button" class="btn btn-accent cut-s" data-close-show${before ? ' disabled' : ''}>Close ${esc(evName)}</button>`}</div>`;
+  }
+  function render() {
+    renderChrome({ show, section: show ? 'Results' : '' });
+    const left = pending().length, m = matches().length, late = ev.day < store.today && !closed;
+    const top = `<div class="venue" style="background-image:url('${esc(show?.bg || '../../src/assets/backgrounds/news-arena.webp')}')"></div><div class="wrap head"><h1>${esc(evName)} results</h1><span class="meta">${fmtLong(ev.day)}${ev.night ? `, night ${ev.night}` : ''}<br>${closed ? 'Recorded' : late ? 'Recording it late, the date stays the same' : inDays(ev.day)}</span>${closed ? '' : `<a class="link" href="${link.book(ev.key)}">Change the card ›</a>`}</div>`;
+    if (!card.length) { $('#page').innerHTML = `${top}<div class="wrap shelf"><div class="empty"><b>No card for this show</b><p>Add the matches and promos that happened, then come back to record who won.</p><a class="btn btn-accent cut-s" style="margin-top:14px" href="${link.book(ev.key)}">Build the card ›</a></div></div>`; return; }
+    $('#page').innerHTML = top + (closed ? '' : `<nav class="wrap steps" aria-label="Steps"><button type="button" data-step="record"${step === 'record' ? ' aria-current="step"' : ''}><span class="n" aria-hidden="true">1</span><b>Results</b><small>${m ? `${m - left} of ${plural(m, 'match', 'matches')} recorded` : 'Only promos on this card'}</small></button><button type="button" data-step="review"${step === 'review' ? ' aria-current="step"' : ''}${left ? ' disabled' : ''}><span class="n" aria-hidden="true">2</span><b>Review and close</b><small>${left ? 'Once every match has a result' : 'Ready'}</small></button></nav>`) + (step === 'record' ? recordStep() : reviewStep());
+    rails();
+  }
+  const go = (i) => { at0 = i; step = 'record'; render(); $(`#r${i}`).scrollIntoView({ behavior: smooth(), block: 'start' }); ($(`#r${i} .win, #r${i} .switcher, #r${i} textarea`))?.focus({ preventScroll: true }); };
+  const review = () => { step = 'review'; render(); scrollTo(0, 0); };
+
+  $('#page').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const v = b.dataset, s = card[at0], again = (sel) => { render(); $(`#r${at0} ${sel}`)?.focus({ preventScroll: true }); };
+    if (v.open) return go(+v.open);
+    if (v.step) return v.step === 'review' ? review() : (step = 'record', render(), scrollTo(0, 0));
+    if ('closeShow' in v) return finish();
+    if ('next' in v) return at0 < card.length - 1 ? go(at0 + 1) : review();
+    if (v.win) { const w = /^\d/.test(v.win) ? +v.win : v.win; put(s, { win: of(s).win === w ? undefined : w, keeps: false }); return again(`[data-win="${v.win}"]`); }
+    if (v.stars) { put(s, { stars: of(s).stars === +v.stars ? undefined : +v.stars }); return again(`[data-stars="${v.stars}"]`); }
+    if ('keeps' in v) { put(s, { keeps: !!v.keeps }); return again(`[data-keeps="${v.keeps}"]`); }
+    if ('chapter' in v) { put(s, { chapter: of(s).chapter === false }); return again('.switcher'); }
+  });
+  // Typing only refreshes the summary: redrawing the form on blur would swallow the click that caused it
+  $('#page').addEventListener('input', (e) => { const k = e.target.dataset.text; if (!k) return; put(card[at0], { [k]: e.target.value }); if (k === 'title') $('.side').innerHTML = summary(); });
+
+  function finish() {
+    const list = allChanges(), rating = average(), ms = matches();
+    const brief = (s, slot) => { const r = of(s), n = typeof r.win === 'number', a = n ? s.sides[r.win] : s.sides[0]; return { slot, a, b: s.sides.filter((x) => x !== a).flat().slice(0, 2), win: n ? 0 : r.win === 'draw' ? -1 : -2, meta: [s.title && `${shortTitle(titleOf(s.title))} title`, kickOf(s, -1)].filter(Boolean).join(' · '), stars: r.stars }; };
+    const latest = [ms.length && brief(ms[ms.length - 1], 'Main event'), ms.length > 1 && brief(ms[0], 'Opener')].filter(Boolean);
+    list.forEach((x) => x.apply?.());
+    (store.cards ||= {})[ev.key] = card;
+    (store.results ||= {})[ev.key] = { rating, latest, changes: list.map(({ img, tex, who, vs, title, text }) => ({ img, tex, who, vs, title, text })) };
+    settle(ev, 'done');
+    location.href = link.results(ev.key);
+  }
+  $('[data-sample]').onclick = () => { if (closed) return toast('This show is already closed.'); card.forEach((s, i) => { if (s.kind === 'match' && of(s).win === undefined) put(s, { win: i % 2, stars: [3.5, 4, 4.5, 3][i % 4] }); }); render(); };
+  $('[data-blank]').onclick = () => { if (closed) return toast('This show is already closed.'); Object.keys(draft).forEach((k) => delete draft[k]); save(); at0 = 0; step = 'record'; render(); };
+  render();
+</script>
+</body>
+</html>

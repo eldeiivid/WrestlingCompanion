@@ -51,3 +51,63 @@ function todos(show, c, ev, card) {
   }
   return out.slice(0, 5);
 }
+
+/* ── Booking model: shared by u-booking.html and u-results.html ── */
+/* Formats come from the MyGM booking prototype. Their real My Universe list is still to be confirmed. */
+const FORMATS = [['1v1', '1 vs 1', [1, 1], 'Singles'], ['3way', 'Triple threat', [1, 1, 1], 'Singles'], ['4way', 'Fatal 4-way', [1, 1, 1, 1], 'Singles'], ['5way', '5-way', [1, 1, 1, 1, 1], 'Singles'], ['6way', '6-way', [1, 1, 1, 1, 1, 1], 'Singles'], ['2v2', 'Tag team', [2, 2], 'Tag'], ['3v3', '6-person tag', [3, 3], 'Tag'], ['2v2v2', 'Triple threat tag', [2, 2, 2], 'Tag'], ['1v2', '1 vs 2', [1, 2], 'Handicap'], ['1v3', '1 vs 3', [1, 3], 'Handicap']];
+const PROMOS = [['In-ring promo', [1], 'One wrestler takes the microphone.', I.story], ['Call out', [1, 1], 'Someone gets challenged.', I.bell], ['Face to face', [1, 1], 'Two rivals share the ring.', I.ring], ['Tag call out', [2, 2], 'One team challenges another.', I.group], ['Turn', [1], 'A face goes heel, or the other way.', I.people]];
+const sizesOf = (s) => (s.kind === 'match' ? FORMATS.find((f) => f[0] === s.format)[2] : PROMOS.find((p) => p[0] === s.promo)[1]);
+
+/* Which MyGM texture tells what is at stake */
+const sceneOf = (s) => {
+  if (s.kind === 'promo') return s.promo === 'Turn' ? 't-turn' : sizesOf(s).length > 1 ? 't-face' : 't-solo';
+  return s.title ? 't-champ' : s.tour ? 't-stat' : s.story ? 't-rival' : sizesOf(s).length > 2 ? 't-multi' : 't-main';
+};
+
+const same = (x, y) => x.length === y.length && x.every((v) => y.includes(v));
+const has = (seg, ids) => ids.every((id) => seg.sides.flat().includes(id));
+const titleOf = (id) => store.titles.find((t) => t.id === id);
+
+const openTies = (t) => (t.rounds ? t.rounds.flatMap(([round, ties]) => ties.filter(([a, b, w]) => a && b && w === -1).map(([a, b]) => ({ a, b, label: `${t.name}, ${round.toLowerCase().replace(/s$/, '')}` }))) : []);
+
+/* Rosters, titles, stories and tournaments an event can use, and what each segment can count for */
+function contextOf(ev) {
+  const show = ev.show || null, showIds = show ? [show.id] : ev.ple.shows;
+  const pool = showIds.flatMap(rosterOf).sort((a, b) => b.ovr - a.ovr);
+  const titles = store.titles.filter((t) => showIds.includes(t.show));
+  const stories = showIds.flatMap((id) => SHOW_CONTENT[id]?.stories || []);
+  const tours = showIds.map((id) => SHOW_CONTENT[id]?.tournament).filter(Boolean);
+  /* ── What a segment can count for, worked out from who is in it ── */
+  const titlesFor = (s) => {
+    const sizes = sizesOf(s), ids = s.sides.flat();
+    if (s.kind !== 'match' || ids.length !== sizes.flat().reduce((a, b) => a + b, 0) || new Set(sizes).size > 1) return [];
+    return titles.filter((t) => sizes[0] === (t.type === 'Tag' ? 2 : 1) && ids.every((id) => PEOPLE[id].gender === t.gender) && (!t.holders.length || s.sides.some((x) => same(x, t.holders))));
+  };
+  const storiesFor = (s) => stories.filter((x) => (x.b ? s.sides.some((y) => x.a.every((i) => y.includes(i))) && s.sides.some((y) => x.b.every((i) => y.includes(i))) : has(s, x.a)));
+  const tourFor = (s) => (s.kind === 'match' && s.format === '1v1' ? tours.flatMap(openTies).find((x) => has(s, [x.a, x.b]))?.label : '') || '';
+  return { show, showIds, pool, titles, stories, tours, titlesFor, storiesFor, tourFor };
+}
+/* The card as it stands; a sample card nobody opened yet gets its stories suggested */
+function cardFor(ev, ctx) {
+  const card = structuredClone(cardOf(ev));
+  if (!store.cards?.[ev.key]) card.forEach((s) => { s.story ||= ctx.storiesFor(s)[0]?.name; });
+  return card;
+}
+/* ?event=raw@91, ?show=raw, or the nearest one */
+function eventFromUrl() {
+  const q = new URLSearchParams(location.search), [kid, kday] = (q.get('event') || '').split('@');
+  return (kday && eventsOn(+kday).find((e) => e.key === `${kid}@${kday}`)) || nextEvent((e) => !q.get('show') || (e.kind === 'show' && e.show.id === q.get('show'))) || nextEvent();
+}
+
+/* ── Recorded results: what the player closed in u-results.html feeds every other screen ── */
+const def = (m) => (m.win < 0 ? `${names(m.a)} vs ${names(m.b)}, ${m.win === -1 ? 'draw' : 'no contest'}` : `${names(m.win ? m.b : m.a)} def. ${names(m.win ? m.a : m.b)}`);
+Object.assign(LAST_DEFENSE, store.defended);
+Object.entries(store.aligns || {}).forEach(([id, align]) => { PEOPLE[id].align = align; });
+for (const x of store.chapters || []) { const s = Object.values(SHOW_CONTENT).flatMap((c) => c.stories).find((y) => y.name === x.name); if (s) { s.chapters += 1; if (x.day >= s.day) { s.last = x.last; s.day = x.day; } } }
+for (const x of store.ties || []) for (const { tournament: t } of Object.values(SHOW_CONTENT)) t?.rounds?.forEach(([, list], r) => list.forEach((tie, i) => {
+  if (tie[2] !== -1 || ![tie[0], tie[1]].includes(x.a) || ![tie[0], tie[1]].includes(x.b)) return;
+  tie[2] = tie[0] === x.winner ? 0 : 1;
+  const next = t.rounds[r + 1]?.[1][Math.floor(i / 2)]; if (next) next[i % 2] = x.winner;
+  if (list.every((y) => y[2] !== -1)) { t.stage = t.rounds[r + 1]?.[0] || 'Finished'; t.note = next ? `${PEOPLE[next[0]].name} vs ${PEOPLE[next[1]].name} can be booked` : `${PEOPLE[x.winner].name} wins it`; }
+}));
+for (const s of store.shows) { const ev = lastDone(s.id), res = ev && store.results?.[ev.key]; if (res && SHOW_CONTENT[s.id]) SHOW_CONTENT[s.id].latest = res.latest; }

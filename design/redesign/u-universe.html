@@ -162,8 +162,8 @@
 
   function results() {
     // Shows closed from the prototype strip have no real segments, so their sample main event is left out
-    const list = store.shows.map((s) => ({ s, ev: lastDone(s.id), c: contentOf(s.id) })).filter((x) => x.c && x.ev && !store.closed.includes(x.ev.key)).sort((a, b) => b.ev.day - a.ev.day);
-    return shelf('re-t', 'Latest results', '', '', list.length ? `<div class="results rail">${list.map(({ s, ev, c }) => { const m = c.latest[0]; return `<a ${soon} class="scene res own tex t-main" style="${own(s.color)}">${versus(m.a, m.b)}${showLogo(s, 'corner')}<span class="kick">${m.slot}, ${fmtDay(ev.day)}</span><h3>${names(m.win ? m.b : m.a)} def. ${names(m.win ? m.a : m.b)}</h3><span class="meta">${m.meta}</span><span class="stars">Show rating ${ratingOf(ev.key)} / 5</span></a>`; }).join('')}</div>` : empty('No results to show', 'Play a show in WWE 2K26, then record what happened.'));
+    const list = store.shows.map((s) => ({ s, ev: lastDone(s.id), c: contentOf(s.id) })).filter((x) => x.c && x.ev && (!store.closed.includes(x.ev.key) || store.results?.[x.ev.key]?.latest.length)).sort((a, b) => b.ev.day - a.ev.day);
+    return shelf('re-t', 'Latest results', '', '', list.length ? `<div class="results rail">${list.map(({ s, ev, c }) => { const m = c.latest[0]; return `<a ${store.results?.[ev.key] ? `href="${link.results(ev.key)}"` : soon} class="scene res own tex t-main" style="${own(s.color)}">${versus(m.a, m.b)}${showLogo(s, 'corner')}<span class="kick">${m.slot}, ${fmtDay(ev.day)}</span><h3>${def(m)}</h3><span class="meta">${m.meta}</span><span class="stars">Show rating ${ratingOf(ev.key)} / 5</span></a>`; }).join('')}</div>` : empty('No results to show', 'Play a show in WWE 2K26, then record what happened.'));
   }
 
   function render() {

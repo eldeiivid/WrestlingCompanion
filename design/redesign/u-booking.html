@@ -11,13 +11,6 @@
   .head h1 { margin: 0; font: italic 800 clamp(42px, 5vw, 66px)/.88 var(--display); text-transform: uppercase; }
   .head .meta { font-size: 15px; } .head .btn { margin-left: auto; }
 
-  /* ── MyGM textures, one per kind of segment ── */
-  .t-solo { --tex: url("../../src/assets/backgrounds/champions-bg.webp"); }
-  .t-face { --tex: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-3.webp"); }
-  .t-multi { --tex: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-2.webp"); }
-  .t-turn { --tex: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/wwe_mask-3.jpg"); }
-  .venue { position: absolute; z-index: -1; inset: 0 0 auto; height: 620px; background: center 30%/cover; -webkit-mask-image: linear-gradient(#000 20%, transparent); mask-image: linear-gradient(#000 20%, transparent); opacity: .75; }
-  main { position: relative; isolation: isolate; }
 
   /* ── Ideas ── */
   .ideas { grid-auto-columns: minmax(300px, 1fr); gap: 12px; }
@@ -117,45 +110,14 @@
 <script src="./u-chrome.js"></script>
 <script src="./u-dash-parts.js"></script>
 <script>
-  /* Formats and stipulations come from the MyGM booking prototype. Their real My Universe list is still to be confirmed. */
-  const FORMATS = [['1v1', '1 vs 1', [1, 1], 'Singles'], ['3way', 'Triple threat', [1, 1, 1], 'Singles'], ['4way', 'Fatal 4-way', [1, 1, 1, 1], 'Singles'], ['5way', '5-way', [1, 1, 1, 1, 1], 'Singles'], ['6way', '6-way', [1, 1, 1, 1, 1, 1], 'Singles'], ['2v2', 'Tag team', [2, 2], 'Tag'], ['3v3', '6-person tag', [3, 3], 'Tag'], ['2v2v2', 'Triple threat tag', [2, 2, 2], 'Tag'], ['1v2', '1 vs 2', [1, 2], 'Handicap'], ['1v3', '1 vs 3', [1, 3], 'Handicap']];
+  /* Stipulations come from the MyGM booking prototype. The real My Universe list is still to be confirmed. */
   const ONE = ['1v1'];
   const STIPS = [['Normal', 'normal'], ['Steel Cage', 'steelcage'], ['Ladder', 'ladder'], ['Tables', 'tables'], ['TLC', 'tlc'], ['Hell in a Cell', 'hellinacell'], ['Extreme Rules', 'extremerules'], ['No Holds Barred', 'noholdsbarred', ONE], ['Last Man Standing', 'lastmanstanding', ONE], ['Falls Count Anywhere', 'fallscountanywhere', ONE], ['Submission', 'submission', ONE], ['Iron Man', 'ironman', ONE], ['Tornado Tag', 'tornadotag', ['2v2', '1v2', '1v3']], ['Backstage Brawl', 'backstagebrawl'], ['Casket', 'casket', ONE], ['I Quit', 'iquit', ONE]];
-  const PROMOS = [['In-ring promo', [1], 'One wrestler takes the microphone.', I.story], ['Call out', [1, 1], 'Someone gets challenged.', I.bell], ['Face to face', [1, 1], 'Two rivals share the ring.', I.ring], ['Tag call out', [2, 2], 'One team challenges another.', I.group], ['Turn', [1], 'A face goes heel, or the other way.', I.people]];
-  const sizesOf = (s) => (s.kind === 'match' ? FORMATS.find((f) => f[0] === s.format)[2] : PROMOS.find((p) => p[0] === s.promo)[1]);
 
-  /* Which event: ?event=raw@91, ?show=raw, or the nearest one */
-  const q = new URLSearchParams(location.search);
-  const [kid, kday] = (q.get('event') || '').split('@');
-  const ev = (kday && eventsOn(+kday).find((e) => e.key === `${kid}@${kday}`)) || nextEvent((e) => !q.get('show') || (e.kind === 'show' && e.show.id === q.get('show'))) || nextEvent();
-  const show = ev.show || null;
-  const showIds = show ? [show.id] : ev.ple.shows;
-  const pool = showIds.flatMap(rosterOf).sort((a, b) => b.ovr - a.ovr);
-  const titles = store.titles.filter((t) => showIds.includes(t.show));
-  const stories = showIds.flatMap((id) => SHOW_CONTENT[id]?.stories || []);
-  const tours = showIds.map((id) => SHOW_CONTENT[id]?.tournament).filter(Boolean);
-  let card = structuredClone(cardOf(ev));
+  const ev = eventFromUrl();
+  const { show, pool, titles, stories, tours, titlesFor, storiesFor, tourFor } = contextOf(ev);
+  let card = cardFor(ev, contextOf(ev));
   const keep = () => { (store.cards ||= {})[ev.key] = card; if (!save()) toast('This browser could not save the card.'); };
-  const same = (x, y) => x.length === y.length && x.every((v) => y.includes(v));
-  const has = (seg, ids) => ids.every((id) => seg.sides.flat().includes(id));
-  const titleOf = (id) => store.titles.find((t) => t.id === id);
-
-  /* ── What a segment can count for, worked out from who is in it ── */
-  const titlesFor = (s) => {
-    const sizes = sizesOf(s), ids = s.sides.flat();
-    if (s.kind !== 'match' || ids.length !== sizes.flat().reduce((a, b) => a + b, 0) || new Set(sizes).size > 1) return [];
-    return titles.filter((t) => sizes[0] === (t.type === 'Tag' ? 2 : 1) && ids.every((id) => PEOPLE[id].gender === t.gender) && (!t.holders.length || s.sides.some((x) => same(x, t.holders))));
-  };
-  const storiesFor = (s) => stories.filter((x) => (x.b ? s.sides.some((y) => x.a.every((i) => y.includes(i))) && s.sides.some((y) => x.b.every((i) => y.includes(i))) : has(s, x.a)));
-  const openTies = (t) => (t.rounds ? t.rounds.flatMap(([round, ties]) => ties.filter(([a, b, w]) => a && b && w === -1).map(([a, b]) => ({ a, b, label: `${t.name}, ${round.toLowerCase().replace(/s$/, '')}` }))) : []);
-  const tourFor = (s) => (s.kind === 'match' && s.format === '1v1' ? tours.flatMap(openTies).find((x) => has(s, [x.a, x.b]))?.label : '') || '';
-
-  /* Which MyGM texture tells what is at stake */
-  const sceneOf = (s) => {
-    if (s.kind === 'promo') return s.promo === 'Turn' ? 't-turn' : sizesOf(s).length > 1 ? 't-face' : 't-solo';
-    return s.title ? 't-champ' : s.tour ? 't-stat' : s.story ? 't-rival' : sizesOf(s).length > 2 ? 't-multi' : 't-main';
-  };
-
   /* ── Page ── */
   function ideas() {
     const out = [], onCard = (ids) => card.some((s) => has(s, ids));
@@ -190,7 +152,7 @@
   function render() {
     renderChrome({ show, section: show ? 'Booking' : '' });
     const list = ideas(), n = (k) => card.filter((s) => s.kind === k).length, used = new Set(card.flatMap((s) => s.sides.flat())), free = pool.filter((p) => !used.has(p.id)), warn = notes();
-    $('#page').innerHTML = `<div class="venue" style="background-image:url('${esc(show?.bg || '../../src/assets/backgrounds/news-arena.webp')}')"></div><div class="wrap head"><h1>Book ${esc(show ? show.name : ev.ple.name)}</h1><span class="meta">${fmtLong(ev.day)}${ev.night ? `, night ${ev.night}` : ''}<br>${statusOf(ev) === 'upcoming' ? inDays(ev.day) : 'Not on the schedule anymore'}</span>${card.length ? `<a ${soon} class="btn btn-accent cut-s">Record results ›</a>` : ''}</div>
+    $('#page').innerHTML = `<div class="venue" style="background-image:url('${esc(show?.bg || '../../src/assets/backgrounds/news-arena.webp')}')"></div><div class="wrap head"><h1>Book ${esc(show ? show.name : ev.ple.name)}</h1><span class="meta">${fmtLong(ev.day)}${ev.night ? `, night ${ev.night}` : ''}<br>${statusOf(ev) === 'upcoming' ? inDays(ev.day) : 'Not on the schedule anymore'}</span>${card.length ? `<a href="${link.results(ev.key)}" class="btn btn-accent cut-s" data-results>Record results ›</a>` : ''}</div>
       ${list.length ? `<section class="wrap shelf" style="margin-top:26px" aria-labelledby="id-t"><div class="shelf-head"><h2 id="id-t">Ideas for the card</h2><span class="sub">From your stories, titles and tournaments</span>${arrows}</div><div class="ideas rail">${list.map((x, i) => `<button type="button" class="scene idea tex ${x.tex}" data-idea="${i}">${versus(x.a, x.b)}${x.belt ? `<img class="belt" src="${esc(x.belt)}" alt="">` : ''}<span class="kick">${esc(x.kick)}</span><h3>${esc(x.title)}</h3><span class="meta">${esc(x.text)}</span></button>`).join('')}</div></section>` : ''}
       <div class="wrap shelf cols"><section aria-labelledby="or-t"><div class="shelf-head"><h2 id="or-t">Running order</h2><span class="sub">${card.length > 1 ? 'Drag to reorder. The last match is the main event.' : ''}</span></div>
         ${card.length ? `<ol class="order">${card.map(row).join('')}</ol>` : `<div class="empty"><b>The card is empty</b><p>Add a match or a promo${list.length ? ', or start from one of the ideas above' : ''}.</p></div>`}
@@ -321,7 +283,6 @@
   }
   $('[data-fill]').onclick = () => { delete store.cards?.[ev.key]; save(); card = structuredClone(cardOf(ev)); card.forEach((s) => { s.story ||= storiesFor(s)[0]?.name; }); keep(); render(); };
   $('[data-clear]').onclick = () => { card = []; keep(); render(); };
-  if (!store.cards?.[ev.key]) card.forEach((s) => { s.story = storiesFor(s)[0]?.name; });
   render();
 </script>
 </body>

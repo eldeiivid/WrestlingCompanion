@@ -102,6 +102,14 @@ a.scene { transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; 
 .scene::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, var(--card) 28%, color-mix(in srgb, var(--card) 45%, transparent) 52%, transparent 75%); }
 .scene .photos { z-index: -2; }
 
+/* ── MyGM textures, one per kind of segment ── */
+.t-solo { --tex: url("../../src/assets/backgrounds/champions-bg.webp"); }
+.t-face { --tex: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-3.webp"); }
+.t-multi { --tex: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-2.webp"); }
+.t-turn { --tex: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/wwe_mask-3.jpg"); }
+.venue { position: absolute; z-index: -1; inset: 0 0 auto; height: 620px; background: center 30%/cover; -webkit-mask-image: linear-gradient(#000 20%, transparent); mask-image: linear-gradient(#000 20%, transparent); opacity: .3; }
+#page { position: relative; isolation: isolate; }
+
 /* ── Carousels ── */
 /* Rows that slide. The extra padding, cancelled by the margin, leaves room for the hover glow that overflow would cut */
 .rail { display: grid; grid-auto-flow: column; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin: -8px -24px -56px; padding: 8px 24px 56px; scroll-padding-inline: 24px; } .rail::-webkit-scrollbar { display: none; } .rail > * { scroll-snap-align: start; }

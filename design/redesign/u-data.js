@@ -260,7 +260,7 @@ function statusOf(ev) {
   return 'upcoming';
 }
 /* Stable invented rating so past shows look recorded */
-const ratingOf = (key) => { let h = 7; for (const c of key) h = (h * 31 + c.charCodeAt(0)) % 997; return (3 + (h % 8) * 0.25).toFixed(2).replace(/0$/, ''); };
+const ratingOf = (key) => { if (store.results?.[key]) return store.results[key].rating ?? '–'; let h = 7; for (const c of key) h = (h * 31 + c.charCodeAt(0)) % 997; return (3 + (h % 8) * 0.25).toFixed(2).replace(/0$/, ''); };
 
 function nextEvent(filter = () => true) {
   for (let d = store.today; d < YEAR_DAYS; d++) for (const ev of eventsOn(d)) if (statusOf(ev) === 'upcoming' && filter(ev)) return ev;

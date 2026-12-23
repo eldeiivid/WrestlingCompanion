@@ -145,8 +145,8 @@
     const st = statusOf(ev), next = isNext(ev);
     const text = st === 'done' ? `Recorded · ${ratingOf(ev.key)} / 5` : st === 'skipped' ? 'Skipped. You can still record it.' : next ? 'Up next' : inDays(ev.day);
     const target = ev.kind === 'show' ? link.dash(ev.show.id) : '';
-    const acts = st === 'done' ? '<a href="#" data-soon class="link">See results ›</a>'
-      : st === 'skipped' ? `<button class="btn btn-accent cut-s small" data-act="record" data-key="${esc(ev.key)}">Record results ›</button>`
+    const acts = st === 'done' ? `<a ${store.results?.[ev.key] ? `href="${link.results(ev.key)}"` : 'href="#" data-soon'} class="link">See results ›</a>`
+      : st === 'skipped' ? `<a href="${link.results(ev.key)}" class="btn btn-accent cut-s small">Record results ›</a>`
       : `<a href="${link.book(ev.key)}" class="btn btn-accent cut-s small">Book ${ev.kind === 'show' ? 'show' : 'PLE'} ›</a>${next ? `<button class="link" data-act="skip" data-key="${esc(ev.key)}">Skip</button>` : ''}`;
     return `<article class="item ${ev.kind}" style="${evStyle(ev)}">${evArt(ev, 'logo lead')}
       <div><b class="t">${esc(ev.name)}</b><div class="meta">${text}</div></div>
@@ -240,10 +240,9 @@
     if (D.day !== undefined) { sel = +D.day; render(); $(`.day[data-day="${sel}"]`).focus({ preventScroll: true }); if (matchMedia('(max-width: 1199px)').matches) $('#panel').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     if (D.act === 'add') openEditor(null, Math.max(sel, store.today));
     if (D.act === 'edit') openEditor(store.ples.find((p) => p.id === D.ple));
-    if (D.act === 'skip' || D.act === 'record') {
-      const ev = eventsOn(sel).find((x) => x.key === D.key), was = store.today;
-      if (D.act === 'record') { store.skipped = store.skipped.filter((k) => k !== ev.key); store.closed.push(ev.key); save(); toast(`${esc(ev.name)} recorded. The date stays on ${fmtDay(was)}.`); }
-      else { settleAndTell(ev, 'skipped'); }
+    if (D.act === 'skip') {
+      const ev = eventsOn(sel).find((x) => x.key === D.key);
+      settleAndTell(ev, 'skipped');
       render();
     }
   });

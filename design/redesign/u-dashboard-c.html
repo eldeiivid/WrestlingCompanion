@@ -257,11 +257,11 @@
   const latest = (show, c) => {
     const ev = c && lastDone(show.id);
     if (!ev) return `<section class="wrap shelf"><div class="shelf-head"><h2>Latest show</h2></div><div class="empty"><b>No shows recorded</b><p>Play the show in WWE 2K26, then record the results here.</p></div></section>`;
-    const fresh = store.closed.includes(ev.key); // closed from the prototype strip: there are no real results to show
+    const fresh = store.closed.includes(ev.key) && !store.results?.[ev.key]; // closed from the prototype strip: there are no real results to show
     const segs = fresh ? [] : c.latest;
     return `<section class="wrap shelf" aria-labelledby="la-t"><div class="shelf-head"><h2 id="la-t">Latest show</h2><span class="sub">${fmtLong(ev.day)}</span><a href="#" data-soon class="link more">Show history ›</a></div>
       <div class="latest"><a href="#" data-soon class="scene sum tex t-show">${showLogo(show, 'sum-logo')}<div><div class="rating">${ratingOf(ev.key)}<small> / 5</small></div><span class="meta">Show rating</span></div></a>
-      ${segs.map((m) => `<a href="#" data-soon class="scene tex t-main">${versus(m.a, m.b)}<span class="kick">${m.slot}</span><h3>${names(m.win ? m.b : m.a)} def. ${names(m.win ? m.a : m.b)}</h3><span class="meta">${m.meta}</span><span class="stars">★ ${m.stars} / 5</span></a>`).join('')}
+      ${segs.map((m) => `<a href="#" data-soon class="scene tex t-main">${versus(m.a, m.b)}<span class="kick">${m.slot}</span><h3>${def(m)}</h3><span class="meta">${m.meta}</span>${m.stars ? `<span class="stars">★ ${m.stars} / 5</span>` : ''}</a>`).join('')}
       ${fresh ? '<div class="empty" style="align-content:center"><b>Closed from the prototype controls</b><p>In the app, the segments you recorded appear here.</p></div>' : ''}</div></section>`;
   };
 
