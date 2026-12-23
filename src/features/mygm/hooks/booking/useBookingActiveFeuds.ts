@@ -21,10 +21,8 @@ export function useBookingActiveFeuds(careerId: string, eventId: string) {
     errorMessage: "",
   }));
 
-  useEffect(() => {
-    const controller = new AbortController();
-    let isActive = true;
-
+  // Show the loading state as soon as the request changes.
+  if (state.careerId !== careerId || state.eventId !== eventId) {
     setState({
       careerId,
       eventId,
@@ -32,6 +30,11 @@ export function useBookingActiveFeuds(careerId: string, eventId: string) {
       isLoading: true,
       errorMessage: "",
     });
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let isActive = true;
 
     async function loadFeuds() {
       try {

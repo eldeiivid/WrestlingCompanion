@@ -20,27 +20,23 @@ export function useShowDetail(careerId: string, eventId: string | undefined) {
     errorMessage: eventId ? "" : "No show was selected.",
   }));
 
-  useEffect(() => {
-    if (!eventId) {
-      setState({
-        scope,
-        data: null,
-        isLoading: false,
-        errorMessage: "No show was selected.",
-      });
-
-      return;
-    }
-
-    const controller = new AbortController();
-    let isActive = true;
-
+  // Show the loading state as soon as the request changes.
+  if (state.scope !== scope) {
     setState({
       scope,
       data: null,
       isLoading: true,
       errorMessage: "",
     });
+  }
+
+  useEffect(() => {
+    if (!eventId) {
+      return;
+    }
+
+    const controller = new AbortController();
+    let isActive = true;
 
     async function loadDetail(selectedEventId: string) {
       try {

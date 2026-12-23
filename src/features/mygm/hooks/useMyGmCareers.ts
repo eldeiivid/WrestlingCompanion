@@ -10,19 +10,27 @@ export function useMyGmCareers(ownerId: string | undefined) {
   const [attempt, setAttempt] = useState(0);
   const [careers, setCareers] = useState<MyGmCareerSummary[]>([]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    let active = true;
+  const [loadedOwnerId, setLoadedOwnerId] = useState(ownerId);
 
+  function showLoading() {
     setCareers([]);
     setErrorMessage("");
+    setIsLoading(true);
+  }
 
+  // Never show the careers of the previous account while the new one loads.
+  if (loadedOwnerId !== ownerId) {
+    setLoadedOwnerId(ownerId);
+    showLoading();
+  }
+
+  useEffect(() => {
     if (!ownerId) {
-      setIsLoading(false);
       return;
     }
 
-    setIsLoading(true);
+    const controller = new AbortController();
+    let active = true;
 
     async function loadCareers() {
       try {
@@ -52,8 +60,9 @@ export function useMyGmCareers(ownerId: string | undefined) {
   }, [ownerId, attempt]);
 
   function retry() {
+    showLoading();
     setAttempt((value) => value + 1);
   }
 
-  return { careers, isLoading, errorMessage, retry };
+  return { careers, isLoading: Boolean(ownerId) && isLoading, errorMessage, retry };
 }

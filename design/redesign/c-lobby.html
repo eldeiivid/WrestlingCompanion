@@ -37,7 +37,7 @@
 
   /* ── Welcome stage ── */
   .stage { position: relative; min-height: 380px; height: 46vh; display: flex; align-items: flex-end; overflow: hidden; isolation: isolate; }
-  .stage .bg { position: absolute; z-index: -2; inset: 0; background: url("../../src/assets/backgrounds/news-arena.png") center 30% / cover; filter: brightness(.5); transform: scale(1.05); animation: drift 20s ease-in-out infinite alternate; }
+  .stage .bg { position: absolute; z-index: -2; inset: 0; background: url("../../src/assets/backgrounds/news-arena.webp") center 30% / cover; filter: brightness(.5); transform: scale(1.05); animation: drift 20s ease-in-out infinite alternate; }
   @keyframes drift { to { transform: scale(1.12) translateX(-2%); } }
   .stage::after { content: ""; position: absolute; z-index: -1; inset: 0; background: radial-gradient(45% 70% at 75% 30%, var(--accent-soft), transparent 65%), linear-gradient(90deg, rgba(7,8,11,.9), rgba(7,8,11,.3) 60%, transparent), linear-gradient(0deg, var(--bg) 0%, transparent 45%); }
   [data-paused="true"] .bg, [data-paused="true"] .pulse { animation-play-state: paused; }

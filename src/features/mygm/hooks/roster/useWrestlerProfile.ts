@@ -25,27 +25,23 @@ export function useWrestlerProfile(
     errorMessage: wrestlerId ? "" : "No wrestler was selected.",
   }));
 
-  useEffect(() => {
-    if (!wrestlerId) {
-      setState({
-        scope,
-        data: null,
-        isLoading: false,
-        errorMessage: "No wrestler was selected.",
-      });
-
-      return;
-    }
-
-    const controller = new AbortController();
-    let isActive = true;
-
+  // Show the loading state as soon as the request changes.
+  if (state.scope !== scope) {
     setState({
       scope,
       data: null,
       isLoading: true,
       errorMessage: "",
     });
+  }
+
+  useEffect(() => {
+    if (!wrestlerId) {
+      return;
+    }
+
+    const controller = new AbortController();
+    let isActive = true;
 
     async function loadProfile(selectedWrestlerId: string) {
       try {

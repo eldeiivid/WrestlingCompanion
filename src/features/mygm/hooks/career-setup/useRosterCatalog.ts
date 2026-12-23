@@ -31,9 +31,6 @@ export function useRosterCatalog() {
     const controller = new AbortController();
     let active = true;
 
-    setLoadingClasses(true);
-    setClassError("");
-
     async function loadClasses() {
       try {
         const result = await rosterService.getPrimaryClasses(controller.signal);
@@ -59,9 +56,6 @@ export function useRosterCatalog() {
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-
-    setLoadingWrestlers(true);
-    setWrestlerError("");
 
     async function loadWrestlers() {
       try {
@@ -96,10 +90,16 @@ export function useRosterCatalog() {
     };
   }, [query, attempt]);
 
+  function showWrestlersLoading() {
+    setLoadingWrestlers(true);
+    setWrestlerError("");
+  }
+
   function updateFilter<K extends keyof RosterFilters>(
     field: K,
     value: RosterFilters[K],
   ) {
+    showWrestlersLoading();
     setQuery((previous) => ({
       filters: { ...previous.filters, [field]: value },
       page: 1,
@@ -107,10 +107,14 @@ export function useRosterCatalog() {
   }
 
   function changePage(page: number) {
+    showWrestlersLoading();
     setQuery((previous) => ({ ...previous, page }));
   }
 
   function retry() {
+    showWrestlersLoading();
+    setLoadingClasses(true);
+    setClassError("");
     setAttempt((value) => value + 1);
   }
 

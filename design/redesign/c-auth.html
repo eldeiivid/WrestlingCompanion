@@ -26,7 +26,7 @@
 
   /* ── Stage: full-bleed arena, gold light, wrestlers on the left ── */
   .auth { position: relative; min-height: calc(100dvh - 30px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(400px, 480px); grid-template-rows: auto 1fr auto; overflow: hidden; isolation: isolate; }
-  .auth .bg { position: absolute; z-index: -3; inset: 0; background: url("../../src/assets/backgrounds/news-arena.png") center / cover; filter: brightness(.45) saturate(.9); transform: scale(1.05); animation: drift 20s ease-in-out infinite alternate; }
+  .auth .bg { position: absolute; z-index: -3; inset: 0; background: url("../../src/assets/backgrounds/news-arena.webp") center / cover; filter: brightness(.45) saturate(.9); transform: scale(1.05); animation: drift 20s ease-in-out infinite alternate; }
   @keyframes drift { to { transform: scale(1.12) translateX(-2%); } }
   .auth::before { content: ""; position: absolute; z-index: -2; inset: 0; background: radial-gradient(50% 60% at 30% 38%, var(--accent-soft), transparent 65%), linear-gradient(0deg, var(--bg) 0%, transparent 40%), linear-gradient(90deg, rgba(7,8,11,.55) 0%, transparent 38%, transparent 50%, rgba(7,8,11,.75) 75%); }
   [data-paused="true"] .bg, [data-paused="true"] .pulse { animation-play-state: paused; }

@@ -80,6 +80,16 @@ function useRecordRanking<
     retryCount,
   ]);
 
+  // Show the loading state as soon as the request changes.
+  if (request.key !== requestKey) {
+    setRequest({
+      key: requestKey,
+      data: null,
+      isLoading: true,
+      errorMessage: "",
+    });
+  }
+
   useEffect(() => {
     if (!careerId) {
       return;
@@ -87,13 +97,6 @@ function useRecordRanking<
 
     const controller = new AbortController();
     let active = true;
-
-    setRequest({
-      key: requestKey,
-      data: null,
-      isLoading: true,
-      errorMessage: "",
-    });
 
     async function loadRecords() {
       try {

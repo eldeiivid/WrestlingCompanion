@@ -12,9 +12,6 @@ export function useBookingPromoRatings() {
     const controller = new AbortController();
     let isActive = true;
 
-    setIsLoading(true);
-    setErrorMessage("");
-
     async function loadRatings() {
       try {
         const data = await getPromoRatings(controller.signal);
@@ -50,6 +47,8 @@ export function useBookingPromoRatings() {
   }, [attempt]);
 
   function retry() {
+    setIsLoading(true);
+    setErrorMessage("");
     setAttempt((current) => current + 1);
   }
 

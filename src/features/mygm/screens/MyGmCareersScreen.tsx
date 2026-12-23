@@ -78,7 +78,7 @@ export default function MyGmCareersScreen() {
           <div className="mygm-careers__stage-bg" aria-hidden="true" />
 
           <div className="mygm-careers__wrap mygm-careers__stage-copy">
-            <p className="mygm-careers__eyebrow">MyGM · Career library</p>
+            <p className="mygm-careers__eyebrow">My GM · Career library</p>
 
             <h1 id="career-library-heading">
               Your careers. <span>Your legacy.</span>

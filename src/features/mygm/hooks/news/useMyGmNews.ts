@@ -20,16 +20,19 @@ export function useMyGmNews(careerId: string, limit = 10) {
     errorMessage: "",
   }));
 
-  useEffect(() => {
-    const controller = new AbortController();
-    let isActive = true;
-
+  // Show the loading state as soon as the request changes.
+  if (state.scope !== scope) {
     setState({
       scope,
       data: null,
       isLoading: true,
       errorMessage: "",
     });
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let isActive = true;
 
     async function loadNews() {
       try {

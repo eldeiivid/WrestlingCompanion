@@ -65,7 +65,7 @@ export default function MyGmCareerCard({ career, index = 0, onOverview }: MyGmCa
               onError={() => setFailedLogoUrl(logoUrl)}
             />
           ) : (
-            <span className="career-card__logo-text">{career.brand_name || "MyGM"}</span>
+            <span className="career-card__logo-text">{career.brand_name || "My GM"}</span>
           )}
 
           <span className="career-card__pill">
@@ -74,7 +74,7 @@ export default function MyGmCareerCard({ career, index = 0, onOverview }: MyGmCa
         </div>
 
         <div className="career-card__body">
-          <span className="career-card__kick">{career.brand_name || "MyGM career"}</span>
+          <span className="career-card__kick">{career.brand_name || "My GM career"}</span>
 
           <h3 id={titleId}>{career.name}</h3>
 

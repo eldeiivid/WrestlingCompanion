@@ -47,16 +47,19 @@ export function useBookingPromoWrestlerStates(
     errorMessage: "",
   }));
 
-  useEffect(() => {
-    const controller = new AbortController();
-    let isActive = true;
-
+  // Show the loading state as soon as the request changes.
+  if (state.scope !== scope) {
     setState({
       scope,
       wrestlers: [],
       isLoading: true,
       errorMessage: "",
     });
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let isActive = true;
 
     async function loadWrestlers() {
       try {

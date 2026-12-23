@@ -89,27 +89,24 @@ Las conversaciones anteriores no se trasladan con el repositorio. Las decisiones
 
 ## Estado de las comprobaciones
 
-Ejecutadas el 22 de diciembre de 2026 sobre esta carpeta:
+Ejecutadas el 23 de diciembre de 2026:
 
 | Comprobación | Resultado |
 | --- | --- |
 | TypeScript (`tsc -b --noEmit`) | Sin errores |
-| Pruebas de `tests/` | **29 de 30 aprobadas** |
-| ESLint sobre `src` | 35 errores. El 4 de diciembre eran 37, todos de `react-hooks/set-state-in-effect` |
+| Pruebas de `tests/` | **30 de 30 aprobadas** |
+| ESLint | Sin errores, con una excepción justificada en `useBookingResultsDraft.ts` |
 | Build (`npm run build`) | Aprobado |
-| Pruebas PostgreSQL y flujos con sesión iniciada | No ejecutados en esta revisión |
-
-La prueba que falla es `editor displays the breakdown and hides financial fields when disabled`, en `tests/showIncome.test.mjs`. Su cargador no encuentra el módulo `./bookingPresentation`. Mientras no se arregle, esa prueba no comprueba nada del editor.
+| Pruebas PostgreSQL de `supabase/tests/` | 55 grupos aprobados en PostgreSQL 16 local |
+| Ciclo completo de una carrera | Aprobado en una copia local de la BD. Ver [Cierre de My GM](10-estado-pendientes.md#cierre-de-my-gm-23-de-diciembre-de-2026) |
 
 ## Qué haremos
 
 ### 1. Cerrar lo pendiente de MyGM
 
-- Arreglar la prueba que falla.
-- Probar el ciclo completo en una **carrera de prueba**: crear, bookear, cerrar show, contratos, ajustes de recursos y cambio de temporada.
-- Repetir el export de la BD, porque el del 4 de diciembre no incluye las tres RPC del día 8.
+Hecho el 23 de diciembre: la prueba que fallaba, el lint, la comparación de la BD con los scripts y el ciclo completo en una copia local. Falta probarlo en la web publicada con una sesión real y en un teléfono con la PWA instalada.
 
-La lista completa, con lint, rendimiento, accesibilidad y PWA, está en [10-estado-pendientes.md](10-estado-pendientes.md). Son comprobaciones abiertas, sin prioridades ni fechas aprobadas.
+La lista completa está en [10-estado-pendientes.md](10-estado-pendientes.md). Son comprobaciones abiertas, sin prioridades ni fechas aprobadas.
 
 ### 2. Construir My Universe
 

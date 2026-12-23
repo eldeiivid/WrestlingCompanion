@@ -13,10 +13,6 @@ export function useCareerSetupCatalogs() {
     const controller = new AbortController();
     let active = true;
 
-    setIsLoading(true);
-    setErrorMessage("");
-    setCatalogs(null);
-
     async function loadCatalogs() {
       try {
         const result = await careerSetupService.getCatalogs(controller.signal);
@@ -55,6 +51,9 @@ export function useCareerSetupCatalogs() {
   }, [attempt]);
 
   function retry() {
+    setIsLoading(true);
+    setErrorMessage("");
+    setCatalogs(null);
     setAttempt((value) => value + 1);
   }
 

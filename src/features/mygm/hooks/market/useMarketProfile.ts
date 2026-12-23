@@ -32,6 +32,16 @@ export function useMarketProfile(
     retryCount,
   ]);
 
+  // Show the loading state as soon as the request changes.
+  if (state.key !== requestKey) {
+    setState({
+      key: requestKey,
+      data: null,
+      isLoading: true,
+      errorMessage: "",
+    });
+  }
+
   useEffect(() => {
     if (!careerId || !catalogWrestlerId) {
       return;
@@ -39,13 +49,6 @@ export function useMarketProfile(
 
     const controller = new AbortController();
     let active = true;
-
-    setState({
-      key: requestKey,
-      data: null,
-      isLoading: true,
-      errorMessage: "",
-    });
 
     async function loadProfile(wrestlerId: string) {
       try {

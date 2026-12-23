@@ -4,6 +4,38 @@ Fecha: **4 de diciembre de 2026**. Este estado corresponde al checkout local, co
 
 Herramientas observadas: Node **24.18.0** y npm **11.16.0**, en Windows/PowerShell. Son versiones de esta revisión, no un requisito `engines` declarado por el proyecto.
 
+## Cierre de My GM (23 de diciembre de 2026)
+
+Esta sección es la más reciente. Donde contradiga a las siguientes, vale esta.
+
+**Base de datos.** Se leyó la BD de producción sin modificarla y se comparó cada función con los scripts del repo. Coinciden todas las versiones vigentes, incluidas las tres RPC del 8 de diciembre. Las únicas diferencias son versiones antiguas que otro script posterior reemplaza: `wc_get_mygm_resource_history` en `mygm_resources.sql` y `wc_assign_mygm_slug` en `mygm_slugs.sql`.
+
+**Ciclo completo.** Con esa estructura y los catálogos se montó una copia en PostgreSQL 16 local, sin datos de partidas. En ella se aprobó:
+
+- crear una carrera, y repetir la petición sin duplicarla;
+- bookear, confirmar, reabrir y cerrar las semanas 46 a 50, con títulos, promos, rivalidades y un cierre repetido que no duplica efectos;
+- fichar, extender y terminar un contrato, y ajustar dinero y fans con reintento;
+- cambio de temporada: retener, draft, balances, revisión y confirmación con reintento;
+- renombrar y eliminar una carrera, y rechazar a otro usuario.
+
+En la interfaz se recorrieron las pantallas en escritorio y móvil sin errores ni desbordamiento horizontal. La semana 50 y el cambio de temporada se completaron desde los formularios, y el borrador de resultados sobrevivió a una recarga. La creación de carrera se recorrió en la interfaz hasta el roster. El servidor de Supabase se sustituyó por uno local, así que no se probaron el inicio de sesión ni la web publicada.
+
+**Corregido:**
+
+- Los hooks ya no reinician su estado dentro de un efecto. Queda una excepción de lint justificada: el aviso de que el borrador no se pudo guardar.
+- La PWA instalada no pasaba a la versión nueva al recargar, porque esperaba un aviso que la interfaz no tiene. Ahora usa `autoUpdate`: la versión nueva se ve en la segunda carga.
+- En el perfil de un campeón, si la imagen del título no cargaba, el navegador la pedía de nuevo sin parar.
+- El enlace para volver a las carreras no tenía nombre accesible en móvil durante el cambio de temporada.
+- `news-arena` pasa de PNG (1,7 MB) a WebP.
+
+**Sigue abierto:**
+
+- Probar en la web publicada con una sesión real, y la PWA instalada en un teléfono.
+- Contraste del texto blanco sobre el morado de ECW: 3,88, por debajo del 4,5 recomendado. Cambiarlo afecta a la identidad de la marca y lo decide el propietario.
+- JavaScript principal de 1,1 MB (290 kB comprimido). Dividirlo por pantallas es opcional.
+- Coherencia de datos entre pestañas o dispositivos abiertos a la vez.
+- Activar en Supabase la protección contra contraseñas filtradas, y decidir si se retira el permiso `PUBLIC` de las dos funciones que se describen al final.
+
 ## Cobertura observada
 
 | Área | Estado y límite |

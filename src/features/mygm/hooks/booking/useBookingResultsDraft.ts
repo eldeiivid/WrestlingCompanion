@@ -389,18 +389,13 @@ export function useBookingResultsDraft(
     ...restoreDraft(storageKey, eventId, configurations),
   }));
 
-  useEffect(() => {
-    setState((current) => {
-      if (current.scope === scope) {
-        return current;
-      }
-
-      return {
-        scope,
-        ...restoreDraft(storageKey, eventId, configurations),
-      };
+  // Restore the matching draft as soon as the show or its card changes.
+  if (state.scope !== scope) {
+    setState({
+      scope,
+      ...restoreDraft(storageKey, eventId, configurations),
     });
-  }, [scope, storageKey, eventId, configurations]);
+  }
 
   useEffect(() => {
     if (state.scope !== scope) {
@@ -481,6 +476,9 @@ export function useBookingResultsDraft(
     } catch {
       const message = "Your results draft could not be saved on this device.";
 
+      // The save fails in an external store, so it is only known here. The
+      // updater returns the same state once the message is already set.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setState((current) =>
         current.scope !== scope || current.storageError === message
           ? current

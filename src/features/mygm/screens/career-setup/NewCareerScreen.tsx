@@ -237,7 +237,7 @@ export default function NewCareerScreen() {
             <img src={brandLogo} alt="" />
           </Link>
           <span className="new-career__crumb">
-            MyGM · <b>New career</b>
+            My GM · <b>New career</b>
           </span>
           <Link
             className="new-career__cancel"
@@ -383,7 +383,7 @@ export default function NewCareerScreen() {
                 <span className="new-career__card-when">S1 · W{startWeek}</span>
               </div>
               <div>
-                <span className="new-career__card-kick">{brand?.name ?? "MyGM career"}</span>
+                <span className="new-career__card-kick">{brand?.name ?? "My GM career"}</span>
                 <h3>{careerName || "Untitled career"}</h3>
                 <p>{manager ? `GM ${manager.name}` : "GM not chosen"}</p>
                 <span className="new-career__card-meter" aria-hidden="true">

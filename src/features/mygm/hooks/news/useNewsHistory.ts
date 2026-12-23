@@ -84,6 +84,16 @@ export function useNewsHistory(careerId: string, pageSize = 10) {
 
   const requestKey = JSON.stringify([input, retryCount]);
 
+  // Show the loading state as soon as the request changes.
+  if (request.key !== requestKey) {
+    setRequest({
+      key: requestKey,
+      data: null,
+      isLoading: true,
+      errorMessage: "",
+    });
+  }
+
   useEffect(() => {
     if (!careerId || isSearching) {
       return;
@@ -91,13 +101,6 @@ export function useNewsHistory(careerId: string, pageSize = 10) {
 
     const controller = new AbortController();
     let active = true;
-
-    setRequest({
-      key: requestKey,
-      data: null,
-      isLoading: true,
-      errorMessage: "",
-    });
 
     async function loadHistory() {
       try {

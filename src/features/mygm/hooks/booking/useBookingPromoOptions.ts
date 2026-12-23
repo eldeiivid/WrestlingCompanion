@@ -33,10 +33,8 @@ export function useBookingPromoOptions(
     errorMessage: "",
   });
 
-  useEffect(() => {
-    const controller = new AbortController();
-    let active = true;
-
+  // Show the loading state as soon as the request changes.
+  if (state.key !== key) {
     setState({
       key,
       data: null,
@@ -44,6 +42,11 @@ export function useBookingPromoOptions(
       isLoading: true,
       errorMessage: "",
     });
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
 
     async function loadOptions() {
       try {
@@ -105,6 +108,14 @@ export function useBookingPromoOptions(
   }, [careerId, eventId, segmentId, key, attempt]);
 
   function retry() {
+    setState({
+      key,
+      data: null,
+      segment: null,
+      isLoading: true,
+      errorMessage: "",
+    });
+
     setAttempt((current) => current + 1);
   }
 

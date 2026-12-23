@@ -7,7 +7,9 @@ export default defineConfig({
     react(),
 
     VitePWA({
-      registerType: "prompt",
+      // There is no "update available" prompt in the UI, so a new version takes
+      // over as soon as it is downloaded and shows on the next navigation.
+      registerType: "autoUpdate",
       injectRegister: "auto",
 
       includeAssets: [

@@ -7,11 +7,22 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as rules from '../src/features/mygm/rules/booking/showResultsRules.ts';
 const require = createRequire(import.meta.url);
+// Transpiles a source file and, recursively, the relative modules it imports.
 function load(file, overrides = {}) {
-  const source = fs.readFileSync(new URL(file, import.meta.url), 'utf8');
+  const url = new URL(file, import.meta.url);
+  const source = fs.readFileSync(url, 'utf8');
   const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const resolve = name => {
+    if (name in overrides) return overrides[name];
+    if (name.endsWith('.scss')) return {};
+    if (name.includes('showResultsRules')) return rules;
+    if (!name.startsWith('.')) return require(name);
+    const path = ['.ts', '.tsx'].map(extension => new URL(name + extension, url)).find(candidate => fs.existsSync(candidate));
+    if (!path) throw new Error(`Cannot find module '${name}' imported from ${file}`);
+    return load(path.href);
+  };
   const exports = {};
-  new Function('require', 'exports', js)(name => name in overrides ? overrides[name] : name.endsWith('.scss') ? {} : name.includes('showResultsRules') ? rules : require(name), exports);
+  new Function('require', 'exports', js)(resolve, exports);
   return exports;
 }
 const input = () => ({ careerId: 'career', eventId: 'event', currentMoney: '150000', cardCost: '81250', currentFans: '2000', financesEnabled: true, fansEnabled: true,
@@ -88,12 +99,12 @@ test('migrated flag survives v3 persistence and income is never inferred', () =>
 });
 test('editor displays the breakdown and hides financial fields when disabled', () => {
   const Editor = load('../src/features/mygm/components/booking/ShowResultsEditor.tsx').default;
-  const props = { showRating:4, result:input().draft.show, currentMoney:'150000', cardCost:'81250', currentFans:'2000', financesEnabled:true, fansEnabled:true, onResultChange:()=>{} };
+  const props = { showRating:4, ratedMatches:[], result:input().draft.show, currentMoney:'150000', cardCost:'81250', currentFans:'2000', financesEnabled:true, fansEnabled:true, promoMoney:7000n, onResultChange:()=>{} };
   const html = renderToStaticMarkup(React.createElement(Editor,props));
-  for(const label of ['Opening budget','Card cost','Show income','Net change','Final budget','No income (0)','$118,750']) assert.ok(html.includes(label),label);
+  for(const label of ['Opening budget','Card cost','Show income','Of which, Ad Break · already in the income','$7,000','Final budget','No income this week','$118,750']) assert.ok(html.includes(label),label);
   const disabled = renderToStaticMarkup(React.createElement(Editor,{...props,financesEnabled:false}));
-  for(const label of ['Opening budget','Card cost','Final budget','No income (0)']) assert.ok(!disabled.includes(label),label);
-  assert.ok(disabled.includes('Fans gained or lost'));
+  for(const label of ['Opening budget','Card cost','Show income','Final budget','No income this week']) assert.ok(!disabled.includes(label),label);
+  assert.ok(disabled.includes('Fan change'));
 });
 test('RPC propagates stale snapshots, retains draft and only sends once per explicit call', async () => {
   let calls=0; let sent;

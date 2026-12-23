@@ -25,27 +25,23 @@ export function useRivalryDetail(
     errorMessage: "",
   }));
 
-  useEffect(() => {
-    if (!feudId) {
-      setState({
-        scope,
-        data: null,
-        isLoading: false,
-        errorMessage: "",
-      });
-
-      return;
-    }
-
-    const controller = new AbortController();
-    let isActive = true;
-
+  // Show the loading state as soon as the request changes.
+  if (state.scope !== scope) {
     setState({
       scope,
       data: null,
       isLoading: true,
       errorMessage: "",
     });
+  }
+
+  useEffect(() => {
+    if (!feudId) {
+      return;
+    }
+
+    const controller = new AbortController();
+    let isActive = true;
 
     async function loadDetail(selectedFeudId: string) {
       try {

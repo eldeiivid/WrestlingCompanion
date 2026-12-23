@@ -13,9 +13,6 @@ export function useChampionshipCatalog() {
     const controller = new AbortController();
     let active = true;
 
-    setIsLoading(true);
-    setErrorMessage("");
-
     async function loadTitles() {
       try {
         const result = await championshipsService.getCatalog(controller.signal);
@@ -41,6 +38,8 @@ export function useChampionshipCatalog() {
   }, [attempt]);
 
   function retry() {
+    setIsLoading(true);
+    setErrorMessage("");
     setAttempt((value) => value + 1);
   }
 

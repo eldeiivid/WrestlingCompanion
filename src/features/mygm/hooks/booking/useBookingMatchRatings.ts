@@ -21,12 +21,6 @@ export function useBookingMatchRatings() {
     const controller = new AbortController();
     let active = true;
 
-    setState({
-      ratings: [],
-      isLoading: true,
-      errorMessage: "",
-    });
-
     getMatchRatings(controller.signal)
       .then((ratings) => {
         if (!active) return;
@@ -59,6 +53,12 @@ export function useBookingMatchRatings() {
   }, [attempt]);
 
   function retry() {
+    setState({
+      ratings: [],
+      isLoading: true,
+      errorMessage: "",
+    });
+
     setAttempt((current) => current + 1);
   }
 
