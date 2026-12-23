@@ -188,7 +188,7 @@ Face/heel se adelantó a la fase 1 para no perder historial de turns antes de qu
 - El **calendario** es una pantalla central del modo.
 - El dashboard de show sustituye los recursos por historias activas, torneos en curso, próximo PLE y campeones.
 
-**Prototipos (23 de diciembre de 2026), sin aprobar todavía por el propietario:** `design/redesign/u-dashboard.html` (versión A), `u-dashboard-b.html` (versión B, más compacta y con pendientes del show), `u-calendar.html` y `u-show-setup.html`, con `u-data.js`, `u-chrome.js` y `u-shared.css` compartidos. Los datos son inventados, las fechas de los PLEs son provisionales y los cambios se guardan solo en el navegador.
+**Prototipos (23 de diciembre de 2026), sin aprobar todavía por el propietario:** `design/redesign/u-dashboard.html` (versión A), `u-dashboard-c.html` (versión C, pedida por el propietario el 23 de diciembre: la A con carruseles más la semana, la cartelera y los pendientes de la B), `u-dashboard-b.html` (versión B, más compacta y con pendientes del show), `u-calendar.html` y `u-show-setup.html`, con `u-data.js`, `u-chrome.js` y `u-shared.css` compartidos. Los datos son inventados, las fechas de los PLEs son provisionales y los cambios se guardan solo en el navegador.
 
 Propuestas que aparecen en ellos y no estaban acordadas:
 

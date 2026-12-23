@@ -142,7 +142,7 @@
 <body>
 <div class="proto" role="group" aria-label="Prototype controls">
   <span>Prototype:</span>
-  <button type="button" aria-pressed="true">Version A</button><button type="button" data-version="b" aria-pressed="false">Version B</button>
+  <button type="button" data-version="a" aria-pressed="true">Version A</button><button type="button" data-version="b" aria-pressed="false">Version B</button><button type="button" data-version="c" aria-pressed="false">Version C</button>
   <button type="button" data-state="live" aria-pressed="true">Universe in progress</button>
   <button type="button" data-state="first" aria-pressed="false">First week</button>
   <button type="button" data-sim>Simulate closing the next show</button>
@@ -156,7 +156,6 @@
 <script>
   let state = 'live';
   sessionStorage.setItem('wb-dash', 'a');
-  $('[data-version]').onclick = () => { location.href = `./u-dashboard-b.html?show=${encodeURIComponent(showId)}`; };
   const asked = new URLSearchParams(location.search).get('show');
   // With no show in the address, open the nearest one, as agreed
   let showId = showOf(asked)?.id || nextEvent((e) => e.kind === 'show')?.show.id || store.shows[0].id;

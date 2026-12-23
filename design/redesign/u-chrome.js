@@ -54,8 +54,9 @@ const side = (ids) => `<div class="ph${ids.length > 1 ? ' duo' : ''}">${ids.map(
 const versus = (a, b) => `<div class="photos${b ? ' is-vs' : ''}">${side(a)}${b ? `${side(b)}<span class="vs-art"></span>` : ''}</div>`;
 
 /* ── Navigation ── */
-// Two dashboards are being compared: remember which one the reviewer opened last
-const dashFile = () => (sessionStorage.getItem('wb-dash') === 'b' ? 'u-dashboard-b.html' : 'u-dashboard.html');
+// Three dashboards are being compared: remember which one the reviewer opened last
+const DASH = { a: 'u-dashboard.html', b: 'u-dashboard-b.html', c: 'u-dashboard-c.html' };
+const dashFile = () => DASH[sessionStorage.getItem('wb-dash')] || DASH.c;
 const link = { dash: (id) => `./${dashFile()}?show=${encodeURIComponent(id)}`, cal: './u-calendar.html', setup: (id) => `./u-show-setup.html?show=${encodeURIComponent(id)}` };
 const SECTIONS = {
   universe: () => [
@@ -126,6 +127,8 @@ document.addEventListener('click', (e) => {
   const soon = e.target.closest('[data-soon]');
   if (soon) { e.preventDefault(); soon.closest('dialog')?.close(); toast('This screen is not in the prototype yet.'); return; }
   if (e.target.closest('[data-close]') || e.target.matches('dialog')) e.target.closest('dialog').close();
+  const version = e.target.closest('[data-version]');
+  if (version) location.href = `./${DASH[version.dataset.version]}${location.search}`;
   if (e.target.closest('[data-reset]')) resetStore();
 });
 

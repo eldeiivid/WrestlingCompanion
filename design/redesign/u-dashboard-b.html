@@ -6,20 +6,10 @@
 <title>My Universe · Show dashboard, version B — Wrestling Book prototype</title>
 <link rel="stylesheet" href="./shared.css">
 <link rel="stylesheet" href="./u-shared.css">
+<link rel="stylesheet" href="./u-week.css">
 <style>
   main { padding-top: 14px; display: grid; gap: 14px; }
   h2 { margin: 0; font: italic 800 23px/1 var(--display); text-transform: uppercase; }
-
-  /* ── The universe's week: one slim line ── */
-  .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-  .wd { display: flex; align-items: center; gap: 10px; min-width: 0; height: 52px; padding: 0 12px; border-radius: 3px; background: rgba(255,255,255,.03); font: 700 14px/1.05 var(--display); text-transform: uppercase; color: var(--muted); }
-  .wd .n b { display: block; font: italic 800 20px/1 var(--display); color: var(--text); }
-  .wd .logo { height: 26px; width: auto; min-width: 0; max-width: 62px; object-fit: contain; } .wd .wordmark { height: auto; font-size: 15px; }
-  .wd .st { margin-left: auto; white-space: nowrap; }
-  .wd.has { color: var(--text); background: linear-gradient(100deg, color-mix(in srgb, var(--c) 42%, var(--card)), color-mix(in srgb, var(--c) 10%, var(--card))); }
-  .wd.has:not(.now) { background: linear-gradient(100deg, color-mix(in srgb, var(--c) 24%, var(--card)), color-mix(in srgb, var(--c) 7%, var(--card))); }
-  .wd.now { background: color-mix(in srgb, var(--c, #555) 82%, #07080b); } .wd.now .n { color: #fff; } .wd.off .logo { filter: grayscale(1); opacity: .5; }
-  a.wd:hover { filter: brightness(1.2); }
 
   /* ── Next show and what it still needs ── */
   .core { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 14px; }
@@ -65,7 +55,6 @@
 
   @media (max-width: 1199px) { .core { grid-template-columns: 1fr; } .panels { grid-template-columns: 1fr 1fr; } .todo ul { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 767px) {
-    .week { display: flex; overflow-x: auto; margin-inline: -5vw; padding-inline: 5vw; scrollbar-width: none; } .wd { flex: 0 0 auto; } .wd:not(.has) { display: none; } .wd .st { margin-left: 4px; }
     .upnext { grid-template-columns: 1fr; padding-top: 170px; min-height: 0; } .upnext .photos { inset: 0 0 auto; height: 230px; } .upnext .vs-art { width: 70px; height: 86px; }
     .upnext::before { background: linear-gradient(0deg, var(--card) calc(100% - 240px), rgba(13,14,19,.55) calc(100% - 170px), transparent calc(100% - 90px)); }
     .upnext .copy { padding: 0 16px 18px; } .upnext h1 { font-size: 40px; } .acts { width: 100%; } .acts .btn { flex: 1; justify-content: center; }
@@ -76,7 +65,7 @@
 <body>
 <div class="proto" role="group" aria-label="Prototype controls">
   <span>Prototype:</span>
-  <button type="button" data-version="a" aria-pressed="false">Version A</button><button type="button" aria-pressed="true">Version B</button>
+  <button type="button" data-version="a" aria-pressed="false">Version A</button><button type="button" data-version="b" aria-pressed="true">Version B</button><button type="button" data-version="c" aria-pressed="false">Version C</button>
   <button type="button" data-state="live" aria-pressed="true">Universe in progress</button>
   <button type="button" data-state="first" aria-pressed="false">First week</button>
   <button type="button" data-sim>Simulate closing the next show</button>
@@ -88,55 +77,12 @@
 
 <script src="./u-data.js"></script>
 <script src="./u-chrome.js"></script>
+<script src="./u-dash-parts.js"></script>
 <script>
-  /* Sample running orders and last defenses, only for this version. Invented. */
-  const CARD = {
-    raw: [['Promo', 'Seth Rollins and Gunther'], ['Match', 'Rhea Ripley vs Asuka'], ['Match', 'Penta vs Finn Bálor'], ['Promo', 'Becky Lynch'], ['Match', 'Sheamus vs Bronson Reed']],
-    nxt: [['Match', 'Je’Von Evans vs Myles Borne']],
-    smackdown: [],
-  };
-  const LAST_DEFENSE = { r1: at(3, 1, 0), r2: at(4, 1, 0), r3: at(3, 4, 0), r4: at(3, 3, 0), r5: at(4, 1, 0), s1: at(3, 4, 4), s2: at(3, 1, 4), s3: at(4, 1, 4), s4: at(4, 1, 4), s5: at(2, 4, 4), n1: at(3, 4, 1), n2: at(3, 3, 1), n3: at(4, 1, 1), n4: at(3, 2, 1), n5: at(3, 4, 1) };
-  const DEFENSE_WEEKS = 4, STORY_WEEKS = 2;
-
   let state = 'live';
   sessionStorage.setItem('wb-dash', 'b');
   const asked = new URLSearchParams(location.search).get('show');
   const showId = showOf(asked)?.id || nextEvent((e) => e.kind === 'show')?.show.id || store.shows[0].id;
-  const weeksSince = (d) => Math.floor((store.today - d) / 7);
-  const shortTitle = (t) => t.name.replace(/ Championship$/, '');
-  const soon = 'href="#" data-soon';
-
-  function week() {
-    const start = store.today - (store.today % 7);
-    return `<nav class="week" aria-label="This week">${DAYS.map((name, i) => {
-      const d = start + i, evs = eventsOn(d), head = `<span class="n">${name.slice(0, 3)}<b>${dayOfMonth(d)}</b></span>`, now = d === store.today ? ' now' : '';
-      if (!evs.length) return `<div class="wd${now}">${head}</div>`;
-      const ev = evs.find((e) => e.kind === 'ple') || evs[0], st = statusOf(ev);
-      const art = ev.kind === 'show' ? showLogo(ev.show) : ev.ple.logo ? `<img class="logo" src="${esc(ev.ple.logo)}" alt="${esc(ev.ple.name)}">` : `<span class="wordmark">${esc(ev.ple.name)}</span>`;
-      return `<a class="wd has${now}${st === 'skipped' ? ' off' : ''}" style="--c:${ev.kind === 'show' ? ev.show.color : '#e0b25a'}" href="${evs.length === 1 && ev.kind === 'show' ? link.dash(ev.show.id) : `${link.cal}?day=${d}`}">${head}${art}<span class="st">${evs.length > 1 ? `+${evs.length - 1}` : st === 'done' ? `★ ${ratingOf(ev.key)}` : st === 'skipped' ? 'Skipped' : d === store.today ? 'Today' : ''}</span></a>`;
-    }).join('')}</nav>`;
-  }
-
-  /* Reminders come from what is already recorded; nothing here asks for extra data */
-  function todos(show, c, ev, card) {
-    const out = [], add = (art, title, text, href) => out.push({ art, title, text, href });
-    const logo = showLogo(show), belt = (t) => (t.img ? `<img class="belt" src="${esc(t.img)}" alt="">` : ico(I.belt));
-    const titles = store.titles.filter((t) => t.show === show.id);
-    if (!rosterOf(show.id).length) add(ico(I.people), 'Sign a roster', 'Nobody belongs to this show yet', link.setup(show.id) + '#roster');
-    if (!titles.length) add(ico(I.belt), 'Add a championship', 'This show has no titles', link.setup(show.id) + '#titles');
-    if (ev && !card.length) add(logo, `Book ${show.name}`, `Nothing on the card for ${fmtDay(ev.day)}`);
-    if (c) {
-      if (card.length && card.length < 3) add(ico(I.ring), 'Choose a main event', `Only ${plural(card.length, 'segment')} booked`);
-      const missed = store.skipped.map((k) => k.split('@')).find(([sid]) => sid === show.id); if (missed) add(logo, 'Record a skipped show', fmtLong(+missed[1]), `${link.cal}?day=${missed[1]}`);
-      if (c.tournament?.rounds) add(face('reymysterio') + face('bronbreakker'), 'Book the other semifinal', `Rey Mysterio vs Bron Breakker, ${c.tournament.name}`);
-      const vacant = titles.filter((t) => !t.holders.length); if (vacant.length) add(belt(vacant[0]), `Crown ${vacant.length === 1 ? 'a champion' : 'champions'}`, vacant.map((t) => t.name).join(', '));
-      const idle = titles.filter((t) => t.holders.length && t.id in LAST_DEFENSE && weeksSince(LAST_DEFENSE[t.id]) >= DEFENSE_WEEKS).sort((a, b) => LAST_DEFENSE[a.id] - LAST_DEFENSE[b.id]);
-      idle.slice(0, 2).forEach((t) => add(belt(t), `${t.holders.map((h) => PEOPLE[h].name).join(' and ')} ${t.holders.length > 1 ? 'need' : 'needs'} a title defense`, `${weeksSince(LAST_DEFENSE[t.id])} weeks without one, ${shortTitle(t)}`));
-      const quiet = c.stories.find((s) => weeksSince(s.day) >= STORY_WEEKS); if (quiet) add(face(quiet.a[0]), `Continue ${quiet.name}`, `No new chapter in ${weeksSince(quiet.day)} weeks`);
-    }
-    return out.slice(0, 5);
-  }
-
   function next(show, c, ev, card) {
     const first = nextEvent(), isNext = first && ev && first.key === ev.key;
     return `<section class="upnext" aria-labelledby="n-t"><div class="bg${show.bg ? '' : ' tex t-story'}"></div>${c ? versus(c.main.a, c.main.b) : ''}
@@ -176,7 +122,6 @@
     $('#ask-skip')?.addEventListener('click', () => $('#skip').showModal());
     $('#do-skip').onclick = () => { $('#skip').close(); settleAndTell(ev, 'skipped'); render(); };
   }
-  $('[data-version]').onclick = () => { location.href = `./u-dashboard.html?show=${encodeURIComponent(showId)}`; };
   $$('[data-state]').forEach((b) => b.onclick = () => { state = b.dataset.state; $$('[data-state]').forEach((x) => x.setAttribute('aria-pressed', x === b)); render(); });
   $('[data-sim]').onclick = () => { const ev = nextEvent(); if (ev) { settleAndTell(ev, 'done'); render(); } };
   render();

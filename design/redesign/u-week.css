@@ -1,0 +1,14 @@
+/* ── The universe's week: one slim line ── */
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.wd { display: flex; align-items: center; gap: 10px; min-width: 0; height: 52px; padding: 0 12px; border-radius: 3px; background: rgba(255,255,255,.03); font: 700 14px/1.05 var(--display); text-transform: uppercase; color: var(--muted); }
+.wd .n b { display: block; font: italic 800 20px/1 var(--display); color: var(--text); }
+.wd .logo { height: 26px; width: auto; min-width: 0; max-width: 62px; object-fit: contain; } .wd .wordmark { height: auto; font-size: 15px; }
+.wd .st { margin-left: auto; white-space: nowrap; }
+.wd.has { color: var(--text); background: linear-gradient(100deg, color-mix(in srgb, var(--c) 42%, var(--card)), color-mix(in srgb, var(--c) 10%, var(--card))); }
+.wd.has:not(.now) { background: linear-gradient(100deg, color-mix(in srgb, var(--c) 24%, var(--card)), color-mix(in srgb, var(--c) 7%, var(--card))); }
+.wd.now { background: color-mix(in srgb, var(--c, #555) 82%, #07080b); } .wd.now .n { color: #fff; } .wd.off .logo { filter: grayscale(1); opacity: .5; }
+a.wd:hover { filter: brightness(1.2); }
+@media (max-width: 767px) {
+  .week { display: flex; overflow-x: auto; margin-inline: -5vw; padding-inline: 5vw; scrollbar-width: none; }
+  .wd { flex: 0 0 auto; } .wd:not(.has) { display: none; } .wd .st { margin-left: 4px; }
+}
