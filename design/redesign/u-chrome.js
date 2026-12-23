@@ -4,24 +4,28 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const ico = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+/* Our own solid glyphs name the sections: ring, mask, belt, card, bell, microphone. Thin strokes stay for small tools (search, close, add). */
+const solid = (d) => `<path class="s" fill-rule="evenodd" d="${d}"/>`;
 const I = {
-  home: '<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>',
-  people: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 010 8M22 21c0-3-2-6-5-7"/>',
-  book: '<rect x="3" y="4" width="18" height="17"/><path d="M3 9h18M8 2v4M16 2v4M12 12v6M9 15h6"/>',
-  cal: '<rect x="3" y="4" width="18" height="17"/><path d="M3 9h18M8 2v4M16 2v4"/>',
-  belt: '<circle cx="12" cy="12" r="5"/><path d="M2 9h5M17 9h5M2 15h5M17 15h5"/>',
-  more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
-  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  ring: solid('M2 3h4v15H2zM18 3h4v15h-4zM6 5h12v2.200H6zM6 9.200h12v2.200H6zM6 13.400h12v2.200H6zM0 18h24v4H0z'),
+  people: solid('M5 2.500h14l2 5.500-.8 7.500L16 22.500H8l-4.200-7L3 8zM5.500 8.300c2.800-.3 4.700.7 5.500 3.700-3 .8-5 0-5.500-3.700zM18.500 8.300c-2.800-.3-4.700.7-5.500 3.700 3 .8 5 0 5.500-3.700zM8.500 15.500h7l1 2-2 2.500h-5l-2-2.500zM11.200 2.500h1.600L12 7.500z'),
+  book: solid('M4 4h4V2h8v2h4v18H4zM7.500 8.500V11h9V8.500zM7.500 13v2.500h9V13zM7.500 17.300v2.200h5v-2.200z'),
+  cal: solid('M2.500 4H6V1.800h3V4h6V1.800h3V4h3.500v17.500h-19zM5.500 10v3.500h3.300V10zM10.300 10v3.500h3.400V10zM15.200 10v3.500h3.300V10zM5.500 15v3.500h3.300V15zM10.300 15v3.500h3.400V15z'),
+  belt: solid('M8 4.500h8l3 7.500-3 7.500H8L5 12zM12 7.500L9.300 12l2.700 4.500 2.700-4.500zM0 8.300h4.700L3.300 12l1.400 3.700H0zM24 8.300h-4.700l1.400 3.700-1.400 3.700H24z'),
+  universe: solid('M5 4h4.300L6.300 20H2zM12 4h4.300l-3 16H9zM19 4h4.300l-3 16H16z'),
+  story: solid('M16 1.800a6.200 6.200 0 110 12.400 6.200 6.200 0 010-12.400zM9 10.800a8.300 8.300 0 004.300 4.300L4.500 22.200 1.800 19.500z'),
+  group: solid('M12 2.500a4.300 4.300 0 110 8.600 4.300 4.300 0 010-8.600zM5 21.500c0-5.500 2.700-9 7-9s7 3.500 7 9zM4 7.500a2.700 2.700 0 110 5.400 2.700 2.700 0 010-5.400zM20 7.500a2.700 2.700 0 110 5.400 2.700 2.700 0 010-5.400zM0 20c0-3.500 1.300-5.800 4.300-5.800-1 1.700-1.500 3.600-1.500 5.800zM24 20c0-3.500-1.300-5.800-4.300-5.800 1 1.700 1.500 3.600 1.500 5.800z'),
+  trophy: solid('M7 2h10v2h4.500v3c0 3-2 5.200-4.800 5.600-.8 1.600-1.900 2.600-3.200 3V18H17v4H7v-4h3.500v-2.400c-1.300-.4-2.400-1.400-3.200-3C4.500 12.200 2.500 10 2.500 7V4H7zM5 6.300V7c0 1.500.8 2.600 2 3V6.300zM19 6.300V7c0 1.500-.8 2.600-2 3V6.300z'),
+  bracket: solid('M1.500 3h9.200v7.300H15v3.400h-4.300V21H1.500v-3.500h5.700v-11H1.500zM16.500 9h6v6h-6z'),
+  clock: solid('M12 1.800a10.200 10.200 0 110 20.400 10.200 10.200 0 010-20.400zM10.700 6v6.800l4.700 2.900 1.400-2.200-3.400-2.100V6z'),
+  bell: solid('M12 2.500c4.700 0 8.300 3.600 8.300 8.300V15H23v3.300H1V15h2.700v-4.200c0-4.700 3.600-8.300 8.300-8.300zM9 19.700h6V22H9z'),
+  gear: solid('M2 5h9v3.400H2zM12.500 3h4v7.400h-4zM18 5h4v3.400h-4zM2 15.600h4V19H2zM7.500 13.600h4V21h-4zM13 15.600h9V19h-9z'),
+  more: solid('M2.800 9.500H7L6 14.500H1.800zM10.400 9.500h4.200l-1 5H9.400zM18 9.500h4.200l-1 5H17z'),
+  skip: solid('M3 4l11 8-11 8zM16 4h4v16h-4z'),
   plus: '<path d="M12 5v14M5 12h14"/>',
   x: '<path d="M18 6L6 18M6 6l12 12"/>',
   check: '<path d="M20 6L9 17l-5-5"/>',
-  skip: '<path d="M5 5l9 7-9 7zM19 5v14"/>',
   pen: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>',
-  gear: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
-  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-  bracket: '<path d="M4 5h6v14H4M10 12h10"/>',
-  story: '<path d="M4 4h12a4 4 0 014 4v12H8a4 4 0 01-4-4zM8 9h8M8 13h6"/>',
-  trophy: '<path d="M8 4h8v6a4 4 0 01-8 0zM8 6H4c0 4 2 5 4 5M16 6h4c0 4-2 5-4 5M12 14v4M8 21h8"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/>',
   up: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
   trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/>',
@@ -56,11 +60,11 @@ const link = { dash: (id) => `./${dashFile()}?show=${encodeURIComponent(id)}`, c
 const SECTIONS = {
   universe: () => [
     ['Calendar', link.cal, I.cal], ['Wrestlers', '', I.people], ['Titles', '', I.belt], ['Stories', '', I.story],
-    ['Stables', '', I.people], ['Tournaments', '', I.bracket], ['Record Book', '', I.trophy], ['PLE history', '', I.clock],
+    ['Stables', '', I.group], ['Tournaments', '', I.bracket], ['Record Book', '', I.trophy], ['PLE history', '', I.clock],
   ],
   show: (id) => [
-    ['Home', link.dash(id), I.home], ['Roster', '', I.people], ['Titles', '', I.belt], ['Booking', '', I.book],
-    ['Results', '', I.check], ['History', '', I.clock], ['Setup', link.setup(id), I.gear],
+    ['Home', link.dash(id), I.ring], ['Roster', '', I.people], ['Titles', '', I.belt], ['Booking', '', I.book],
+    ['Results', '', I.bell], ['History', '', I.clock], ['Setup', link.setup(id), I.gear],
   ],
 };
 const navLink = ([label, href], current) => `<a href="${href || '#'}"${href ? '' : ' data-soon'}${label === current ? ' aria-current="page"' : ''}>${label}</a>`;
@@ -76,7 +80,7 @@ function renderChrome({ show = null, section, preview = false }) {
       <div class="bar">
         <a class="sym" href="${link.cal}" aria-label="${esc(store.universe)} universe"><img src="../../src/assets/brand/symbol-satin-gold.svg" alt="" width="30" height="30"></a>
         <nav class="switch" aria-label="Universe and shows">
-          <a class="lv uni" href="${link.cal}"${show ? '' : ' aria-current="true"'}>${ico(I.globe)}<span><b>Universe</b></span></a>
+          <a class="lv uni" href="${link.cal}"${show ? '' : ' aria-current="true"'}>${ico(I.universe)}<span><b>Universe</b></span></a>
           ${order.map((s) => {
             const ev = nextEvent((e) => e.kind === 'show' && e.show.id === s.id);
             const isNext = next && ev && ev.key === next.key;

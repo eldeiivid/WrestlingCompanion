@@ -2,6 +2,7 @@
    Prototype only. Not imported by the app. Match results, reigns and overalls are invented. */
 const RAW_ASSETS = 'https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/';
 const RAW_BRAND = 'https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/main/';
+const RAW_LOGOS = 'https://raw.githubusercontent.com/eldeiivid/Wrestling-Images/2069c06/';
 const RAW_PEOPLE = 'https://raw.githubusercontent.com/eldeiivid/Wrestling-Images/5de17dc/WWE/Roster/Active/torso/';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -121,7 +122,7 @@ const DEFAULT_SHOWS = [
 /* Placeholder calendar. The real WWE 2K26 list is still to be confirmed with the owner.
    at(month, week, day): month 1-12, week 1-4, day 0 = Monday. */
 const at = (month, week, day) => (month - 1) * 28 + (week - 1) * 7 + day;
-const ple = (id, name, logo, start, nights, shows) => ({ id, name, logo: logo && `${RAW_BRAND}ple-logos/${logo}.png`, start, nights, shows });
+const ple = (id, name, logo, start, nights, shows) => ({ id, name, logo: logo.startsWith('WWE/') ? RAW_LOGOS + logo : logo && `${RAW_BRAND}ple-logos/${logo}.png`, start, nights, shows });
 const DEFAULT_PLES = [
   ple('rr', 'Royal Rumble', 'royalrumble', at(1, 4, 5), 1, ['raw', 'smackdown']),
   ple('vd', 'Vengeance Day', '', at(2, 2, 5), 1, ['nxt']),
@@ -130,13 +131,13 @@ const DEFAULT_PLES = [
   ple('sd', 'Stand & Deliver', 'standanddeliver', at(4, 3, 5), 1, ['nxt']),
   ple('bl', 'Backlash', 'backlash', at(5, 2, 5), 1, ['raw', 'smackdown']),
   ple('mb', 'Money in the Bank', 'mitb', at(6, 2, 5), 1, ['raw', 'smackdown']),
-  ple('gb', 'The Great American Bash', '', at(7, 2, 5), 1, ['nxt']),
+  ple('gb', 'The Great American Bash', 'WWE/PLE/Logos/greatamericanbash.webp', at(7, 2, 5), 1, ['nxt']),
   ple('ss', 'SummerSlam', 'summerslam', at(8, 1, 5), 2, ['raw', 'smackdown']),
   ple('cc', 'Clash at the Castle', 'clashatthecastle', at(9, 1, 5), 1, ['raw', 'smackdown']),
   ple('cj', 'Crown Jewel', 'crownjewel', at(10, 2, 5), 1, ['raw', 'smackdown']),
   ple('hh', 'Halloween Havoc', '', at(10, 4, 5), 1, ['nxt']),
   ple('sv', 'Survivor Series', 'survivorseries', at(11, 4, 5), 1, ['raw', 'smackdown']),
-  ple('dl', 'Deadline', '', at(12, 1, 5), 1, ['nxt']),
+  ple('dl', 'Deadline', 'WWE/PLE/Logos/nxtdeadline.webp', at(12, 1, 5), 1, ['nxt']),
 ];
 
 const START_TODAY = at(4, 2, 0); // Monday, April 8
@@ -223,6 +224,8 @@ const freshStore = () => ({
 });
 let store;
 try { store = JSON.parse(localStorage.getItem(STORE_KEY)) || freshStore(); } catch { store = freshStore(); }
+// Logos added after someone already opened the prototype
+for (const p of store.ples) if (!p.logo) p.logo = DEFAULT_PLES.find((d) => d.id === p.id)?.logo || '';
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); return true; } catch { return false; }
 }

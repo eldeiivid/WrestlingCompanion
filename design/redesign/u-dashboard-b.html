@@ -17,7 +17,8 @@
   .wd .logo { height: 26px; width: auto; min-width: 0; max-width: 62px; object-fit: contain; } .wd .wordmark { height: auto; font-size: 15px; }
   .wd .st { margin-left: auto; white-space: nowrap; }
   .wd.has { color: var(--text); background: linear-gradient(100deg, color-mix(in srgb, var(--c) 42%, var(--card)), color-mix(in srgb, var(--c) 10%, var(--card))); }
-  .wd.now { box-shadow: inset 0 -3px 0 #f5f4fa; } .wd.off .logo { filter: grayscale(1); opacity: .5; }
+  .wd.has:not(.now) { background: linear-gradient(100deg, color-mix(in srgb, var(--c) 24%, var(--card)), color-mix(in srgb, var(--c) 7%, var(--card))); }
+  .wd.now { background: color-mix(in srgb, var(--c, #555) 82%, #07080b); } .wd.now .n { color: #fff; } .wd.off .logo { filter: grayscale(1); opacity: .5; }
   a.wd:hover { filter: brightness(1.2); }
 
   /* ── Next show and what it still needs ── */
@@ -39,9 +40,12 @@
   .todo { display: flex; flex-direction: column; border-radius: 4px; background: rgba(255,255,255,.04); min-height: 0; }
   .todo header { display: flex; align-items: center; justify-content: space-between; padding: 18px 18px 12px; }
   .todo ul { list-style: none; margin: 0; padding: 0 8px 8px; display: grid; gap: 2px; align-content: start; }
-  .todo a { display: grid; grid-template-columns: 34px minmax(0, 1fr) 14px; align-items: center; gap: 12px; min-height: 58px; padding: 7px 10px; border-radius: 3px; }
+  .todo a { display: grid; grid-template-columns: 64px minmax(0, 1fr) 14px; align-items: center; gap: 12px; min-height: 58px; padding: 7px 10px; border-radius: 3px; }
   .todo a:hover { background: rgba(255,255,255,.07); }
-  .todo .g { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 3px; background: rgba(255,255,255,.08); color: var(--accent-text); } .todo .first .g { background: var(--accent-fill); color: var(--accent-on); }
+  .todo .g { position: relative; display: flex; align-items: center; justify-content: center; width: 64px; height: 46px; overflow: hidden; color: var(--accent-text); }
+  .todo .g img { flex: 1; min-width: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; -webkit-mask-image: linear-gradient(0deg, transparent, #000 35%); mask-image: linear-gradient(0deg, transparent, #000 35%); }
+  .todo .g .belt, .todo .g .logo { object-fit: contain; object-position: center; -webkit-mask-image: none; mask-image: none; } .todo .g .logo { height: 30px; } .todo .g .wordmark { height: auto; font-size: 14px; white-space: normal; }
+  .todo .g .ico { width: 30px; height: 30px; }
   .todo b { display: block; font: 600 14px/1.3 var(--body); } .todo .go { color: var(--muted); font-size: 18px; }
   .done { padding: 8px 18px 22px; color: var(--muted); line-height: 1.5; }
 
@@ -115,19 +119,20 @@
 
   /* Reminders come from what is already recorded; nothing here asks for extra data */
   function todos(show, c, ev, card) {
-    const out = [], add = (icon, title, text, href) => out.push({ icon, title, text, href });
+    const out = [], add = (art, title, text, href) => out.push({ art, title, text, href });
+    const logo = showLogo(show), belt = (t) => (t.img ? `<img class="belt" src="${esc(t.img)}" alt="">` : ico(I.belt));
     const titles = store.titles.filter((t) => t.show === show.id);
-    if (!rosterOf(show.id).length) add('people', 'Sign a roster', 'Nobody belongs to this show yet', link.setup(show.id) + '#roster');
-    if (!titles.length) add('belt', 'Add a championship', 'This show has no titles', link.setup(show.id) + '#titles');
-    if (ev && !card.length) add('book', `Book ${show.name}`, `Nothing on the card for ${fmtDay(ev.day)}`);
+    if (!rosterOf(show.id).length) add(ico(I.people), 'Sign a roster', 'Nobody belongs to this show yet', link.setup(show.id) + '#roster');
+    if (!titles.length) add(ico(I.belt), 'Add a championship', 'This show has no titles', link.setup(show.id) + '#titles');
+    if (ev && !card.length) add(logo, `Book ${show.name}`, `Nothing on the card for ${fmtDay(ev.day)}`);
     if (c) {
-      if (card.length && card.length < 3) add('book', 'Choose a main event', `Only ${plural(card.length, 'segment')} booked`);
-      const missed = store.skipped.map((k) => k.split('@')).find(([sid]) => sid === show.id); if (missed) add('skip', 'Record a skipped show', fmtLong(+missed[1]), `${link.cal}?day=${missed[1]}`);
-      if (c.tournament?.rounds) add('bracket', 'Book the other semifinal', `Rey Mysterio vs Bron Breakker, ${c.tournament.name}`);
-      const vacant = titles.filter((t) => !t.holders.length); if (vacant.length) add('belt', `Crown ${vacant.length === 1 ? 'a champion' : 'champions'}`, vacant.map((t) => t.name).join(', '));
+      if (card.length && card.length < 3) add(ico(I.ring), 'Choose a main event', `Only ${plural(card.length, 'segment')} booked`);
+      const missed = store.skipped.map((k) => k.split('@')).find(([sid]) => sid === show.id); if (missed) add(logo, 'Record a skipped show', fmtLong(+missed[1]), `${link.cal}?day=${missed[1]}`);
+      if (c.tournament?.rounds) add(face('reymysterio') + face('bronbreakker'), 'Book the other semifinal', `Rey Mysterio vs Bron Breakker, ${c.tournament.name}`);
+      const vacant = titles.filter((t) => !t.holders.length); if (vacant.length) add(belt(vacant[0]), `Crown ${vacant.length === 1 ? 'a champion' : 'champions'}`, vacant.map((t) => t.name).join(', '));
       const idle = titles.filter((t) => t.holders.length && t.id in LAST_DEFENSE && weeksSince(LAST_DEFENSE[t.id]) >= DEFENSE_WEEKS).sort((a, b) => LAST_DEFENSE[a.id] - LAST_DEFENSE[b.id]);
-      idle.slice(0, 2).forEach((t) => add('belt', `${t.holders.map((h) => PEOPLE[h].name).join(' and ')} ${t.holders.length > 1 ? 'need' : 'needs'} a title defense`, `${weeksSince(LAST_DEFENSE[t.id])} weeks without one, ${shortTitle(t)}`));
-      const quiet = c.stories.find((s) => weeksSince(s.day) >= STORY_WEEKS); if (quiet) add('story', `Continue ${quiet.name}`, `No new chapter in ${weeksSince(quiet.day)} weeks`);
+      idle.slice(0, 2).forEach((t) => add(belt(t), `${t.holders.map((h) => PEOPLE[h].name).join(' and ')} ${t.holders.length > 1 ? 'need' : 'needs'} a title defense`, `${weeksSince(LAST_DEFENSE[t.id])} weeks without one, ${shortTitle(t)}`));
+      const quiet = c.stories.find((s) => weeksSince(s.day) >= STORY_WEEKS); if (quiet) add(face(quiet.a[0]), `Continue ${quiet.name}`, `No new chapter in ${weeksSince(quiet.day)} weeks`);
     }
     return out.slice(0, 5);
   }
@@ -166,7 +171,7 @@
     const ev = nextEvent((e) => e.kind === 'show' && e.show.id === showId);
     const card = c && !store.closed.some((k) => k.startsWith(showId + '@')) && !store.skipped.includes(`${showId}@${START_TODAY + show.day}`) ? CARD[showId] || [] : [];
     const list = todos(show, c, ev, card);
-    $('#page').innerHTML = `${week()}<div class="core">${next(show, c, ev, card)}<section class="todo" aria-labelledby="td-t"><header><h2 id="td-t">Still to do</h2>${list.length ? `<span class="meta">${list.length}</span>` : ''}</header>${list.length ? `<ul>${list.map((t, i) => `<li><a ${t.href ? `href="${esc(t.href)}"` : soon} class="${i ? '' : 'first'}"><span class="g">${ico(I[t.icon])}</span><span><b>${esc(t.title)}</b><span class="meta">${esc(t.text)}</span></span><span class="go" aria-hidden="true">›</span></a></li>`).join('')}</ul>` : '<p class="done">Everything is ready for the next show.</p>'}</section></div>${panels(show, c)}`;
+    $('#page').innerHTML = `${week()}<div class="core">${next(show, c, ev, card)}<section class="todo" aria-labelledby="td-t"><header><h2 id="td-t">Still to do</h2>${list.length ? `<span class="meta">${list.length}</span>` : ''}</header>${list.length ? `<ul>${list.map((t) => `<li><a ${t.href ? `href="${esc(t.href)}"` : soon}><span class="g">${t.art}</span><span><b>${esc(t.title)}</b><span class="meta">${esc(t.text)}</span></span><span class="go" aria-hidden="true">›</span></a></li>`).join('')}</ul>` : '<p class="done">Everything is ready for the next show.</p>'}</section></div>${panels(show, c)}`;
     $('#skip').innerHTML = `<span class="grab"></span><div class="dlg-head"><h2 id="skip-t">Skip this ${esc(show.name)}?</h2><button class="icon-btn" data-close aria-label="Close">${ico(I.x)}</button></div><div class="dlg-body"><p class="meta" style="margin:0;font-size:15px">It stays on the calendar with no segments and the date moves to the next show. You can record it later.</p></div><div class="dlg-foot"><button class="btn btn-ghost cut-s small push" data-close>Keep it</button><button class="btn btn-accent cut-s small" id="do-skip">Skip show</button></div>`;
     $('#ask-skip')?.addEventListener('click', () => $('#skip').showModal());
     $('#do-skip').onclick = () => { $('#skip').close(); settleAndTell(ev, 'skipped'); render(); };

@@ -62,7 +62,7 @@
   .mo h3 { display: flex; align-items: center; justify-content: space-between; margin: 0; font: italic 800 25px/1 var(--display); text-transform: uppercase; }
   .mini { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
   .mini i { height: 11px; background: rgba(255,255,255,.07); border-radius: 1px; }
-  .mini i.e { background: color-mix(in srgb, var(--c) 58%, #0d0e13); } .mini i.p { background: linear-gradient(135deg, var(--c) 50%, var(--c2) 50%); height: 19px; margin-block: -4px; } .mini i.t { outline: 2px solid #fff; outline-offset: 1px; }
+  .mini i.e { background: color-mix(in srgb, var(--c) 58%, #0d0e13); } .mini i.p { background: linear-gradient(135deg, var(--c) 50%, var(--c2) 50%); height: 19px; margin-block: -4px; } .mini i.t { background: #f5f4fa; }
   .mo .pl { display: grid; gap: 5px; min-height: 44px; } .mo .pl span { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; } .mo .pl em { font-style: normal; color: var(--muted); }
 
   /* ── PLE editor ── */
@@ -76,7 +76,7 @@
   .when button { height: 40px; border: 0; border-radius: 3px; background: rgba(255,255,255,.06); color: var(--text); font: 700 16px var(--display); cursor: pointer; position: relative; }
   .when button:hover { background: rgba(255,255,255,.14); }
   .when button.on { background: var(--accent-fill); color: var(--accent-on); }
-  .when button.busy:not(.on)::after { content: ""; position: absolute; left: 30%; right: 30%; bottom: 5px; height: 3px; background: var(--c); transform: skewX(-20deg); }
+  .when button.busy:not(.on) { background: color-mix(in srgb, var(--c) 38%, #0d0e13); }
   .note { display: flex; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 4px; background: rgba(255,255,255,.05); font-size: 13px; line-height: 1.45; }
   .note .ico { color: var(--accent-text); }
 
