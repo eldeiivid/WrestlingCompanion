@@ -83,7 +83,7 @@ export default function CareerHeader({ career, careerPath, onHold = false }: Car
             </span>
           </div>
 
-          <Link className="career-top__out" to="/mygm">
+          <Link className="career-top__out" to="/mygm" aria-label="Back to careers">
             <ChevronLeft size={18} aria-hidden="true" />
             <span>Back to careers</span>
           </Link>

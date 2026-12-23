@@ -39,7 +39,15 @@ function byNewest(a: Reign, b: Reign) {
 }
 
 // Belt or briefcase art; the icon stands in when the image is missing or fails
-function Art({ reign, size }: { reign: Reign; size: number }) {
+function Art({
+  reign,
+  size,
+  onFail,
+}: {
+  reign: Reign;
+  size: number;
+  onFail?: () => void;
+}) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const Icon = reign.category === "mitb" ? BriefcaseBusiness : Trophy;
 
@@ -48,7 +56,10 @@ function Art({ reign, size }: { reign: Reign; size: number }) {
       src={reign.image_url}
       alt=""
       loading="lazy"
-      onError={() => setFailedUrl(reign.image_url)}
+      onError={() => {
+        setFailedUrl(reign.image_url);
+        onFail?.();
+      }}
     />
   ) : (
     <Icon className="wrestler-titles__icon" size={size} aria-hidden="true" />
@@ -79,6 +90,9 @@ function TitleLink({
 function Showcase({ reign, wrestlerId }: { reign: Reign; wrestlerId: string }) {
   const isMitb = reign.category === "mitb";
   const partners = reign.holders.filter((holder) => holder.id !== wrestlerId);
+  // The belt shine uses the image as a mask: without the image, the animation
+  // would request it again on every frame.
+  const [failedBelt, setFailedBelt] = useState<string | null>(null);
 
   return (
     <TitleLink reign={reign} className="wrestler-titles__showcase">
@@ -86,13 +100,17 @@ function Showcase({ reign, wrestlerId }: { reign: Reign; wrestlerId: string }) {
       <span
         className="wrestler-titles__belt"
         style={
-          reign.image_url
+          reign.image_url && reign.image_url !== failedBelt
             ? ({ "--belt": `url("${reign.image_url}")` } as CSSProperties)
             : undefined
         }
         aria-hidden="true"
       >
-        <Art reign={reign} size={64} />
+        <Art
+          reign={reign}
+          size={64}
+          onFail={() => setFailedBelt(reign.image_url)}
+        />
       </span>
       <span className="wrestler-titles__floor" aria-hidden="true" />
       <span className="wrestler-titles__kick">
