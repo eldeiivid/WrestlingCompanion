@@ -50,7 +50,9 @@ const side = (ids) => `<div class="ph${ids.length > 1 ? ' duo' : ''}">${ids.map(
 const versus = (a, b) => `<div class="photos${b ? ' is-vs' : ''}">${side(a)}${b ? `${side(b)}<span class="vs-art"></span>` : ''}</div>`;
 
 /* ── Navigation ── */
-const link = { dash: (id) => `./u-dashboard.html?show=${encodeURIComponent(id)}`, cal: './u-calendar.html', setup: (id) => `./u-show-setup.html?show=${encodeURIComponent(id)}` };
+// Two dashboards are being compared: remember which one the reviewer opened last
+const dashFile = () => (sessionStorage.getItem('wb-dash') === 'b' ? 'u-dashboard-b.html' : 'u-dashboard.html');
+const link = { dash: (id) => `./${dashFile()}?show=${encodeURIComponent(id)}`, cal: './u-calendar.html', setup: (id) => `./u-show-setup.html?show=${encodeURIComponent(id)}` };
 const SECTIONS = {
   universe: () => [
     ['Calendar', link.cal, I.cal], ['Wrestlers', '', I.people], ['Titles', '', I.belt], ['Stories', '', I.story],
