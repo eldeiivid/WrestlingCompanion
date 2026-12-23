@@ -200,14 +200,7 @@ Se espera reutilizar la lógica y los componentes de:
 - Record Book;
 - perfiles.
 
-**Decisión técnica abierta, para backend y BD:** hay dos opciones.
-
-- Generalizar un núcleo compartido (segmentos, combates, reinados) con datos separados por modo.
-- Crear tablas propias de Universe.
-
-MyGM está ligado a una sola marca y a la economía, así que no se pueden reutilizar sus contratos sin revisarlos.
-
-En la BD remota ya existen tablas de Universe: `wc_universe_settings`, `wc_stories`, `wc_story_members` y `wc_story_chapters`. Están vacías y sin flujo (ver [Estado y pendientes](10-estado-pendientes.md)). Hay que tenerlas en cuenta, sin tratarlas como un diseño aprobado.
+**Propuesta técnica del 23 de diciembre de 2026, sin aprobar ni instalar:** compartir el núcleo de tablas con MyGM y añadir tablas propias para lo que solo existe en Universe. El SQL, las reglas y las pruebas están en [supabase/sql/universe](../supabase/sql/universe/README.md). Las tablas de Universe que ya existían (`wc_universe_settings`, `wc_stories`, `wc_story_members` y `wc_story_chapters`), vacías, se conservan y se amplían.
 
 ## Pendiente de definir
 
