@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Universe · Booking — Wrestling Book prototype</title>
+<link rel="stylesheet" href="./shared.css">
+<link rel="stylesheet" href="./u-shared.css">
+<style>
+  .head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px; padding: 26px 0 0; }
+  .head h1 { margin: 0; font: italic 800 clamp(42px, 5vw, 66px)/.88 var(--display); text-transform: uppercase; }
+  .head .meta { font-size: 15px; } .head .btn { margin-left: auto; }
+
+  /* ── Ideas ── */
+  .ideas { grid-auto-columns: 300px; gap: 12px; }
+  .idea { height: 176px; padding: 14px 16px; border: 0; color: inherit; text-align: left; cursor: pointer; transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
+  .idea .photos { inset: 0 0 34%; } .idea .photos:not(.is-vs) { left: 34%; } .idea h3 { font-size: 21px; } .idea .vs-art { width: 50px; height: 60px; }
+  .idea .belt { position: absolute; top: 14px; left: 14px; height: 34px; width: auto; filter: drop-shadow(0 3px 8px #000); }
+  @media (hover: hover) { .idea:hover { transform: translateY(-4px); box-shadow: 0 20px 40px -20px var(--accent-soft); } }
+
+  /* ── Running order ── */
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px 28px; align-items: start; }
+  .order { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .seg-row { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; }
+  .seg-row .num { font: italic 800 34px/1 var(--display); color: #4c5060; }
+  .seg-row.drag { opacity: .35; } .seg-row.over .bout { box-shadow: 0 0 0 3px var(--accent-text); }
+  .bout { height: 138px; padding: 16px 20px; justify-content: center; align-items: flex-start; cursor: grab; }
+  .bout::before { background: linear-gradient(90deg, var(--card) 34%, color-mix(in srgb, var(--card) 40%, transparent) 60%, transparent); }
+  .bout .photos { inset: 0 118px 0 46%; } .bout .photos.many { left: 40%; } .bout .vs-art { width: 60px; height: 74px; top: 55%; }
+  .bout h3 { max-width: 56%; font-size: 25px; } .bout h3 i { color: var(--muted); }
+  .bout.main { height: 210px; } .bout.main h3 { font-size: 36px; } .bout.main .vs-art { width: 90px; height: 110px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; max-width: 64%; } .tagx { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 3px; background: rgba(35,37,46,.92); font-size: 12.5px; } .tagx img { height: 18px; width: auto; } .tagx .ico { width: 14px; height: 14px; color: var(--accent-text); }
+  .tools { position: absolute; z-index: 1; right: 12px; top: 50%; transform: translateY(-50%); display: grid; grid-template-columns: 40px 40px; gap: 6px; } .tools .icon-btn { background: rgba(20,21,27,.9); } .tools .icon-btn:hover:not(:disabled) { background: #343846; } .tools .dn .ico { transform: rotate(180deg); }
+  .adds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 0 48px; }
+  .addx { display: flex; align-items: center; gap: 14px; min-height: 78px; padding: 0 20px; border: 0; border-radius: 4px; cursor: pointer; font: italic 800 23px/1 var(--display); text-transform: uppercase; text-align: left; color: var(--text); } .addx .ico { width: 28px; height: 28px; color: var(--accent-text); } .addx:hover { filter: brightness(1.3); }
+
+  .side { display: grid; gap: 26px; position: sticky; top: 130px; }
+  .side h2 { margin: 0 0 12px; font: italic 800 24px/1 var(--display); text-transform: uppercase; }
+  .counts { display: flex; gap: 26px; } .counts b { display: block; font: italic 800 54px/.85 var(--display); } .counts span { font: 700 15px var(--display); text-transform: uppercase; color: var(--muted); }
+  .notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; font-size: 14px; line-height: 1.4; } .notes li { display: grid; grid-template-columns: 20px 1fr; gap: 9px; } .notes .ico { width: 18px; height: 18px; color: var(--accent-text); margin-top: 1px; }
+  .free { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; } .free button { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 3px; overflow: hidden; background: rgba(255,255,255,.06); cursor: pointer; } .free img { width: 100%; height: 100%; object-fit: cover; object-position: top; } .free button:hover { background: var(--accent-fill); }
+
+  /* ── Editor ── */
+  #ed { width: min(1180px, calc(100% - 32px)); height: min(92dvh, 860px); max-height: none; }
+  .ed-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 430px; }
+  .ed-main { overflow: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: 22px; padding: 0 24px 24px; }
+  .ed-top { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; padding: 18px 70px 14px 24px; position: relative; } .ed-top h2 { margin: 0; font: italic 800 30px/1 var(--display); text-transform: uppercase; } .ed-top .icon-btn { position: absolute; top: 14px; right: 16px; }
+  .preview { position: relative; isolation: isolate; display: flex; gap: 6px; height: 262px; border-radius: 4px; overflow: hidden; }
+  .corner-side { position: relative; flex: 1 1 0; min-width: 0; display: flex; }
+  .slot { position: relative; flex: 1 1 0; min-width: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; overflow: hidden; }
+  .slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; -webkit-mask-image: linear-gradient(0deg, transparent 4%, #000 46%); mask-image: linear-gradient(0deg, transparent 4%, #000 46%); }
+  .slot span { position: absolute; inset: auto 4px 12px; text-align: center; font: italic 800 clamp(14px, 1.5vw, 21px)/1 var(--display); text-transform: uppercase; text-shadow: 0 2px 8px #000; overflow-wrap: anywhere; }
+  .slot.none { background: rgba(7,8,11,.45); } .slot.none span { inset: 50% 4px auto; transform: translateY(-50%); color: #c3c6d2; font-size: 16px; } .slot.none.now { background: color-mix(in srgb, var(--accent) 45%, rgba(7,8,11,.6)); } .slot.none.now span { color: #fff; }
+  .slot + .slot { margin-left: 2px; } .slot:hover img { filter: brightness(.6); } .slot:focus-visible { outline-offset: -3px; }
+  .preview .vs-art { width: 84px; height: 104px; pointer-events: none; }
+  .opt { display: grid; gap: 10px; min-width: 0; } .opt h3 { margin: 0; font: italic 800 20px/1 var(--display); text-transform: uppercase; }
+  .stips { grid-auto-columns: 148px; gap: 8px; } .stip { position: relative; height: 92px; padding: 0; border: 0; border-radius: 3px; overflow: hidden; background: #181a21; color: var(--text); cursor: pointer; text-align: left; } .stip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .75; } .stip span { position: absolute; inset: auto 0 0; padding: 22px 10px 8px; background: linear-gradient(0deg, #07080b, transparent); font: italic 800 17px/1 var(--display); text-transform: uppercase; }
+  .stip[aria-pressed="true"] { background: var(--accent); } .stip[aria-pressed="true"] img { opacity: .35; } .stip[aria-pressed="true"] span { background: none; color: var(--accent-on); }
+  .stakes { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 8px; } .stake { display: grid; grid-template-columns: 58px minmax(0, 1fr) 18px; align-items: center; gap: 12px; min-height: 62px; padding: 8px 12px; border: 0; border-radius: 3px; background: rgba(255,255,255,.06); color: var(--text); text-align: left; cursor: pointer; } .stake:hover { background: rgba(255,255,255,.11); } .stake > img { width: 58px; max-height: 42px; object-fit: contain; } .stake > .ico { width: 26px; height: 26px; justify-self: center; color: var(--accent-text); } .stake b { display: block; font: italic 800 17px/1.05 var(--display); text-transform: uppercase; } .stake .tick { visibility: hidden; width: 18px; }
+  .stake[aria-pressed="true"] { background: var(--accent-fill); color: var(--accent-on); } .stake[aria-pressed="true"] .meta, .stake[aria-pressed="true"] .ico { color: inherit; } .stake[aria-pressed="true"] .tick { visibility: visible; }
+
+  .picker { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 0 18px 0; background: rgba(255,255,255,.025); } .picker .seg button { min-height: 36px; padding: 4px 13px; }
+  .picker .inp { flex: none; margin-top: 14px; }
+  .grid { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(4, 1fr); align-content: start; gap: 6px; padding: 2px 2px 18px; }
+  .pk { position: relative; height: 116px; padding: 0; border: 0; border-radius: 3px; overflow: hidden; background: rgba(255,255,255,.06); color: var(--text); cursor: pointer; } .pk img { position: absolute; inset: 0 0 26px; width: 100%; height: calc(100% - 26px); object-fit: cover; object-position: top; } .pk b { position: absolute; inset: auto 0 0; display: grid; place-items: center; height: 30px; padding: 0 3px; background: #15171d; font: italic 800 13px/1 var(--display); text-transform: uppercase; } .pk small { position: absolute; top: 5px; left: 5px; padding: 2px 6px; border-radius: 2px; background: rgba(7,8,11,.85); font: 700 11px var(--display); text-transform: uppercase; }
+  .pk:hover:not(:disabled) { background: rgba(255,255,255,.2); } .pk[aria-pressed="true"] { background: var(--accent); } .pk[aria-pressed="true"] b { background: var(--accent); color: var(--accent-on); } .pk:disabled { opacity: .35; cursor: default; } .pk:focus-visible { outline-offset: -2px; }
+  .dlg-foot .meta { margin-right: auto; }
+
+  @media (max-width: 1199px) { .cols { grid-template-columns: 1fr; } .side { position: static; grid-row: 2; margin-top: 16px; } .free { grid-template-columns: repeat(8, 1fr); } .ed-body { grid-template-columns: minmax(0, 1fr) 330px; } .grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 767px) {
+    .head .btn { margin: 6px 0 0; width: 100%; justify-content: center; }
+    .ideas { grid-auto-columns: 78%; }
+    .seg-row { grid-template-columns: 1fr; } .seg-row .num { position: absolute; z-index: 2; margin: 10px 0 0 14px; align-self: start; font-size: 22px; color: var(--text); } .seg-row { position: relative; }
+    .bout, .bout.main { height: 256px; padding: 14px; justify-content: flex-end; } .bout::before { background: linear-gradient(0deg, var(--card) 34%, color-mix(in srgb, var(--card) 30%, transparent) 62%, transparent); }
+    .bout .photos, .bout .photos.many { inset: 0 0 42%; } .bout h3, .bout.main h3 { max-width: none; font-size: 23px; } .tags { max-width: none; } .tools { position: relative; inset: auto; transform: none; display: flex; align-self: flex-end; margin-top: 2px; }
+    .adds { margin-left: 0; } .addx { padding: 0 14px; font-size: 19px; gap: 10px; } .free { grid-template-columns: repeat(5, 1fr); }
+    #ed { width: 100%; height: 94dvh; } .ed-top { padding: 20px 64px 12px 16px; } .ed-body { display: flex; flex-direction: column; gap: 16px; overflow: auto; overscroll-behavior: contain; padding-bottom: 18px; } .ed-main { display: contents; } .ed-main > * { order: 3; margin-inline: 16px; flex: none; } .ed-main > .seg { order: 0; margin: 0; padding-inline: 16px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .ed-main > .seg button { flex: none; } .ed-main > .preview { order: 1; height: 190px; }
+    /* Phones: the roster comes right after the preview, as two rows that slide */
+    .picker { order: 2; flex: none; padding: 0 16px; background: none; } .picker .inp { margin: 0; } .grid { flex: none; grid-template: repeat(2, 112px) / none; grid-auto-flow: column; grid-auto-columns: 84px; margin-inline: -16px; padding: 2px 16px; scrollbar-width: none; } .pk { height: 112px; } .rail.stips { margin-inline: -16px; padding-inline: 16px; }
+    .dlg-foot { flex-wrap: wrap; } .dlg-foot .meta { flex-basis: 100%; } .dlg-foot .btn { flex: 1; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<div class="proto" role="group" aria-label="Prototype controls">
+  <span>Prototype:</span>
+  <button type="button" data-fill>Sample card</button>
+  <button type="button" data-clear>Empty card</button>
+  <button type="button" data-reset>Reset data</button>
+</div>
+<div id="chrome"></div>
+<main id="page"></main>
+<dialog id="ed" aria-labelledby="ed-t"></dialog>
+
+<script src="./u-data.js"></script>
+<script src="./u-chrome.js"></script>
+<script src="./u-dash-parts.js"></script>
+<script>
+  /* Formats and stipulations come from the MyGM booking prototype. Their real My Universe list is still to be confirmed. */
+  const FORMATS = [['1v1', '1 vs 1', [1, 1]], ['2v2', 'Tag team', [2, 2]], ['3way', 'Triple threat', [1, 1, 1]], ['4way', 'Fatal 4-way', [1, 1, 1, 1]], ['5way', '5-way', [1, 1, 1, 1, 1]], ['6way', '6-way', [1, 1, 1, 1, 1, 1]], ['3v3', '6-person tag', [3, 3]], ['2v2v2', 'Triple threat tag', [2, 2, 2]], ['1v2', '1 vs 2', [1, 2]], ['1v3', '1 vs 3', [1, 3]]];
+  const ONE = ['1v1'];
+  const STIPS = [['Normal', 'normal'], ['Steel Cage', 'steelcage'], ['Ladder', 'ladder'], ['Tables', 'tables'], ['TLC', 'tlc'], ['Hell in a Cell', 'hellinacell'], ['Extreme Rules', 'extremerules'], ['No Holds Barred', 'noholdsbarred', ONE], ['Last Man Standing', 'lastmanstanding', ONE], ['Falls Count Anywhere', 'fallscountanywhere', ONE], ['Submission', 'submission', ONE], ['Iron Man', 'ironman', ONE], ['Tornado Tag', 'tornadotag', ['2v2', '1v2', '1v3']], ['Backstage Brawl', 'backstagebrawl'], ['Casket', 'casket', ONE], ['I Quit', 'iquit', ONE]];
+  const PROMOS = [['In-ring promo', [1]], ['Call out', [1, 1]], ['Face to face', [1, 1]], ['Tag call out', [2, 2]], ['Turn', [1]]];
+  const sizesOf = (s) => (s.kind === 'match' ? FORMATS.find((f) => f[0] === s.format)[2] : PROMOS.find((p) => p[0] === s.promo)[1]);
+
+  /* Which event: ?event=raw@91, ?show=raw, or the nearest one */
+  const q = new URLSearchParams(location.search);
+  const [kid, kday] = (q.get('event') || '').split('@');
+  const ev = (kday && eventsOn(+kday).find((e) => e.key === `${kid}@${kday}`)) || nextEvent((e) => !q.get('show') || (e.kind === 'show' && e.show.id === q.get('show'))) || nextEvent();
+  const show = ev.show || null;
+  const showIds = show ? [show.id] : ev.ple.shows;
+  const pool = showIds.flatMap(rosterOf).sort((a, b) => b.ovr - a.ovr);
+  const titles = store.titles.filter((t) => showIds.includes(t.show));
+  const stories = showIds.flatMap((id) => SHOW_CONTENT[id]?.stories || []);
+  const tours = showIds.map((id) => SHOW_CONTENT[id]?.tournament).filter(Boolean);
+  let card = structuredClone(cardOf(ev));
+  const keep = () => { (store.cards ||= {})[ev.key] = card; if (!save()) toast('This browser could not save the card.'); };
+  const same = (x, y) => x.length === y.length && x.every((v) => y.includes(v));
+  const has = (seg, ids) => ids.every((id) => seg.sides.flat().includes(id));
+  const titleOf = (id) => store.titles.find((t) => t.id === id);
+
+  /* ── What a segment can count for, worked out from who is in it ── */
+  const titlesFor = (s) => {
+    const sizes = sizesOf(s), ids = s.sides.flat();
+    if (s.kind !== 'match' || ids.length !== sizes.flat().reduce((a, b) => a + b, 0) || new Set(sizes).size > 1) return [];
+    return titles.filter((t) => sizes[0] === (t.type === 'Tag' ? 2 : 1) && ids.every((id) => PEOPLE[id].gender === t.gender) && (!t.holders.length || s.sides.some((x) => same(x, t.holders))));
+  };
+  const storiesFor = (s) => stories.filter((x) => (x.b ? s.sides.some((y) => x.a.every((i) => y.includes(i))) && s.sides.some((y) => x.b.every((i) => y.includes(i))) : has(s, x.a)));
+  const openTies = (t) => (t.rounds ? t.rounds.flatMap(([round, ties]) => ties.filter(([a, b, w]) => a && b && w === -1).map(([a, b]) => ({ a, b, label: `${t.name}, ${round.toLowerCase().replace(/s$/, '')}` }))) : []);
+  const tourFor = (s) => (s.kind === 'match' && s.format === '1v1' ? tours.flatMap(openTies).find((x) => has(s, [x.a, x.b]))?.label : '') || '';
+
+  /* ── Page ── */
+  function ideas() {
+    const out = [], onCard = (ids) => card.some((s) => has(s, ids));
+    tours.flatMap(openTies).forEach((t) => { if (!onCard([t.a, t.b])) out.push({ a: [t.a], b: [t.b], kick: 'Tournament', title: `${PEOPLE[t.a].name} vs ${PEOPLE[t.b].name}`, text: t.label, seg: { kind: 'match', format: '1v1', sides: [[t.a], [t.b]] } }); });
+    titles.filter((t) => t.holders.length && weeksSince(LAST_DEFENSE[t.id] ?? store.today) >= DEFENSE_WEEKS && !card.some((s) => s.kind === 'match' && has(s, t.holders))).forEach((t) => out.push({ a: t.holders, belt: t.img, kick: 'Title defense', title: t.holders.map((h) => PEOPLE[h].name).join(' and '), text: `${weeksSince(LAST_DEFENSE[t.id])} weeks without one`, seg: { kind: 'match', format: t.type === 'Tag' ? '2v2' : '1v1', sides: [[...t.holders], []] } }));
+    stories.filter((s) => !onCard([...s.a, ...(s.b || [])])).forEach((s) => out.push({ a: s.a, b: s.b, kick: s.type, title: s.name, text: `Last chapter ${fmtDay(s.day)}`, seg: s.b ? { kind: 'match', format: s.a.length > 1 ? '2v2' : '1v1', sides: [s.a, s.b] } : { kind: 'promo', promo: 'In-ring promo', sides: [s.a] } }));
+    return out.slice(0, 8);
+  }
+  function photos(s) {
+    if (s.sides.length <= 2) return versus(s.sides[0], s.sides[1]);
+    return `<div class="photos many">${s.sides.map(side).join('')}</div>`;
+  }
+  function row(s, i) {
+    const last = i === card.length - 1 && s.kind === 'match', t = titleOf(s.title);
+    const label = s.kind === 'match' ? s.sides.map((x) => names(x)).join(' <i>vs</i> ') : s.sides.length > 1 ? `${names(s.sides[0])} <i>${s.promo === 'Face to face' ? 'and' : 'calls out'}</i> ${names(s.sides[1])}` : names(s.sides[0]);
+    const tags = [t && `<span class="tagx">${t.img ? `<img src="${esc(t.img)}" alt="">` : ico(I.belt)}${esc(shortTitle(t))}</span>`, s.story && `<span class="tagx">${ico(I.story)}${esc(s.story)}</span>`, s.tour && `<span class="tagx">${ico(I.bracket)}${esc(s.tour)}</span>`, s.runin && `<span class="tagx">${ico(I.people)}${esc(PEOPLE[s.runin].name)} interferes</span>`].filter(Boolean).join('');
+    return `<li class="seg-row" draggable="true" data-i="${i}"><span class="num" aria-hidden="true">${i + 1}</span><article class="scene bout tex ${s.kind === 'match' ? 't-main' : 't-story'}${last ? ' main' : ''}">${photos(s)}
+      <span class="kick">${last ? 'Main event, ' : ''}${s.kind === 'match' ? `${FORMATS.find((f) => f[0] === s.format)[1]}${s.stip !== 'Normal' ? `, ${s.stip}` : ''}` : s.promo}</span><h3>${label}</h3>${tags ? `<div class="tags">${tags}</div>` : ''}
+      <div class="tools"><button type="button" class="icon-btn" data-move="-1" aria-label="Move up"${i ? '' : ' disabled'}>${ico(UP)}</button><button type="button" class="icon-btn" data-edit="${i}" aria-label="Edit ${esc(segNames(s))}">${ico(I.pen)}</button><button type="button" class="icon-btn dn" data-move="1" aria-label="Move down"${i < card.length - 1 ? '' : ' disabled'}>${ico(UP)}</button><button type="button" class="icon-btn" data-del aria-label="Remove">${ico(I.trash)}</button></div></article></li>`;
+  }
+  const UP = '<path d="M6 15l6-6 6 6"/>';
+
+  function notes() {
+    const out = [], count = {};
+    card.forEach((s) => s.kind === 'match' && s.sides.flat().forEach((id) => { count[id] = (count[id] || 0) + 1; }));
+    const twice = Object.keys(count).filter((id) => count[id] > 1);
+    if (twice.length) out.push(`${twice.map((id) => PEOPLE[id].name).join(', ')} ${twice.length > 1 ? 'wrestle' : 'wrestles'} more than once.`);
+    if (card.length && card[card.length - 1].kind === 'promo') out.push('The show closes with a promo.');
+    if (card.length && !card.some((s) => s.title)) out.push('No championship on the line.');
+    return out;
+  }
+  function render() {
+    renderChrome({ show, section: show ? 'Booking' : '' });
+    const list = ideas(), n = (k) => card.filter((s) => s.kind === k).length, used = new Set(card.flatMap((s) => s.sides.flat())), free = pool.filter((p) => !used.has(p.id)), warn = notes();
+    $('#page').innerHTML = `<div class="wrap head"><h1>Book ${esc(show ? show.name : ev.ple.name)}</h1><span class="meta">${fmtLong(ev.day)}${ev.night ? `, night ${ev.night}` : ''}<br>${statusOf(ev) === 'upcoming' ? inDays(ev.day) : 'Not on the schedule anymore'}</span>${card.length ? `<a ${soon} class="btn btn-accent cut-s">Record results ›</a>` : ''}</div>
+      ${list.length ? `<section class="wrap shelf" style="margin-top:26px" aria-labelledby="id-t"><div class="shelf-head"><h2 id="id-t">Ideas for the card</h2><span class="sub">From your stories, titles and tournaments</span>${arrows}</div><div class="ideas rail">${list.map((x, i) => `<button type="button" class="scene idea tex t-rival" data-idea="${i}">${versus(x.a, x.b)}${x.belt ? `<img class="belt" src="${esc(x.belt)}" alt="">` : ''}<span class="kick">${esc(x.kick)}</span><h3>${esc(x.title)}</h3><span class="meta">${esc(x.text)}</span></button>`).join('')}</div></section>` : ''}
+      <div class="wrap shelf cols"><section aria-labelledby="or-t"><div class="shelf-head"><h2 id="or-t">Running order</h2><span class="sub">${card.length > 1 ? 'Drag to reorder. The last match is the main event.' : ''}</span></div>
+        ${card.length ? `<ol class="order">${card.map(row).join('')}</ol>` : `<div class="empty"><b>The card is empty</b><p>Add a match or a promo${list.length ? ', or start from one of the ideas above' : ''}.</p></div>`}
+        <div class="adds"${card.length ? '' : ' style="margin-left:0"'}><button type="button" class="addx tex t-main" data-add="match">${ico(I.ring)}Add match</button><button type="button" class="addx tex t-story" data-add="promo">${ico(I.story)}Add promo</button></div></section>
+      <aside class="side"><section aria-label="Card summary"><div class="counts"><div><b>${n('match')}</b><span>${n('match') === 1 ? 'Match' : 'Matches'}</span></div><div><b>${n('promo')}</b><span>${n('promo') === 1 ? 'Promo' : 'Promos'}</span></div></div></section>
+        ${warn.length ? `<section aria-labelledby="no-t"><h2 id="no-t">Worth a look</h2><ul class="notes">${warn.map((w) => `<li>${ico(I.bell)}<span>${esc(w)}</span></li>`).join('')}</ul></section>` : ''}
+        <section aria-labelledby="fr-t"><h2 id="fr-t">Not on the card</h2>${free.length ? `<div class="free">${free.slice(0, 15).map((p) => `<button type="button" data-free="${p.id}" title="${esc(p.name)}" aria-label="Book ${esc(p.name)}">${face(p.id)}</button>`).join('')}</div>${free.length > 15 ? `<p class="meta" style="margin:8px 0 0">and ${free.length - 15} more</p>` : ''}` : `<p class="meta" style="margin:0">${pool.length ? 'Everyone is booked.' : 'This show has no roster yet.'}</p>`}</section></aside></div>`;
+    $$('[data-idea]').forEach((b) => b.onclick = () => open(list[b.dataset.idea].seg));
+    rails();
+  }
+  function move(from, to) { const [s] = card.splice(from, 1); card.splice(to, 0, s); keep(); render(); }
+  $('#page').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) { const hit = e.target.closest('.bout'); if (hit) { const i = +hit.parentElement.dataset.i; open(card[i], i); } return; }
+    const li = b.closest('[data-i]'), i = li ? +li.dataset.i : -1;
+    if (b.dataset.edit) open(card[+b.dataset.edit], +b.dataset.edit);
+    else if (b.dataset.move) { const to = i + +b.dataset.move; move(i, to); ($(`[data-i="${to}"] [data-move="${b.dataset.move}"]:not(:disabled)`) || $(`[data-i="${to}"] [data-edit]`)).focus(); }
+    else if ('del' in b.dataset) { const [gone] = card.splice(i, 1); keep(); render(); toast(`${esc(segNames(gone))} removed. <a href="#" id="undo">Undo</a>`); $('#undo').onclick = (x) => { x.preventDefault(); card.splice(i, 0, gone); keep(); render(); $('#toast').classList.remove('on'); }; }
+    else if (b.dataset.add) open({ kind: b.dataset.add });
+    else if (b.dataset.free) open({ kind: 'match', sides: [[b.dataset.free], []] });
+  });
+  let dragging = -1;
+  $('#page').addEventListener('dragstart', (e) => { const li = e.target.closest('[data-i]'); if (!li) return; dragging = +li.dataset.i; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); setTimeout(() => li.classList.add('drag')); });
+  $('#page').addEventListener('dragover', (e) => { const li = e.target.closest('[data-i]'); if (dragging < 0 || !li) return; e.preventDefault(); $$('.over').forEach((x) => x !== li && x.classList.remove('over')); if (+li.dataset.i !== dragging) li.classList.add('over'); });
+  $('#page').addEventListener('drop', (e) => { const li = e.target.closest('[data-i]'); if (dragging < 0 || !li) return; e.preventDefault(); const from = dragging; dragging = -1; move(from, +li.dataset.i); });
+  $('#page').addEventListener('dragend', () => { dragging = -1; $$('.drag, .over').forEach((x) => x.classList.remove('drag', 'over')); });
+
+  /* ── Editor: pick faces on one side, watch the match build on the other ── */
+  let ed, at0, gender, find;
+  function open(seg, index = -1) {
+    ed = { format: '1v1', promo: 'In-ring promo', stip: 'Normal', sides: [[], []], ...structuredClone(seg) }; at0 = index; find = '';
+    const first = ed.sides.flat()[0]; gender = first ? PEOPLE[first].gender : '';
+    fit(); links(index < 0); draw(); $('#ed').showModal(); railsIn();
+  }
+  // Keep everyone who still has a place when the format changes
+  function fit() { const all = ed.sides.flat(), keepSides = sizesOf(ed).map((n, i) => (ed.sides[i] || []).slice(0, n)); const left = all.filter((id) => !keepSides.flat().includes(id)); ed.sides = keepSides.map((x, i) => { while (x.length < sizesOf(ed)[i] && left.length) x.push(left.shift()); return x; }); }
+  // Links that stop being possible are dropped; new ones are suggested on their own
+  function links(suggest = true) {
+    const t = titlesFor(ed), s = storiesFor(ed);
+    if (!t.some((x) => x.id === ed.title)) ed.title = undefined;
+    if (!s.some((x) => x.name === ed.story)) ed.story = suggest ? s[0]?.name : undefined;
+    ed.tour = tourFor(ed) || undefined;
+    if (ed.sides.flat().includes(ed.runin)) ed.runin = undefined;
+    if (ed.kind === 'match' && !STIPS.find((x) => x[0] === ed.stip && (!x[2] || x[2].includes(ed.format)))) ed.stip = 'Normal';
+  }
+  const full = () => ed.sides.every((x, i) => x.length === sizesOf(ed)[i]);
+  const chips = (list, on, key) => `<div class="seg">${list.map(([id, label]) => `<button type="button" data-${key}="${esc(id)}" aria-pressed="${id === on}">${esc(label)}</button>`).join('')}</div>`;
+  const stake = (attr, on, art, title, text) => `<button type="button" class="stake" ${attr} aria-pressed="${!!on}">${art}<span><b>${esc(title)}</b><span class="meta">${esc(text)}</span></span><span class="tick">${ico(I.check)}</span></button>`;
+
+  function draw() {
+    const d = $('#ed'), tops = ['.ed-main', '.grid', '.ed-body', '.stips'].map((x) => [x, $(x, d)?.scrollTop || 0, $(x, d)?.scrollLeft || 0]);
+    const sizes = sizesOf(ed), match = ed.kind === 'match', chosen = ed.sides.flat(), t = titlesFor(ed), s = storiesFor(ed);
+    let target = true; // the first empty slot is the one the next pick fills
+    const elsewhere = new Set(card.filter((_, i) => i !== at0).flatMap((x) => x.sides.flat()));
+    const missing = sizes.reduce((a, b) => a + b, 0) - chosen.length;
+    d.innerHTML = `<div class="ed-top"><h2 id="ed-t">${at0 < 0 ? 'New' : 'Edit'} ${match ? 'match' : 'promo'}</h2>${chips([['match', 'Match'], ['promo', 'Promo']], ed.kind, 'kind')}<button type="button" class="icon-btn" data-close aria-label="Close">${ico(I.x)}</button></div>
+      <div class="ed-body"><div class="ed-main">
+        ${match ? chips(FORMATS, ed.format, 'format') : chips(PROMOS.map(([p]) => [p, p]), ed.promo, 'promo')}
+        <div class="preview tex ${match ? 't-main' : 't-story'}" aria-label="Who is in it">${sizes.map((n, i) => `<div class="corner-side">${Array.from({ length: n }, (_, k) => {
+          const id = ed.sides[i][k]; if (id) return `<button type="button" class="slot" data-out="${id}" aria-label="Remove ${esc(PEOPLE[id].name)}">${face(id, false)}<span>${esc(PEOPLE[id].name)}</span></button>`;
+          const now = target; target = false; return `<div class="slot none${now ? ' now' : ''}"><span>${now ? 'Pick next' : 'Open'}</span></div>`;
+        }).join('')}</div>`).join('')}${match && sizes.length === 2 ? '<span class="vs-art"></span>' : ''}</div>
+        ${match ? `<div class="opt"><h3>On the line</h3>${t.length ? `<div class="stakes">${t.map((x) => stake(`data-title="${x.id}"`, ed.title === x.id, x.img ? `<img src="${esc(x.img)}" alt="">` : ico(I.belt), shortTitle(x), x.holders.length ? `Held by ${x.holders.map((h) => PEOPLE[h].name).join(' and ')}` : 'Vacant, a champion is crowned')).join('')}</div>` : `<span class="meta">${full() ? 'None of these wrestlers can fight for a title in this match.' : 'Titles appear here once every place is filled.'}</span>`}</div>` : ''}
+        ${s.length || ed.tour ? `<div class="opt"><h3>Counts for</h3><div class="stakes">${s.map((x) => stake(`data-story="${esc(x.name)}"`, ed.story === x.name, ico(I.story), x.name, `Chapter ${x.chapters + 1} of this story`)).join('')}${ed.tour ? `<div class="stake" style="cursor:default">${ico(I.bracket)}<span><b>${esc(ed.tour)}</b><span class="meta">The result updates the bracket</span></span></div>` : ''}</div></div>` : ''}
+        ${match ? `<div class="opt"><h3>Stipulation</h3><div class="stips rail">${STIPS.filter((x) => !x[2] || x[2].includes(ed.format)).map(([name, img]) => `<button type="button" class="stip" data-stip="${esc(name)}" aria-pressed="${ed.stip === name}"><img src="${RAW_ASSETS}matchs-rules/rule-${img}.jpg" alt="" loading="lazy"><span>${esc(name)}</span></button>`).join('')}</div></div>
+        <label class="field"><span>Interference (optional)</span><select class="inp" id="runin"><option value="">Nobody</option>${pool.filter((p) => !chosen.includes(p.id)).map((p) => `<option value="${p.id}"${ed.runin === p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>` : ed.promo === 'Turn' && chosen[0] ? `<p class="help" style="margin:0">${esc(PEOPLE[chosen[0]].name)} goes from ${PEOPLE[chosen[0]].align} to ${PEOPLE[chosen[0]].align === 'face' ? 'heel' : 'face'} when you record the show.</p>` : ''}
+      </div>
+      <div class="picker"><input class="inp" id="find" type="search" placeholder="Search the roster" aria-label="Search the roster" value="${esc(find)}">${chips([['', 'All'], ['m', 'Men'], ['f', 'Women']], gender, 'gender')}<div class="grid">${pool.map((p) => `<button type="button" class="pk" data-pick="${p.id}" data-name="${esc(p.name.toLowerCase())}" data-g="${p.gender}" aria-pressed="${chosen.includes(p.id)}"${!chosen.includes(p.id) && !missing ? ' disabled' : ''}>${face(p.id)}<b>${esc(p.name)}</b>${elsewhere.has(p.id) ? '<small>On card</small>' : ''}</button>`).join('') || '<p class="meta">Nobody belongs to this show yet.</p>'}</div></div></div>
+      <div class="dlg-foot"><span class="meta" role="status">${missing ? `${plural(missing, 'place')} to fill` : esc(segNames(ed))}</span><button type="button" class="btn btn-ghost cut-s small" data-close>Cancel</button><button type="button" class="btn btn-accent cut-s small" id="save"${missing ? ' disabled' : ''}>${at0 < 0 ? 'Add to card' : 'Save changes'}</button></div>`;
+    tops.forEach(([x, y, l]) => { const el = $(x, d); if (el) { el.scrollTop = y; el.scrollLeft = l; } });
+    filter();
+  }
+  function filter() { $$('.pk').forEach((b) => { b.hidden = (gender && b.dataset.g !== gender) || !b.dataset.name.includes(find.trim().toLowerCase()); }); }
+  function railsIn() { const on = $('.stip[aria-pressed="true"]'); if (on) on.parentElement.scrollLeft = on.offsetLeft - 60; }
+  $('#ed').addEventListener('input', (e) => { if (e.target.id === 'find') { find = e.target.value; filter(); } });
+  $('#ed').addEventListener('change', (e) => { if (e.target.id === 'runin') ed.runin = e.target.value || undefined; });
+  $('#ed').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || 'close' in b.dataset) return;
+    const v = b.dataset, key = ['kind', 'format', 'promo', 'gender', 'pick', 'title', 'story', 'stip'].find((k) => k in v);
+    if (b.id === 'save') return commit();
+    if (v.out) { ed.sides = ed.sides.map((x) => x.filter((id) => id !== v.out)); links(); }
+    else if (key === 'kind' || key === 'format' || key === 'promo') { ed[key] = v[key]; fit(); links(); }
+    else if (key === 'gender') gender = v.gender;
+    else if (key === 'pick') {
+      if (ed.sides.flat().includes(v.pick)) ed.sides = ed.sides.map((x) => x.filter((id) => id !== v.pick));
+      else { const i = ed.sides.findIndex((x, n) => x.length < sizesOf(ed)[n]); ed.sides[i].push(v.pick); gender ||= PEOPLE[v.pick].gender; }
+      links();
+    } else if (key === 'title') ed.title = ed.title === v.title ? undefined : v.title;
+    else if (key === 'story') ed.story = ed.story === v.story ? undefined : v.story;
+    else if (key === 'stip') ed.stip = v.stip;
+    else return;
+    draw();
+    const again = v.out ? $(`[data-pick="${v.out}"]`) : $(`#ed [data-${key}="${CSS.escape(v[key])}"]`); again?.focus({ preventScroll: true });
+  });
+  function commit() {
+    const s = { id: ed.id || `n${Date.now()}`, kind: ed.kind, format: ed.format, promo: ed.promo, sides: ed.sides, stip: ed.stip, title: ed.kind === 'match' ? ed.title : undefined, story: ed.story, tour: ed.tour, runin: ed.kind === 'match' ? ed.runin : undefined };
+    if (at0 < 0) card.push(s); else card[at0] = s;
+    keep(); $('#ed').close(); render(); toast(`${esc(segNames(s))} ${at0 < 0 ? 'added to the card' : 'saved'}.`);
+  }
+  $('[data-fill]').onclick = () => { delete store.cards?.[ev.key]; save(); card = structuredClone(cardOf(ev)); card.forEach((s) => { s.story ||= storiesFor(s)[0]?.name; }); keep(); render(); };
+  $('[data-clear]').onclick = () => { card = []; keep(); render(); };
+  if (!store.cards?.[ev.key]) card.forEach((s) => { s.story = storiesFor(s)[0]?.name; });
+  render();
+</script>
+</body>
+</html>

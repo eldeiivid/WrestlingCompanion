@@ -110,7 +110,7 @@
     let main, what = '', status, bg;
     if (show) {
       const c = contentOf(show.id), last = c?.latest[0];
-      const card = !c || store.closed.some((k) => k.startsWith(show.id + '@')) || store.skipped.includes(`${show.id}@${START_TODAY + show.day}`) ? [] : CARD[show.id] || [];
+      const card = c || store.cards?.[ev.key] ? cardOf(ev) : [];
       main = c && (st === 'done' && last ? last : c.main);
       what = !c || st !== 'upcoming' ? '' : c.headline.join(' ');
       status = st === 'done' ? `Rated ${ratingOf(ev.key)}` : st === 'skipped' ? 'Skipped, still to record' : card.length ? `${plural(card.length, 'segment')} booked` : 'Nothing booked yet';
@@ -118,7 +118,8 @@
     } else {
       const bill = billOf(ev.ple.id); main = bill[0];
       what = main ? main.meta : '';
-      status = st === 'done' ? `Rated ${ratingOf(ev.key)}` : st === 'skipped' ? 'Skipped, still to record' : bill.length ? `${plural(bill.length, 'match', 'matches')} announced` : 'No matches yet';
+      const card = bill.length || store.cards?.[ev.key] ? cardOf(ev) : [];
+      status = st === 'done' ? `Rated ${ratingOf(ev.key)}` : st === 'skipped' ? 'Skipped, still to record' : card.length ? `${plural(card.length, 'segment')} booked` : 'No matches yet';
       bg = '<div class="bg tex t-main"></div>';
     }
     const art = show ? showLogo(show) : pleArt(ev.ple, 'logo');

@@ -147,7 +147,7 @@
     const target = ev.kind === 'show' ? link.dash(ev.show.id) : '';
     const acts = st === 'done' ? '<a href="#" data-soon class="link">See results ›</a>'
       : st === 'skipped' ? `<button class="btn btn-accent cut-s small" data-act="record" data-key="${esc(ev.key)}">Record results ›</button>`
-      : `<a href="#" data-soon class="btn btn-accent cut-s small">Book ${ev.kind === 'show' ? 'show' : 'PLE'} ›</a>${next ? `<button class="link" data-act="skip" data-key="${esc(ev.key)}">Skip</button>` : ''}`;
+      : `<a href="${link.book(ev.key)}" class="btn btn-accent cut-s small">Book ${ev.kind === 'show' ? 'show' : 'PLE'} ›</a>${next ? `<button class="link" data-act="skip" data-key="${esc(ev.key)}">Skip</button>` : ''}`;
     return `<article class="item ${ev.kind}" style="${evStyle(ev)}">${evArt(ev, 'logo lead')}
       <div><b class="t">${esc(ev.name)}</b><div class="meta">${text}</div></div>
       ${ev.kind === 'ple' ? `<div class="who">${ev.ple.shows.map(showOf).filter(Boolean).map((s) => showLogo(s)).join('')}</div>` : ''}

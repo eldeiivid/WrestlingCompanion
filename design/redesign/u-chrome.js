@@ -56,15 +56,17 @@ const versus = (a, b) => `<div class="photos${b ? ' is-vs' : ''}">${side(a)}${b 
 /* ── Navigation ── */
 // Three dashboards are being compared: remember which one the reviewer opened last
 const DASH = { a: 'u-dashboard.html', b: 'u-dashboard-b.html', c: 'u-dashboard-c.html' };
-const dashFile = () => DASH[sessionStorage.getItem('wb-dash')] || DASH.c;
-const link = { dash: (id) => `./${dashFile()}?show=${encodeURIComponent(id)}`, cal: './u-calendar.html', uni: './u-universe.html', setup: (id) => `./u-show-setup.html?show=${encodeURIComponent(id)}` };
+const dashFile = () => DASH[sessionStorage.getItem('wb-dash')] || DASH.c; // C is the approved one
+const link = { dash: (id) => `./${dashFile()}?show=${encodeURIComponent(id)}`, cal: './u-calendar.html', book: (key) => `./u-booking.html?event=${encodeURIComponent(key)}`, uni: './u-universe.html', setup: (id) => `./u-show-setup.html?show=${encodeURIComponent(id)}` };
+// Booking opens the next show of that brand
+const bookOf = (id) => { const ev = nextEvent((e) => e.kind === 'show' && e.show.id === id); return ev ? link.book(ev.key) : ''; };
 const SECTIONS = {
   universe: () => [
     ['Home', link.uni, I.universe], ['Calendar', link.cal, I.cal], ['Wrestlers', '', I.people], ['Titles', '', I.belt], ['Stories', '', I.story],
     ['Stables', '', I.group], ['Tournaments', '', I.bracket], ['Record Book', '', I.trophy], ['PLE history', '', I.clock],
   ],
   show: (id) => [
-    ['Home', link.dash(id), I.ring], ['Roster', '', I.people], ['Titles', '', I.belt], ['Booking', '', I.book],
+    ['Home', link.dash(id), I.ring], ['Roster', '', I.people], ['Titles', '', I.belt], ['Booking', bookOf(id), I.book],
     ['Results', '', I.bell], ['History', '', I.clock], ['Setup', link.setup(id), I.gear],
   ],
 };
@@ -75,6 +77,8 @@ function renderChrome({ show = null, section, preview = false }) {
   const sections = show && !preview ? SECTIONS.show(show.id) : show ? [['New show', '#', I.plus]] : SECTIONS.universe();
   const next = nextEvent();
   const order = [...store.shows].sort((a, b) => a.day - b.day);
+  const bookTo = show ? bookOf(show.id) : next ? link.book(next.key) : '';
+  const bookHref = bookTo && !preview ? `href="${bookTo}"` : 'href="#" data-soon';
   const bookLabel = next ? (next.kind === 'show' ? next.show.name : next.ple.name) : 'the next show';
   $('#chrome').innerHTML = `
     <header class="top">
@@ -91,12 +95,12 @@ function renderChrome({ show = null, section, preview = false }) {
       </div>
       <div class="sub-bar">
         <nav class="sections" aria-label="${show ? esc(show.name || 'New show') : 'Universe'} sections">${sections.map((x) => navLink(x, section)).join('')}</nav>
-        ${preview ? '' : `<a href="#" data-soon class="btn btn-accent cut-s cta">Book ${esc(show ? show.name : bookLabel)} ›</a>`}
+        ${preview || section === 'Booking' ? '' : `<a ${bookHref} class="btn btn-accent cut-s cta">Book ${esc(show ? show.name : bookLabel)} ›</a>`}
       </div>
     </header>
     <nav class="tabbar" aria-label="Main sections">
       ${sections.slice(0, 2).map(([l, h, i]) => `<a href="${h || '#'}"${h ? '' : ' data-soon'}${l === section ? ' aria-current="page"' : ''}>${ico(i)}${l}</a>`).join('')}
-      <a href="#" data-soon class="book"><span class="fab">${ico(I.book)}</span>Book</a>
+      <a ${bookHref} class="book"><span class="fab">${ico(I.book)}</span>Book</a>
       ${sections.length > 2 ? (([l, h, i]) => `<a href="${h || '#'}" data-soon>${ico(i)}${l}</a>`)(sections[2]) : '<span></span>'}
       <button type="button" id="more-btn" aria-haspopup="dialog">${ico(I.more)}More</button>
     </nav>
@@ -119,7 +123,7 @@ const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? '
 // Arrows only appear when the row has more than it can show
 function rails() {
   $$('.rail').forEach((rail) => {
-    const box = $('.arrows', rail.closest('section')); if (!box) return;
+    const box = rail.closest('section')?.querySelector('.arrows'); if (!box) return;
     const sync = () => {
       box.hidden = rail.scrollWidth <= rail.clientWidth + 2;
       box.children[0].disabled = rail.scrollLeft < 4; box.children[1].disabled = rail.scrollLeft + rail.clientWidth > rail.scrollWidth - 4;

@@ -188,7 +188,7 @@ Face/heel se adelantó a la fase 1 para no perder historial de turns antes de qu
 - El **calendario** es una pantalla central del modo.
 - El dashboard de show sustituye los recursos por historias activas, torneos en curso, próximo PLE y campeones.
 
-**Prototipos (23 de diciembre de 2026), sin aprobar todavía por el propietario:** `design/redesign/u-dashboard.html` (versión A), `u-dashboard-c.html` (versión C, pedida por el propietario el 23 de diciembre: la A con carruseles más la cartelera y los pendientes de la B), `u-dashboard-b.html` (versión B, más compacta y con pendientes del show), `u-universe.html` (inicio del universo), `u-calendar.html` y `u-show-setup.html`, con `u-data.js`, `u-chrome.js` y `u-shared.css` compartidos. Los datos son inventados, las fechas de los PLEs son provisionales y los cambios se guardan solo en el navegador.
+**Prototipos (23 de diciembre de 2026).** Aprobados por el propietario ese día: el inicio del universo (`u-universe.html`) y el dashboard de show, versión C (`u-dashboard-c.html`). Sin aprobación expresa: calendario, configuración de show y booking (`u-booking.html`). Archivos en `design/redesign/`: `u-dashboard.html` (versión A, descartada), `u-dashboard-c.html` (versión C, pedida por el propietario el 23 de diciembre: la A con carruseles más la cartelera y los pendientes de la B), `u-dashboard-b.html` (versión B, descartada), `u-universe.html` (inicio del universo), `u-calendar.html` y `u-show-setup.html`, con `u-data.js`, `u-chrome.js` y `u-shared.css` compartidos. Los datos son inventados, las fechas de los PLEs son provisionales y los cambios se guardan solo en el navegador.
 
 Propuestas que aparecen en ellos y no estaban acordadas:
 
@@ -196,7 +196,10 @@ Propuestas que aparecen en ellos y no estaban acordadas:
 - el nivel universo tiene su propio **inicio**, separado del calendario, con la semana como carteles de cada show. El propietario pidió no repetir la semana: el header solo navega entre shows, sin días, y el dashboard del show (versión C) ya no la incluye;
 - el dashboard del show incluye un resumen del **roster**;
 - el calendario tiene vista de **mes y de año**;
-- un campeonato puede quedar **inactivo**, sin show.
+- un campeonato puede quedar **inactivo**, sin show;
+- el booking no tiene límites ni paso de confirmación: avisa si alguien lucha más de una vez, si no hay título en juego o si el show cierra con una promo;
+- el booking propone combates a partir de historias, torneos y títulos sin defensa, y sugiere solo la historia o el torneo para el que cuenta cada segmento;
+- los formatos y estipulaciones del booking se tomaron de MyGM; falta confirmar la lista de Universe.
 
 ## Reutilización de MyGM
 

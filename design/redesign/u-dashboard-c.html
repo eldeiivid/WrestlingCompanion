@@ -36,6 +36,7 @@
   .segs button { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 10px; height: 62px; padding: 0 12px 0 0; border: 0; border-radius: 3px; overflow: hidden; background: rgba(24,26,34,.9); color: var(--muted); text-align: left; font: italic 800 17px/1.05 var(--display); text-transform: uppercase; cursor: pointer; }
   .segs button:hover { color: var(--text); background: #262934; } .segs [aria-pressed="true"], .segs [aria-pressed="true"]:hover { background: var(--accent-fill); color: var(--accent-on); }
   .segs button:focus-visible { outline-offset: -3px; }
+  .segs .nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .segs small { display: block; margin-bottom: 2px; font: 400 12px var(--body); text-transform: none; }
   .segs .th { display: flex; height: 62px; } .segs .th img { flex: 1; width: 100%; min-width: 0; height: 100%; object-fit: cover; object-position: top; }
   .shelf.first { margin-top: 26px; }
@@ -154,7 +155,6 @@
 <body>
 <div class="proto" role="group" aria-label="Prototype controls">
   <span>Prototype:</span>
-  <button type="button" data-version="a" aria-pressed="false">Version A</button><button type="button" data-version="b" aria-pressed="false">Version B</button><button type="button" data-version="c" aria-pressed="true">Version C</button>
   <button type="button" data-state="live" aria-pressed="true">Universe in progress</button>
   <button type="button" data-state="first" aria-pressed="false">First week</button>
   <button type="button" data-sim>Simulate closing the next show</button>
@@ -173,14 +173,14 @@
   // With no show in the address, open the nearest one, as agreed
   let showId = showOf(asked)?.id || nextEvent((e) => e.kind === 'show')?.show.id || store.shows[0].id;
 
-  const segs = (show, c) => (c && !store.closed.some((k) => k.startsWith(show.id + '@')) && !store.skipped.includes(`${show.id}@${START_TODAY + show.day}`) ? CARD[show.id] || [] : []);
+  const segs = (c, ev) => (c || store.cards?.[ev?.key] ? cardRows(ev) : []);
   let seg = 0; // segment of the card shown in the hero
 
   // The hero is a carousel of the card: the first slide is the headline, the rest are the booked segments
   function slide(show, c, ev, card) {
     const [kind, , a, b] = card[seg] || ['', '', c?.main.a, c?.main.b];
-    const title = !c ? `${esc(show.name)}<span>Opening night</span>` : seg === 0 ? `${c.headline[0]}<span>${c.headline[1]}</span>` : `${names(a)}<span>${b ? `${kind === 'Match' ? 'vs' : 'and'} ${names(b)}` : 'has the mic'}</span>`;
-    const text = !card.length ? `${c ? esc(c.line) + ' ' : ''}Nothing on the card yet.` : seg === 0 ? esc(c.line) : `${kind} ${card.slice(0, seg + 1).filter((x) => x[0] === kind).length} of ${card.filter((x) => x[0] === kind).length} on the card.`;
+    const title = !c && !a ? `${esc(show.name)}<span>Opening night</span>` : seg === 0 && (!card.length || (c && a[0] === c.main.a[0] && b?.[0] === c.main.b[0])) ? `${c.headline[0]}<span>${c.headline[1]}</span>` : `${names(a)}<span>${b ? `${kind === 'Match' ? 'vs' : 'and'} ${names(b)}` : 'has the mic'}</span>`;
+    const text = !card.length ? `${c ? esc(c.line) + ' ' : ''}Nothing on the card yet.` : seg === 0 && c && a[0] === c.main.a[0] ? esc(c.line) : `${kind} ${card.slice(0, seg + 1).filter((x) => x[0] === kind).length} of ${card.filter((x) => x[0] === kind).length} on the card.`;
     return `${a ? `<div class="fighters${b ? '' : ' solo'}" aria-hidden="true">${a.map((id) => face(id, false)).join('')}${b ? `${b.map((id) => face(id, false)).join('')}<span class="vs-art"></span>` : ''}</div>` : ''}
       <div class="wrap stage-in"><div class="copy" aria-live="polite"><span class="eyebrow">${ev ? `${nextEvent()?.key === ev.key ? 'Up next' : inDays(ev.day)} · ${fmtLong(ev.day)}` : 'No shows left this year'}</span><h1 id="stage-title"${seg ? ' class="long"' : ''}>${title}</h1><p>${text}</p></div></div>`;
   }
@@ -188,8 +188,8 @@
     const first = nextEvent(), isNext = first && ev && first.key === ev.key;
     return `<section class="stage${show.bg ? '' : ' plain'}" aria-labelledby="stage-title"><div class="bg${show.bg ? '' : ' tex t-story'}"></div>
       <div id="slide">${slide(show, c, ev, card)}</div>
-      <div class="wrap stage-foot">${ev ? `<div class="acts"><a ${soon} class="btn btn-accent cut-s">${card.length ? 'Continue booking' : 'Start booking'} ›</a>${isNext ? `<button type="button" class="btn btn-ghost cut-s" id="ask-skip">${ico(I.skip)}Skip show</button>` : `<a class="btn btn-ghost cut-s" href="${first.kind === 'show' ? link.dash(first.show.id) : link.cal}">${esc(first.name)} is first ›</a>`}</div>` : ''}
-      ${card.length ? `<div class="segs" role="group" aria-label="Segments on the card">${card.map(([kind, text, a, b], i) => `<button type="button" data-seg="${i}" aria-pressed="${i === seg}"><span class="th">${[...a, ...(b || [])].map((id) => face(id)).join('')}</span><span><small>${kind}</small>${esc(text)}</span></button>`).join('')}</div>` : ''}</div></section>`;
+      <div class="wrap stage-foot">${ev ? `<div class="acts"><a href="${link.book(ev.key)}" class="btn btn-accent cut-s">${card.length ? 'Continue booking' : 'Start booking'} ›</a>${isNext ? `<button type="button" class="btn btn-ghost cut-s" id="ask-skip">${ico(I.skip)}Skip show</button>` : `<a class="btn btn-ghost cut-s" href="${first.kind === 'show' ? link.dash(first.show.id) : link.cal}">${esc(first.name)} is first ›</a>`}</div>` : ''}
+      ${card.length ? `<div class="segs" role="group" aria-label="Segments on the card">${card.map(([kind, text, a, b], i) => `<button type="button" data-seg="${i}" aria-pressed="${i === seg}"><span class="th">${[...a, ...(b || [])].map((id) => face(id)).join('')}</span><span><small>${kind}</small><span class="nm">${esc(text)}</span></span></button>`).join('')}</div>` : ''}</div></section>`;
   };
 
   const todo = (list) => `<section class="wrap shelf first" aria-labelledby="td-t"><div class="shelf-head"><h2 id="td-t">Still to do</h2><span class="sub">${list.length ? `${list.length} before the next show` : 'Everything is ready for the next show'}</span>${arrows}</div>${list.length ? `<ul class="rail todo" aria-labelledby="td-t">${list.map((t) => `<li><a ${t.href ? `href="${esc(t.href)}"` : soon}><span class="g">${t.art}</span><span><b>${esc(t.title)}</b><span class="meta">${esc(t.text)}</span></span></a></li>`).join('')}</ul>` : ''}</section>`;
@@ -271,7 +271,7 @@
     renderChrome({ show, section: 'Home' });
     const c = state === 'live' ? SHOW_CONTENT[show.id] : null;
     const ev = nextEvent((e) => e.kind === 'show' && e.show.id === show.id);
-    const card = segs(show, c); if (seg >= card.length) seg = 0;
+    const card = segs(c, ev); if (seg >= card.length) seg = 0;
     $('#page').innerHTML = hero(show, c, ev, card) + todo(todos(show, c, ev, card)) + champions(show) + road(show) + stories(c) + tournament(c) + latest(show, c) + roster(show)
       + `<dialog id="skip" aria-labelledby="skip-t"><span class="grab"></span><div class="dlg-head"><h2 id="skip-t">Skip this ${esc(show.name)}?</h2><button class="icon-btn" data-close aria-label="Close">${ico(I.x)}</button></div><div class="dlg-body"><p class="meta" style="margin:0;font-size:15px">It stays on the calendar with no segments and the date moves to the next show. You can record it later.</p></div><div class="dlg-foot"><button class="btn btn-ghost cut-s small push" data-close>Keep it</button><button class="btn btn-accent cut-s small" id="do-skip">Skip show</button></div></dialog>`;
     const go = (i) => {
