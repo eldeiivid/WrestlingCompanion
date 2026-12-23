@@ -20,12 +20,12 @@
   .recs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; } .recs li { scroll-margin-top: 130px; }
 
   /* A segment at rest: who, what happened, and a photo of each side with the loser faded */
-  .bout { width: 100%; height: 124px; padding: 14px 20px; border: 0; justify-content: center; align-items: flex-start; color: inherit; text-align: left; cursor: pointer; }
-  .bout::before { background: linear-gradient(90deg, var(--card) 36%, color-mix(in srgb, var(--card) 40%, transparent) 62%, transparent); }
+  .bout { width: 100%; height: 144px; padding: 14px 20px; border: 0; justify-content: center; align-items: flex-start; color: inherit; text-align: left; cursor: pointer; }
+  .bout::before { background: linear-gradient(270deg, transparent 400px, var(--card) max(640px, 66%)); }
   button.bout:hover { filter: brightness(1.18); }
-  .bout .photos { inset: 0 110px 0 48%; } .bout .photos.many { left: 40%; } .bout .vs-art { width: 56px; height: 68px; top: 55%; }
+  .bout .photos { inset: 0 90px 0 auto; width: min(50%, 400px); } .bout .photos.many { width: min(56%, 520px); } .bout .vs-art { width: 56px; height: 68px; top: 55%; }
   .bout .photos:not(.is-vs):not(.many) { overflow: hidden; -webkit-mask-image: linear-gradient(0deg, transparent, #000 45%); mask-image: linear-gradient(0deg, transparent, #000 45%); } .bout .photos:not(.is-vs):not(.many) img { height: 165%; object-fit: contain; -webkit-mask-image: none; mask-image: none; }
-  .bout .ph { transition: opacity .25s, filter .25s; } .bout .ph.lost { opacity: .38; filter: grayscale(1); }
+  .bout .ph { transition: opacity .25s, filter .25s; } .bout .ph.lost { filter: grayscale(1) brightness(.6); }
   .bout h3 { max-width: 58%; font-size: 24px; } .bout h3 i, .open-top h3 i { color: var(--muted); }
   .line { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; max-width: 62%; font-size: 13px; color: var(--muted); } .line span { display: inline-flex; align-items: center; gap: 6px; } .line img { height: 17px; } .line .ico { width: 14px; height: 14px; color: var(--accent-text); } .line .st { color: var(--text); font-weight: 600; }
   .state { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); padding: 9px 14px; background: rgba(12,13,18,.9); font: 700 15px/1 var(--display); text-transform: uppercase; } .state.ok { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; background: var(--accent-fill); color: var(--accent-on); }
@@ -62,13 +62,13 @@
   .recap { position: relative; isolation: isolate; overflow: hidden; display: grid; align-content: end; gap: 10px; min-height: 340px; margin-top: 22px; padding: 26px 30px; border-radius: 4px; } .recap::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, var(--card) 24%, color-mix(in srgb, var(--card) 35%, transparent) 58%, transparent), linear-gradient(0deg, var(--card), transparent 40%); }
   .recap .ph { position: absolute; z-index: -2; inset: 16px 5% 0 auto; width: 46%; display: flex; justify-content: center; } .recap .ph img { height: 100%; min-width: 0; object-fit: contain; object-position: bottom; } .recap .duo img + img { margin-left: -20%; }
   .recap h2 { margin: 0; max-width: 60%; font: italic 800 clamp(34px, 4.4vw, 58px)/.9 var(--display); text-transform: uppercase; } .recap .big { margin-top: 8px; }
-  .changes { grid-auto-columns: minmax(270px, 1fr); gap: 12px; } .change { height: 250px; padding: 16px; } .change .photos { inset: 0 0 34%; } .change .photos:not(.is-vs) img { object-fit: contain; } .change h3 { font-size: 23px; } .change .corner { position: absolute; top: 12px; left: 14px; height: 36px; max-width: 90px; object-fit: contain; filter: drop-shadow(0 3px 8px #000); }
+  .changes { grid-auto-columns: minmax(270px, 1fr); gap: 12px; } .change { height: 270px; padding: 16px; } .change .photos { inset: 0 0 34%; } .change .photos:not(.is-vs) img { object-fit: contain; } .change h3 { font-size: 23px; } .change .corner { position: absolute; top: 12px; left: 14px; height: 36px; max-width: 90px; object-fit: contain; filter: drop-shadow(0 3px 8px #000); }
   .closing { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 14px 20px; margin-top: 26px; } .closing p { flex: 1; min-width: 260px; margin: 0; font-size: 15px; }
 
   @media (max-width: 1199px) { .cols { grid-template-columns: 1fr; } .side { position: static; } }
   @media (max-width: 767px) {
     .head .link { margin: 4px 0 0; } .steps button { grid-template-columns: minmax(0, 1fr); padding: 10px 14px; min-height: 66px; } .steps button + button { padding-left: 28px; } .steps .n { display: none; } .steps b { font-size: 19px; }
-    .bout { height: 224px; padding: 14px; justify-content: flex-end; } .bout::before { background: linear-gradient(0deg, var(--card) 30%, color-mix(in srgb, var(--card) 30%, transparent) 60%, transparent); } .bout .photos, .bout .photos.many { inset: 0 0 38%; } .bout h3, .line { max-width: none; } .bout h3 { font-size: 23px; } .state { top: 12px; right: 12px; transform: none; }
+    .bout { height: 224px; padding: 14px; justify-content: flex-end; } .bout::before { background: linear-gradient(0deg, var(--card) 30%, color-mix(in srgb, var(--card) 30%, transparent) 60%, transparent); } .bout .photos, .bout .photos.many { inset: 0 0 38%; width: auto; } .bout h3, .line { max-width: none; } .bout h3 { font-size: 23px; } .state { top: 12px; right: 12px; transform: none; }
     .open-top { padding: 16px 16px 12px; } .open-top h3 { font-size: 27px; } .form { padding: 6px 16px 18px; } .win { height: 196px; padding: 12px; } .win b { font-size: 21px; } .win-row.many { grid-template-columns: 1fr 1fr; } .win .belt { height: 26px; }
     .star { width: 42px; height: 42px; } .panel { grid-template-columns: 52px minmax(0, 1fr) auto; padding: 12px; gap: 8px 12px; } .panel > img { width: 52px; } .panel .wide { grid-column: 1 / -1; } .form-foot .btn, .closing .btn { width: 100%; justify-content: center; }
     .recap { min-height: 400px; padding: 18px 16px; } .recap::before { background: linear-gradient(0deg, var(--card) 30%, transparent 72%); } .recap .ph { inset: 10px 0 34%; width: auto; } .recap h2 { max-width: none; } .recap .big { font-size: 60px; } .changes { grid-auto-columns: 78%; }
@@ -150,7 +150,7 @@
     const facts = still && closed ? [] : changesOf(s).map((x) => `<span>${art(x)}${esc(x.title)}</span>`);
     return `<${tag} ${still ? '' : `type="button" data-open="${i}"`} class="scene bout tex ${sceneOf(s)}"${still ? ' style="cursor:default"' : ''}>${sidePhotos(s)}<span class="kick">${kickOf(s, i)}</span><h3>${headline(s)}</h3>
       <span class="line">${r.win === 'draw' ? '<span class="st">Draw</span>' : r.win === 'nc' ? '<span class="st">No contest</span>' : ''}${r.stars ? `<span class="st">★ ${r.stars} ${RATINGS[r.stars]}</span>` : ''}${facts.join('')}</span>
-      ${still ? '' : done ? `<span class="state ok">${ico(s.kind === 'promo' ? I.story : I.check)}</span>` : '<span class="state cut-s">Record</span>'}</${tag}>`;
+      ${still ? '' : done ? `<span class="state ok">${ico(I.check)}</span>` : '<span class="state cut-s">Record</span>'}</${tag}>`;
   }
   function form(s, i) {
     const r = of(s), t = s.title && titleOf(s.title), tc = titleChange(s), story = s.story && stories.find((x) => x.name === s.story), last = i === card.length - 1;

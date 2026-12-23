@@ -14,7 +14,7 @@
 
   /* ── Ideas ── */
   .ideas { grid-auto-columns: minmax(300px, 1fr); gap: 12px; }
-  .idea { height: 176px; padding: 14px 16px; border: 0; color: inherit; text-align: left; cursor: pointer; transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
+  .idea { height: 216px; padding: 14px 16px; border: 0; color: inherit; text-align: left; cursor: pointer; transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
   .idea .photos { inset: 0 0 34%; } .idea .photos:not(.is-vs) { inset: 0 6% 0 auto; width: 210px; } .idea h3 { font-size: 21px; } .idea .vs-art { width: 50px; height: 60px; }
   .idea .belt { position: absolute; top: 14px; left: 14px; height: 34px; width: auto; filter: drop-shadow(0 3px 8px #000); }
   @media (hover: hover) { .idea:hover { transform: translateY(-4px); box-shadow: 0 20px 40px -20px var(--accent-soft); } }
@@ -26,8 +26,8 @@
   .seg-row .num { font: italic 800 34px/1 var(--display); color: #4c5060; }
   .seg-row.drag { opacity: .35; } .seg-row.over .bout { box-shadow: 0 0 0 3px var(--accent-text); }
   .bout { height: 138px; padding: 16px 20px; justify-content: center; align-items: flex-start; cursor: grab; }
-  .bout::before { background: linear-gradient(90deg, var(--card) 34%, color-mix(in srgb, var(--card) 40%, transparent) 60%, transparent); }
-  .bout .photos { inset: 0 118px 0 46%; } .bout .photos.many { left: 40%; } .bout .vs-art { width: 60px; height: 74px; top: 55%; }
+  .bout::before { background: linear-gradient(270deg, transparent 400px, var(--card) max(640px, 66%)); }
+  .bout .photos { inset: 0 110px 0 auto; width: min(50%, 400px); } .bout .photos.many { width: min(56%, 520px); } .bout .vs-art { width: 60px; height: 74px; top: 55%; }
   /* One wrestler: a normal sized portrait instead of a giant face */
   .bout .photos:not(.is-vs):not(.many) { overflow: hidden; -webkit-mask-image: linear-gradient(0deg, transparent, #000 45%); mask-image: linear-gradient(0deg, transparent, #000 45%); }
   .bout .photos:not(.is-vs):not(.many) img { height: 165%; object-fit: contain; -webkit-mask-image: none; mask-image: none; }
@@ -84,7 +84,7 @@
     .ideas { grid-auto-columns: 78%; }
     .seg-row { grid-template-columns: 1fr; } .seg-row .num { position: absolute; z-index: 2; margin: 10px 0 0 14px; align-self: start; font-size: 22px; color: var(--text); } .seg-row { position: relative; }
     .bout, .bout.main { height: 256px; padding: 14px; justify-content: flex-end; } .bout::before { background: linear-gradient(0deg, var(--card) 34%, color-mix(in srgb, var(--card) 30%, transparent) 62%, transparent); }
-    .bout .photos, .bout .photos.many { inset: 0 0 42%; } .bout .photos:not(.is-vs):not(.many) img { height: 135%; } .bout h3, .bout.main h3 { max-width: none; font-size: 23px; } .tags { max-width: none; } .tools { position: relative; inset: auto; transform: none; display: flex; align-self: flex-end; margin-top: 2px; }
+    .bout .photos, .bout .photos.many { inset: 0 0 42%; width: auto; } .bout .photos:not(.is-vs):not(.many) img { height: 135%; } .bout h3, .bout.main h3 { max-width: none; font-size: 23px; } .tags { max-width: none; } .tools { position: relative; inset: auto; transform: none; display: flex; align-self: flex-end; margin-top: 2px; }
     .adds { margin-left: 0; } .addx { padding: 0 14px; font-size: 19px; gap: 10px; } .free { grid-template-columns: repeat(5, 1fr); }
     #ed, #pk { width: 100%; height: 94dvh; } .ed-head { height: 224px; padding: 22px 16px 14px; } .ed-head h2 { font-size: 30px; max-width: 74%; } .ed-head .meta { max-width: none; } .ed-head .photos { inset: 0 0 20px 26%; } .ed-head .photos.one { width: 58%; right: 0; } .ed-head .vs-art { width: 62px; height: 76px; }
     .ed-head::before { background: linear-gradient(0deg, var(--card) 14%, color-mix(in srgb, var(--card) 40%, transparent) 60%, transparent); }
