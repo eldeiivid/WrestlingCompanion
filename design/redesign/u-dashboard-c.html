@@ -41,17 +41,23 @@
   .segs small { display: block; margin-bottom: 2px; font: 400 12px var(--body); text-transform: none; }
   .segs .th { display: flex; height: 62px; } .segs .th img { flex: 1; width: 100%; min-width: 0; height: 100%; object-fit: cover; object-position: top; }
   .shelf.first { margin-top: 26px; }
-  /* Rows that slide */
-  .rail { display: grid; grid-auto-flow: column; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding: 4px 0; } .rail::-webkit-scrollbar { display: none; } .rail > * { scroll-snap-align: start; }
+  /* Rows that slide. The extra padding, cancelled by the margin, leaves room for the hover glow that overflow would cut */
+  .rail { display: grid; grid-auto-flow: column; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin: -8px -24px -56px; padding: 8px 24px 56px; scroll-padding-inline: 24px; } .rail::-webkit-scrollbar { display: none; } .rail > * { scroll-snap-align: start; }
+  @media (hover: hover) {
+    .rail > :hover, .latest > :hover { z-index: 1; }
+    .side-card, .todo a { transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s, background .25s; }
+    .side-card:hover, .todo a:hover { transform: translateY(-4px); box-shadow: 0 20px 40px -20px var(--accent-soft); }
+  }
   .arrows { display: flex; gap: 6px; align-self: center; } .arrows[hidden] { display: none; } .shelf-head > .sub + .arrows { margin-left: auto; }
   .arrows button { width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255,255,255,.09); color: var(--text); font: 700 24px/1 var(--display); cursor: pointer; } .arrows button:hover { background: var(--accent-fill); color: var(--accent-on); } .arrows button:disabled { opacity: .3; pointer-events: none; }
-  .todo { list-style: none; margin: 0; grid-auto-columns: minmax(262px, 1fr); gap: 10px; }
-  .todo a { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 12px; height: 100%; min-height: 82px; padding: 10px 14px 10px 12px; border-radius: 4px; background: rgba(255,255,255,.05); } .todo a:hover { background: rgba(255,255,255,.1); }
+  .todo { list-style: none; grid-auto-columns: minmax(262px, 1fr); gap: 10px; }
+  .todo li { position: relative; }
+  .todo a { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 12px; height: 100%; min-height: 82px; padding: 10px 14px 10px 12px; border-radius: 4px; background: #14151b; } .todo a:hover { background: #20222b; }
   .todo .g { display: flex; align-items: center; justify-content: center; height: 58px; overflow: hidden; color: var(--accent-text); } .todo .g img { flex: 1; min-width: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; } .todo .g .belt, .todo .g .logo { object-fit: contain; object-position: center; } .todo .g .logo { height: 34px; } .todo .g .wordmark { height: auto; font-size: 14px; white-space: normal; } .todo .g .ico { width: 34px; height: 34px; }
   .todo b { display: block; margin-bottom: 2px; font: italic 800 19px/1.05 var(--display); text-transform: uppercase; } .todo .meta { font-size: 13px; line-height: 1.35; }
 
   /* ── Road to the PLE ── */
-  .road { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; }
+  .road { position: relative; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; }
   .road-info { justify-content: space-between; min-height: 290px; }
   .road-info::before { background: linear-gradient(180deg, color-mix(in srgb, var(--card) 45%, transparent), var(--card)); }
   .road-info .ple-logo { max-width: 200px; max-height: 110px; object-fit: contain; object-position: left; filter: drop-shadow(0 6px 16px #000); }
@@ -60,6 +66,7 @@
   .logos { display: flex; align-items: center; gap: 12px; }
   .logos .logo { height: 24px; width: auto; }
   .bill { grid-auto-columns: 330px; gap: 14px; }
+  @media (min-width: 1200px) { .bill.rail { margin-left: -14px; padding-left: 14px; scroll-padding-left: 14px; } } /* stop at the PLE card beside it */
   .bill .scene { min-height: 290px; padding: 16px; }
   .bill h3 { font-size: 24px; }
   .bill .open { align-items: flex-start; justify-content: center; gap: 10px; background: rgba(255,255,255,.04); }
