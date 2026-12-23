@@ -67,6 +67,7 @@
   .slot-w { position: relative; } .slot-w .icon-btn { position: absolute; right: 4px; top: 18px; background: none; color: var(--muted); }
   .stips { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; } .stip { position: relative; aspect-ratio: 16 / 10; padding: 0; border: 0; border-radius: 4px; overflow: hidden; background: #181a21; color: var(--text); cursor: pointer; text-align: left; } .stip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .stip span { position: absolute; inset: auto 0 0; padding: 30px 12px 10px; background: linear-gradient(0deg, #07080b, transparent); font: italic 800 18px/1 var(--display); text-transform: uppercase; } .stip:hover img { filter: brightness(1.2); }
   .stip[aria-pressed="true"] span { background: var(--accent-fill); color: var(--accent-on); padding-top: 9px; }
+  .stip-now { display: grid; grid-template-columns: 124px minmax(0, 1fr) auto; align-items: center; gap: 16px; width: 100%; height: 76px; padding: 0 18px 0 0; border: 0; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,.055); color: var(--text); text-align: left; cursor: pointer; } .stip-now:hover { background: rgba(255,255,255,.12); } .stip-now:focus-visible { outline-offset: -2px; } .stip-now img { width: 100%; height: 76px; object-fit: cover; } .stip-now b { font: italic 800 20px/1 var(--display); text-transform: uppercase; }
   .stakes { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; } .stake { display: grid; grid-template-columns: 70px minmax(0, 1fr) 18px; align-items: center; gap: 12px; min-height: 70px; padding: 8px 14px 8px 10px; border: 0; border-radius: 4px; background: rgba(255,255,255,.055); color: var(--text); text-align: left; cursor: pointer; } button.stake:hover { background: rgba(255,255,255,.11); } .stake > img { width: 70px; max-height: 48px; object-fit: contain; } .stake > .ico { width: 28px; height: 28px; justify-self: center; color: var(--accent-text); } .stake b { display: block; font: italic 800 18px/1.05 var(--display); text-transform: uppercase; } .stake .tick { visibility: hidden; width: 18px; }
   .stake[aria-pressed="true"] { background: var(--accent-fill); color: var(--accent-on); } .stake[aria-pressed="true"] .meta, .stake[aria-pressed="true"] .ico { color: inherit; } .stake[aria-pressed="true"] .tick { visibility: visible; }
   .two-up { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } textarea.inp { height: 76px; padding-top: 12px; resize: vertical; }
@@ -181,9 +182,9 @@
   $('#page').addEventListener('dragend', () => { dragging = -1; $$('.drag, .over').forEach((x) => x.classList.remove('drag', 'over')); });
 
   /* ── Editor ── */
-  let ed, at0, group, gender = '', find = '', slotAt = null;
+  let ed, at0, stipOpen = false, group, gender = '', find = '', slotAt = null;
   function open(seg, index = -1) {
-    ed = { format: '1v1', promo: 'In-ring promo', stip: 'Normal', sides: [[], []], ...structuredClone(seg) }; at0 = index;
+    ed = { format: '1v1', promo: 'In-ring promo', stip: 'Normal', sides: [[], []], ...structuredClone(seg) }; at0 = index; stipOpen = false;
     const first = ed.sides.flat()[0]; gender = first ? PEOPLE[first].gender : '';
     fit(); links(index < 0); draw(); $('#ed').showModal(); $('#ed .ed-body').scrollTop = 0;
   }
@@ -225,7 +226,7 @@
     const body = match
       ? step(1, true, 'Format', format[1], chips(['Singles', 'Tag', 'Handicap'].map((g) => [g, g]), group, 'group') + `<div class="formats">${FORMATS.filter((f) => f[3] === group).map((f) => `<button type="button" class="fmt" data-format="${f[0]}" aria-pressed="${f[0] === ed.format}"><span class="dia" aria-hidden="true">${f[2].map((n) => '<i></i>'.repeat(n)).join('<i class="gap"></i>')}</span><span><b>${f[1]}</b><small>${f[2].reduce((a, b) => a + b, 0)} wrestlers</small></span></button>`).join('')}</div>`)
         + step(2, !missing, 'Wrestlers', picked, slots)
-        + step(3, true, 'Stipulation', ed.stip, `<div class="stips">${stips.map(([name, img]) => `<button type="button" class="stip" data-stip="${esc(name)}" aria-pressed="${ed.stip === name}"><img src="${RAW_ASSETS}matchs-rules/rule-${img}.jpg" alt="" loading="lazy"><span>${esc(name)}</span></button>`).join('')}</div>`)
+        + step(3, true, 'Stipulation', stipOpen ? `${stips.length} for this format` : '', `<button type="button" class="stip-now" data-stips aria-expanded="${stipOpen}"><img src="${RAW_ASSETS}matchs-rules/rule-${STIPS.find((x) => x[0] === ed.stip)[1]}.jpg" alt=""><b>${esc(ed.stip)}</b><span class="link">${stipOpen ? 'Close' : 'Change'}</span></button>${stipOpen ? `<div class="stips">${stips.map(([name, img]) => `<button type="button" class="stip" data-stip="${esc(name)}" aria-pressed="${ed.stip === name}"><img src="${RAW_ASSETS}matchs-rules/rule-${img}.jpg" alt="" loading="lazy"><span>${esc(name)}</span></button>`).join('')}</div>` : ''}`)
         + step(4, ed.title, 'On the line', 'Optional', t.length ? `<div class="stakes">${t.map((x) => stake(`data-title="${x.id}"`, ed.title === x.id, x.img ? `<img src="${esc(x.img)}" alt="">` : ico(I.belt), shortTitle(x), x.holders.length ? `Held by ${x.holders.map((h) => PEOPLE[h].name).join(' and ')}` : 'Vacant, the winner takes it')).join('')}</div>` : `<p class="meta">${missing ? 'Titles show up once every place is filled.' : 'None of these wrestlers can fight for a title in this match.'}</p>`)
         + step(5, ed.story || ed.tour, 'Counts for', 'Stories and tournaments', counts)
         + step(6, ed.runin || ed.note, 'Extras', 'Optional', `<div class="two-up"><label class="field"><span>Interference</span><select class="inp" id="runin"><option value="">Nobody</option>${pool.filter((p) => !chosen.includes(p.id)).map((p) => `<option value="${p.id}"${ed.runin === p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>${notes}</div>`)
@@ -242,14 +243,15 @@
   $('#ed').addEventListener('change', (e) => { if (e.target.id === 'runin') ed.runin = e.target.value || undefined; });
   $('#ed').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || 'close' in b.dataset) return;
-    const v = b.dataset, key = ['kind', 'group', 'format', 'promo', 'title', 'story', 'stip', 'slot', 'out'].find((k) => k in v);
+    const v = b.dataset, key = ['kind', 'group', 'format', 'promo', 'title', 'story', 'slot', 'out'].find((k) => k in v);
     if (b.id === 'save') return commit();
+    if ('stips' in v || 'stip' in v) { if (v.stip) { ed.stip = v.stip; links(); } stipOpen = !stipOpen; draw(); $('#ed [data-stips]').focus({ preventScroll: true }); return; }
     if (!key) return;
     if (key === 'slot') return pick(...v.slot.split('.').map(Number));
     if (key === 'group') group = v.group;
     else if (key === 'out') { ed.sides = ed.sides.map((x) => x.filter((id) => id !== v.out)); links(); }
     else if (key === 'title' || key === 'story') ed[key] = ed[key] === v[key] ? undefined : v[key];
-    else { ed[key] = v[key]; if (key !== 'stip') { fit(); links(); } }
+    else { ed[key] = v[key]; fit(); links(); }
     draw();
     $(`#ed [data-${key}="${CSS.escape(v[key])}"]`)?.focus({ preventScroll: true });
   });
