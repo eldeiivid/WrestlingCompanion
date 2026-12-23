@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Universe · Calendar — Wrestling Book prototype</title>
+<link rel="stylesheet" href="./shared.css">
+<link rel="stylesheet" href="./u-shared.css">
+<style>
+  .head { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; margin: 28px auto 18px; }
+  .head h1 { margin: 0; min-width: 5.1em; font: italic 800 58px/.9 var(--display); text-transform: uppercase; }
+  .head .acts { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+
+  /* ── Year strip: the 12 months, always one tap away ── */
+  .months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; margin-bottom: 22px; }
+  .months button { display: grid; gap: 7px; padding: 10px 8px 9px; border: 0; border-radius: 3px; background: rgba(255,255,255,.04); color: var(--muted); font: 700 16px/1 var(--display); text-transform: uppercase; cursor: pointer; }
+  .months button:hover { background: rgba(255,255,255,.09); color: var(--text); }
+  .months button[aria-pressed="true"] { background: rgba(255,255,255,.14); color: var(--text); }
+  .months i { display: flex; justify-content: center; gap: 4px; height: 6px; }
+  .months i u { width: 16px; height: 6px; transform: skewX(-20deg); background: linear-gradient(90deg, var(--c) 50%, var(--c2) 50%); }
+  .months .here { color: var(--accent-text); }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 22px; align-items: start; }
+
+  /* ── Month board ── */
+  .dow, .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+  .dow span { padding: 0 0 7px 8px; font-size: 13px; color: var(--muted); }
+  .day { position: relative; display: flex; flex-direction: column; gap: 5px; min-height: 128px; padding: 7px; border: 0; border-radius: 4px; background: rgba(255,255,255,.028); color: var(--text); text-align: left; cursor: pointer; transition: background .15s; }
+  .day:hover { background: rgba(255,255,255,.07); }
+  .day.past { background: rgba(255,255,255,.012); }
+  .day[aria-pressed="true"] { background: rgba(255,255,255,.12); }
+  .day .n { padding: 2px 5px; align-self: flex-start; font: italic 800 18px/1 var(--display); color: var(--muted); }
+  .day.now .n { background: var(--accent-fill); color: var(--accent-on); padding: 3px 9px; }
+  .ev { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 5px 8px; border-radius: 3px; background: linear-gradient(110deg, color-mix(in srgb, var(--c) 46%, #0d0e13), color-mix(in srgb, var(--c) 17%, #0d0e13)); }
+  .ev .logo { height: 24px; width: auto; max-width: 54px; object-fit: contain; min-width: 0; }
+  .ev .wordmark { height: auto; max-width: none; font-size: 15px; white-space: normal; }
+  .ev small { margin-left: auto; white-space: nowrap; font: 700 13px var(--display); }
+  .ev.ple { flex: 1; flex-direction: column; justify-content: center; gap: 5px; padding: 8px 6px; text-align: center; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 42%, #0d0e13), color-mix(in srgb, var(--c2) 42%, #0d0e13)); }
+  .ev.ple .logo { height: 44px; max-width: 94%; } .ev.ple small { margin: 0; }
+  .two-up .ev.ple .logo { height: 28px; } .two-up .ev.ple { padding: 5px; }
+  .past .ev { opacity: .62; }
+  .ev.skipped { background: rgba(255,255,255,.06); } .ev.skipped .logo { filter: grayscale(1); opacity: .5; }
+
+  /* ── Day panel ── */
+  .panel { position: sticky; top: 128px; display: grid; gap: 12px; }
+  .panel > h2 { margin: 0; font: italic 800 30px/.95 var(--display); text-transform: uppercase; }
+  .item { display: grid; gap: 13px; padding: 18px; border-radius: 4px; background: linear-gradient(150deg, color-mix(in srgb, var(--c) 40%, var(--card)), color-mix(in srgb, var(--c2, var(--c)) 12%, var(--card)) 75%); }
+  .item .logo { height: 46px; width: auto; max-width: 100%; justify-self: start; object-fit: contain; }
+  .item.ple .logo.lead { height: 84px; }
+  .item .wordmark { height: auto !important; font-size: 30px; }
+  .item b.t { font: italic 800 23px/1 var(--display); text-transform: uppercase; }
+  .item .who { display: flex; gap: 12px; } .item .who .logo { height: 22px; } .item .who .wordmark { font-size: 16px; }
+  .item .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+  .item .btn { --accent-fill: #f5f4fa; --accent-on: #111; }
+  .item .link { color: var(--text); }
+  .none { padding: 22px 18px; border-radius: 4px; background: rgba(255,255,255,.04); display: grid; gap: 10px; justify-items: start; }
+
+  /* ── Year view ── */
+  .year { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .mo { display: grid; align-content: start; gap: 12px; padding: 16px; border: 0; border-radius: 4px; background: rgba(255,255,255,.035); color: var(--text); text-align: left; cursor: pointer; }
+  .mo:hover { background: rgba(255,255,255,.075); }
+  .mo h3 { display: flex; align-items: center; justify-content: space-between; margin: 0; font: italic 800 25px/1 var(--display); text-transform: uppercase; }
+  .mini { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .mini i { height: 11px; background: rgba(255,255,255,.07); border-radius: 1px; }
+  .mini i.e { background: color-mix(in srgb, var(--c) 58%, #0d0e13); } .mini i.p { background: linear-gradient(135deg, var(--c) 50%, var(--c2) 50%); height: 19px; margin-block: -4px; } .mini i.t { outline: 2px solid #fff; outline-offset: 1px; }
+  .mo .pl { display: grid; gap: 5px; min-height: 44px; } .mo .pl span { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; } .mo .pl em { font-style: normal; color: var(--muted); }
+
+  /* ── PLE editor ── */
+  .pick { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pick button { position: relative; display: flex; align-items: center; justify-content: center; min-width: 118px; height: 58px; padding: 0 16px; border: 0; border-radius: 4px; background: rgba(255,255,255,.06); cursor: pointer; opacity: .55; }
+  .pick button[aria-pressed="true"] { opacity: 1; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 62%, #0d0e13), color-mix(in srgb, var(--c) 26%, #0d0e13)); }
+  .pick .logo { height: 28px; width: auto; max-width: 92px; object-fit: contain; }
+  .pick .ico { position: absolute; top: 5px; right: 6px; width: 14px; height: 14px; stroke-width: 3; }
+  .pick button[aria-pressed="false"] .ico { display: none; }
+  .when { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .when button { height: 40px; border: 0; border-radius: 3px; background: rgba(255,255,255,.06); color: var(--text); font: 700 16px var(--display); cursor: pointer; position: relative; }
+  .when button:hover { background: rgba(255,255,255,.14); }
+  .when button.on { background: var(--accent-fill); color: var(--accent-on); }
+  .when button.busy:not(.on)::after { content: ""; position: absolute; left: 30%; right: 30%; bottom: 5px; height: 3px; background: var(--c); transform: skewX(-20deg); }
+  .note { display: flex; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 4px; background: rgba(255,255,255,.05); font-size: 13px; line-height: 1.45; }
+  .note .ico { color: var(--accent-text); }
+
+  .m-only { display: none; }
+  @media (max-width: 1199px) {
+    .layout { grid-template-columns: 1fr; } .panel { position: static; }
+    .year { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 767px) {
+    .head { margin: 20px auto 14px; gap: 12px; }
+    .head h1 { font-size: 46px; min-width: 0; flex: 1; }
+    .head .acts { width: 100%; margin: 0; justify-content: space-between; }
+    .months { display: flex; overflow-x: auto; margin-inline: -5vw; padding-inline: 5vw; scrollbar-width: none; margin-bottom: 14px; }
+    .months button { flex: 0 0 56px; }
+    .year { grid-template-columns: 1fr 1fr; gap: 10px; } .mo { padding: 12px; } .mo .pl em { display: none; }
+    /* The board becomes a compact picker; the agenda below carries names and actions */
+    .days { gap: 4px; } .day { min-height: 56px; padding: 4px; gap: 3px; align-items: stretch; }
+    .day .n { font-size: 16px; padding: 1px 3px; } .day.now .n { padding: 1px 6px; }
+    .dow span { padding-left: 5px; font-size: 12px; }
+    .ev, .ev.ple { flex: none; min-height: 0; height: 8px; padding: 0; border-radius: 1px; background: var(--c); transform: skewX(-14deg); }
+    .ev.ple { height: 14px; background: linear-gradient(90deg, var(--c) 50%, var(--c2) 50%); }
+    .two-up .ev.ple { height: 10px; padding: 0; }
+    .ev > * { display: none !important; }
+    .m-only { display: block; }
+    .agenda { display: grid; gap: 4px; margin-top: 8px; }
+    .agenda button { display: grid; grid-template-columns: 58px 84px 1fr; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px 8px 0; border: 0; border-radius: 4px; background: linear-gradient(100deg, color-mix(in srgb, var(--c) 34%, var(--card)), color-mix(in srgb, var(--c) 6%, var(--card))); color: var(--text); text-align: left; }
+    .agenda .d { text-align: center; font: 700 12px/1.1 var(--display); text-transform: uppercase; color: var(--muted); } .agenda .d b { display: block; font: italic 800 24px/1 var(--display); color: var(--text); }
+    .agenda .logo { max-height: 40px; max-width: 84px; object-fit: contain; } .agenda .wordmark { height: auto; font-size: 15px; white-space: normal; }
+    .agenda .s { justify-self: end; text-align: right; font: 700 14px var(--display); text-transform: uppercase; }
+    .when button { height: 44px; }
+    .pick button { flex: 1 1 40%; }
+  }
+</style>
+</head>
+<body>
+<div class="proto" role="group" aria-label="Prototype controls">
+  <span>Prototype:</span>
+  <button type="button" data-sim>Simulate closing the next show</button>
+  <button type="button" data-reset>Reset data</button>
+  <span>PLE dates are placeholders until the WWE 2K26 list is confirmed.</span>
+</div>
+<div id="chrome"></div>
+<main id="page" class="wrap"></main>
+<dialog id="editor" aria-labelledby="ed-t"></dialog>
+
+<script src="./u-data.js"></script>
+<script src="./u-chrome.js"></script>
+<script>
+  const wanted = new URLSearchParams(location.search).get('day');
+  let sel = wanted !== null && +wanted >= 0 && +wanted < YEAR_DAYS ? +wanted : store.today;
+  let month = monthOf(sel), view = 'month', draft = null;
+
+  const colors = (p) => { const c = p.shows.map(showOf).filter(Boolean).map((s) => s.color); return `--c:${c[0] || '#e0b25a'};--c2:${c[1] || c[0] || '#e0b25a'}`; };
+  const evStyle = (ev) => (ev.kind === 'show' ? `--c:${ev.show.color}` : colors(ev.ple));
+  const evArt = (ev, cls = 'logo') => (ev.kind === 'show' ? showLogo(ev.show, cls) : ev.ple.logo ? `<img class="${cls}" src="${esc(ev.ple.logo)}" alt="${esc(ev.ple.name)}">` : `<span class="${cls} wordmark">${esc(ev.ple.name)}</span>`);
+  const shortStatus = (ev) => { const st = statusOf(ev); return st === 'skipped' ? 'Skipped' : st === 'done' ? `★ ${ratingOf(ev.key)}` : ev.night ? `Night ${ev.night}` : ''; };
+  const isNext = (ev) => nextEvent()?.key === ev.key;
+
+  const dayCell = (d) => {
+    const evs = eventsOn(d);
+    const label = `${fmtLong(d)}${evs.length ? ': ' + evs.map((e) => e.name + (shortStatus(e) ? `, ${shortStatus(e)}` : '')).join('; ') : ', no events'}`;
+    return `<button type="button" class="day${d < store.today ? ' past' : ''}${d === store.today ? ' now' : ''}${evs.length > 1 ? ' two-up' : ''}" data-day="${d}" aria-pressed="${d === sel}" aria-label="${esc(label)}"><span class="n">${dayOfMonth(d)}</span>${evs.map((e) => `<span class="ev ${e.kind} ${statusOf(e)}" style="${evStyle(e)}">${evArt(e)}${shortStatus(e) ? `<small>${shortStatus(e)}</small>` : ''}</span>`).join('')}</button>`;
+  };
+
+  const itemCard = (ev) => {
+    const st = statusOf(ev), next = isNext(ev);
+    const text = st === 'done' ? `Recorded · ${ratingOf(ev.key)} / 5` : st === 'skipped' ? 'Skipped. You can still record it.' : next ? 'Up next' : inDays(ev.day);
+    const target = ev.kind === 'show' ? link.dash(ev.show.id) : '';
+    const acts = st === 'done' ? '<a href="#" data-soon class="link">See results ›</a>'
+      : st === 'skipped' ? `<button class="btn btn-accent cut-s small" data-act="record" data-key="${esc(ev.key)}">Record results ›</button>`
+      : `<a href="#" data-soon class="btn btn-accent cut-s small">Book ${ev.kind === 'show' ? 'show' : 'PLE'} ›</a>${next ? `<button class="link" data-act="skip" data-key="${esc(ev.key)}">Skip</button>` : ''}`;
+    return `<article class="item ${ev.kind}" style="${evStyle(ev)}">${evArt(ev, 'logo lead')}
+      <div><b class="t">${esc(ev.name)}</b><div class="meta">${text}</div></div>
+      ${ev.kind === 'ple' ? `<div class="who">${ev.ple.shows.map(showOf).filter(Boolean).map((s) => showLogo(s)).join('')}</div>` : ''}
+      <div class="row">${acts}${target ? `<a class="link" href="${target}">Dashboard ›</a>` : ev.ple.start >= store.today ? `<button class="link" data-act="edit" data-ple="${esc(ev.ple.id)}">Edit PLE</button>` : ''}</div></article>`;
+  };
+  const panel = () => {
+    const evs = eventsOn(sel);
+    return `<aside class="panel" id="panel" aria-live="polite"><h2>${fmtLong(sel)}</h2>${evs.length ? evs.map(itemCard).join('') : `<div class="none"><span class="meta">Nothing scheduled.</span></div>`}
+      ${sel >= store.today && !evs.some((e) => e.kind === 'ple') ? `<button class="link" style="justify-self:start" data-act="add">Add a PLE on this day ›</button>` : ''}</aside>`;
+  };
+
+  const monthsStrip = () => `<nav class="months" aria-label="Months">${MONTHS.map((m, i) => `<button type="button" data-month="${i}" aria-pressed="${view === 'month' && i === month}" class="${i === monthOf(store.today) ? 'here' : ''}" aria-label="${m}">${m.slice(0, 3)}<i>${store.ples.filter((p) => monthOf(p.start) === i).map((p) => `<u style="${colors(p)}"></u>`).join('')}</i></button>`).join('')}</nav>`;
+
+  const monthView = () => {
+    const days = Array.from({ length: 28 }, (_, i) => month * 28 + i);
+    const agenda = days.filter((d) => d >= store.today || month !== monthOf(store.today)).flatMap(eventsOn);
+    return `<div class="layout"><div><div class="dow" aria-hidden="true">${DAYS.map((d) => `<span>${d.slice(0, 3)}</span>`).join('')}</div><div class="days">${days.map(dayCell).join('')}</div></div>${panel()}</div>
+      <section class="m-only shelf"><div class="shelf-head"><h2>${month === monthOf(store.today) ? 'Coming up' : MONTHS[month]}</h2></div><div class="agenda">${agenda.map((e) => `<button type="button" data-day="${e.day}" data-jump style="${evStyle(e)}"><span class="d">${DAYS[e.day % 7].slice(0, 3)}<b>${dayOfMonth(e.day)}</b></span>${evArt(e)}<span class="s">${shortStatus(e) || (isNext(e) ? 'Up next' : '')}</span></button>`).join('') || '<span class="meta">Nothing left this month.</span>'}</div></section>`;
+  };
+  const yearView = () => `<div class="year">${MONTHS.map((m, i) => `<button type="button" class="mo" data-month="${i}"><h3>${m}${i === monthOf(store.today) ? '<span class="pill hot">Now</span>' : ''}</h3>
+    <span class="mini" aria-hidden="true">${Array.from({ length: 28 }, (_, j) => { const d = i * 28 + j, evs = eventsOn(d), p = evs.find((e) => e.kind === 'ple'), e = p || evs[0]; return `<i class="${e ? 'e' : ''}${p ? ' p' : ''}${d === store.today ? ' t' : ''}"${e ? ` style="${evStyle(e)}"` : ''}></i>`; }).join('')}</span>
+    <span class="pl">${store.ples.filter((p) => monthOf(p.start) === i).sort((a, b) => a.start - b.start).map((p) => `<span>${esc(p.name)}<em>${dayOfMonth(p.start)}${p.nights > 1 ? `–${dayOfMonth(p.start + p.nights - 1)}` : ''}</em></span>`).join('') || '<span><em style="display:inline">No PLE</em></span>'}</span></button>`).join('')}</div>`;
+
+  function render() {
+    renderChrome({ section: 'Calendar' });
+    $('#page').innerHTML = `<div class="head"><h1>${view === 'year' ? 'Year 1' : MONTHS[month]}</h1>
+        <div style="display:flex;gap:6px${view === 'year' ? ';visibility:hidden' : ''}"><button class="icon-btn" data-step="-1" aria-label="Previous month"${month === 0 ? ' disabled' : ''}>‹</button><button class="icon-btn" data-step="1" aria-label="Next month"${month === 11 ? ' disabled' : ''}>›</button></div>
+        <div class="acts"><div class="seg" role="group" aria-label="Calendar view"><button data-view="month" aria-pressed="${view === 'month'}">Month</button><button data-view="year" aria-pressed="${view === 'year'}">Year</button></div><button class="btn btn-accent cut-s small" data-act="add">Add PLE ›</button></div></div>
+      ${view === 'month' ? monthsStrip() + monthView() : yearView()}`;
+    const strip = $('.months'), cur = strip?.children[month];
+    if (cur) strip.scrollLeft = cur.offsetLeft - strip.clientWidth / 2;
+  }
+
+  /* ── PLE editor ── */
+  function openEditor(p, start) {
+    draft = p ? structuredClone(p) : { id: '', name: '', logo: '', start, nights: 1, shows: [] };
+    drawEditor(); $('#editor').showModal(); if (!p) $('#ed-name').focus();
+  }
+  function drawEditor() {
+    const m = monthOf(draft.start), end = draft.start + draft.nights - 1;
+    const clash = [];
+    for (let d = draft.start; d <= end; d++) for (const e of eventsOn(d)) if (!(e.kind === 'ple' && e.ple.id === draft.id)) clash.push(e);
+    const past = draft.start < store.today;
+    const ready = draft.name.trim() && draft.shows.length && end < YEAR_DAYS && !past;
+    const missing = past ? 'Pick a date from today on.' : end >= YEAR_DAYS ? 'The second night falls outside the year.' : !draft.name.trim() ? 'Give the PLE a name.' : !draft.shows.length ? 'Choose at least one show.' : '';
+    const typing = document.activeElement?.id === 'ed-name';
+    $('#editor').innerHTML = `<span class="grab"></span>
+      <div class="dlg-head"><h2 id="ed-t">${draft.id ? `Edit ${esc(draft.name || 'PLE')}` : 'New PLE'}</h2><button class="icon-btn" data-close aria-label="Close">${ico(I.x)}</button></div>
+      <div class="dlg-body">
+        <div class="field"><label for="ed-name">Name</label><input class="inp" id="ed-name" maxlength="40" autocomplete="off" placeholder="King &amp; Queen of the Ring" value="${esc(draft.name)}"></div>
+        <fieldset class="field"><legend>Shows taking part</legend><div class="pick">${store.shows.map((s) => `<button type="button" data-pshow="${esc(s.id)}" style="--c:${s.color}" aria-pressed="${draft.shows.includes(s.id)}">${showLogo(s)}${ico(I.check)}</button>`).join('')}</div>
+          <span class="help">${draft.shows.length ? `${draft.shows.reduce((n, id) => n + rosterOf(id).length, 0)} wrestlers can be booked.` : 'Its roster is everyone on the shows you pick.'}</span></fieldset>
+        <fieldset class="field"><legend>Date</legend><select class="inp" id="ed-month" aria-label="Month">${MONTHS.map((x, i) => `<option value="${i}"${i === m ? ' selected' : ''}>${x}</option>`).join('')}</select>
+          <div class="when">${Array.from({ length: 28 }, (_, i) => { const d = m * 28 + i, e = eventsOn(d)[0]; return `<button type="button" data-when="${d}" class="${d >= draft.start && d <= end ? 'on' : ''}${e ? ' busy' : ''}" style="${e ? evStyle(e) : ''}" aria-label="${fmtLong(d)}" aria-pressed="${d >= draft.start && d <= end}">${i + 1}</button>`; }).join('')}</div></fieldset>
+        <fieldset class="field"><legend>Length</legend><div class="seg">${[1, 2].map((n) => `<button type="button" data-nights="${n}" aria-pressed="${draft.nights === n}">${n === 1 ? 'One night' : 'Two nights'}</button>`).join('')}</div></fieldset>
+        ${clash.length ? `<p class="note">${ico(I.warn)}<span>Same day as ${clash.map((e) => esc(e.name)).join(' and ')}. That is allowed: both stay on the calendar.</span></p>` : ''}
+      </div>
+      <div class="dlg-foot">${draft.id ? `<button class="btn btn-danger small" id="ed-del">Remove PLE</button>` : ''}<span class="help push" id="ed-miss">${missing}</span><button class="btn btn-accent cut-s small" id="ed-save"${ready ? '' : ' disabled'}>Save PLE</button></div>`;
+    const name = $('#ed-name');
+    if (typing) { name.focus(); name.setSelectionRange(name.value.length, name.value.length); }
+    name.oninput = () => { const had = !!draft.name.trim(); draft.name = name.value; if (had !== !!draft.name.trim()) drawEditor(); };
+    $('#ed-month').onchange = (e) => { draft.start = +e.target.value * 28 + (draft.start % 28); redraw(); };
+    $('#ed-save').onclick = () => {
+      draft.name = draft.name.trim();
+      if (draft.id) store.ples = store.ples.map((x) => (x.id === draft.id ? draft : x)); else store.ples.push({ ...draft, id: 'p' + Date.now() });
+      save(); sel = draft.start; month = monthOf(sel); view = 'month'; $('#editor').close(); render(); toast(`${esc(draft.name)} is on the calendar for ${fmtLong(sel)}.`);
+    };
+    if ($('#ed-del')) $('#ed-del').onclick = () => {
+      const today = store.today, gone = store.ples.find((x) => x.id === draft.id); store.ples = store.ples.filter((x) => x !== gone);
+      const next = nextEvent(); if (next && next.day > store.today) store.today = next.day;
+      save(); $('#editor').close(); render(); toast(`${esc(gone.name)} removed from this year. <button class="link" id="undo" style="color:#111">Undo</button>`);
+      $('#undo').onclick = () => { store.ples.push(gone); store.today = today; save(); render(); toast(`${esc(gone.name)} is back.`); };
+    };
+  }
+  function redraw() { const y = $('#editor .dlg-body').scrollTop; drawEditor(); $('#editor .dlg-body').scrollTop = y; }
+  $('#editor').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const focus = (q) => $(q, $('#editor'))?.focus();
+    if (b.dataset.pshow) { const id = b.dataset.pshow; draft.shows = draft.shows.includes(id) ? draft.shows.filter((x) => x !== id) : [...draft.shows, id]; redraw(); focus(`[data-pshow="${CSS.escape(id)}"]`); }
+    if (b.dataset.when) { draft.start = +b.dataset.when; redraw(); focus(`[data-when="${draft.start}"]`); }
+    if (b.dataset.nights) { draft.nights = +b.dataset.nights; redraw(); focus(`[data-nights="${draft.nights}"]`); }
+  });
+
+  $('#page').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const D = b.dataset;
+    if (D.month !== undefined) { month = +D.month; view = 'month'; if (monthOf(sel) !== month) sel = month === monthOf(store.today) ? store.today : store.ples.find((p) => monthOf(p.start) === month)?.start ?? month * 28; render(); if (b.closest('.months')) $(`[data-month="${month}"]`).focus({ preventScroll: true }); }
+    if (D.step) { month += +D.step; sel = month === monthOf(store.today) ? store.today : month * 28; render(); $(`[data-step="${D.step}"]`).focus(); }
+    if (D.view) { view = D.view; render(); $(`[data-view="${view}"]`).focus(); }
+    if (D.day !== undefined) { sel = +D.day; render(); $(`.day[data-day="${sel}"]`).focus({ preventScroll: true }); if (matchMedia('(max-width: 1199px)').matches) $('#panel').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    if (D.act === 'add') openEditor(null, Math.max(sel, store.today));
+    if (D.act === 'edit') openEditor(store.ples.find((p) => p.id === D.ple));
+    if (D.act === 'skip' || D.act === 'record') {
+      const ev = eventsOn(sel).find((x) => x.key === D.key), was = store.today;
+      if (D.act === 'record') { store.skipped = store.skipped.filter((k) => k !== ev.key); store.closed.push(ev.key); save(); toast(`${esc(ev.name)} recorded. The date stays on ${fmtDay(was)}.`); }
+      else { settleAndTell(ev, 'skipped'); }
+      render();
+    }
+  });
+  $('[data-sim]').onclick = () => { const ev = nextEvent(); if (!ev) return; settleAndTell(ev, 'done'); sel = store.today; month = monthOf(sel); view = 'month'; render(); };
+  render();
+</script>
+</body>
+</html>

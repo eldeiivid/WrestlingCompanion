@@ -188,7 +188,14 @@ Face/heel se adelantó a la fase 1 para no perder historial de turns antes de qu
 - El **calendario** es una pantalla central del modo.
 - El dashboard de show sustituye los recursos por historias activas, torneos en curso, próximo PLE y campeones.
 
-*Pendiente:* prototipos en HTML local del selector de show con el dashboard, del calendario y de la configuración de un show.
+**Prototipos (23 de diciembre de 2026), sin aprobar todavía por el propietario:** `design/redesign/u-dashboard.html`, `u-calendar.html` y `u-show-setup.html`, con `u-data.js`, `u-chrome.js` y `u-shared.css` compartidos. Los datos son inventados, las fechas de los PLEs son provisionales y los cambios se guardan solo en el navegador.
+
+Propuestas que aparecen en ellos y no estaban acordadas:
+
+- cada show tiene un **color** propio, necesario para que la interfaz tome el color de un show custom;
+- el dashboard del show incluye una franja con la **semana completa del universo** y un resumen del **roster**;
+- el calendario tiene vista de **mes y de año**;
+- un campeonato puede quedar **inactivo**, sin show.
 
 ## Reutilización de MyGM
 
@@ -216,4 +223,4 @@ En la BD remota ya existen tablas de Universe: `wc_universe_settings`, `wc_stori
 - **Retiros:** si se pueden revertir, por ejemplo con un regreso.
 - **Premios del año:** categorías definitivas y si los elige el usuario o la app los sugiere.
 - **Rutas, entidades, contratos y RLS** del modo. Incluye la decisión entre núcleo compartido o tablas propias, y qué hacer con las tablas de Universe que ya existen.
-- **Prototipos de diseño.**
+- **Aprobar o corregir los prototipos de diseño.**

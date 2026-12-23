@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Universe · Show setup — Wrestling Book prototype</title>
+<link rel="stylesheet" href="./shared.css">
+<link rel="stylesheet" href="./u-shared.css">
+<style>
+  /* ── Banner: live preview of the show ── */
+  .banner { position: relative; isolation: isolate; overflow: hidden; }
+  .banner .bg { position: absolute; inset: 0; z-index: -2; background: var(--stage-bg) center 30%/cover; filter: brightness(.6); }
+  .banner .bg.tex { background: none; background-color: var(--card); background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex); background-size: cover; background-position: center; background-blend-mode: color, normal; filter: brightness(.9); }
+  .banner::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(7,8,11,.9), rgba(7,8,11,.2) 70%), linear-gradient(0deg, var(--bg), transparent 60%); }
+  .banner-in { display: flex; align-items: flex-end; gap: 34px; min-height: 250px; padding: 40px 0 26px; }
+  .banner .big-logo { height: 118px; width: auto; max-width: 300px; object-fit: contain; filter: drop-shadow(0 10px 26px #000); }
+  .banner .txt { display: grid; gap: 8px; min-width: 0; padding-bottom: 4px; }
+  .banner h1 { margin: 0; font: italic 800 clamp(42px, 5.4vw, 72px)/.9 var(--display); text-transform: uppercase; overflow-wrap: anywhere; }
+  .banner .facts { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 15px; color: var(--muted); } .banner .facts b { color: var(--text); font-weight: 600; }
+
+  .jump { position: sticky; top: 112px; z-index: 10; margin-top: 4px; background: var(--bg); }
+  .jump nav { display: flex; gap: 6px; padding: 12px 0; overflow-x: auto; scrollbar-width: none; }
+  .jump a { padding: 8px 16px; border-radius: 999px; background: rgba(255,255,255,.07); color: var(--muted); font: 700 16px var(--display); text-transform: uppercase; white-space: nowrap; }
+  .jump a:hover { color: var(--text); } .jump a[aria-current] { background: var(--accent-fill); color: var(--accent-on); }
+  .shelf { scroll-margin-top: 180px; } .shelf:first-of-type { margin-top: 18px; }
+
+  /* ── Identity ── */
+  .identity { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 34px; }
+  .identity > .field { align-content: start; }
+  .drop { position: relative; display: grid; place-items: center; align-content: center; gap: 12px; height: 214px; padding: 18px; border-radius: 4px; background: radial-gradient(70% 90% at 50% 0, var(--accent-soft), transparent), rgba(255,255,255,.04); text-align: center; cursor: pointer; }
+  .drop.over { background: var(--accent-soft); } .drop:focus-within { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .drop img { max-height: 96px; max-width: 86%; width: auto; } .drop .ph { font: italic 800 74px/1 var(--display); color: var(--accent-text); }
+  .drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 16px; }
+  .fields { display: grid; gap: 22px; align-content: start; }
+  .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+  .week button { display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 78px; padding: 10px 4px 9px; border: 0; border-radius: 3px; background: rgba(255,255,255,.06); color: var(--muted); font: italic 800 19px/1 var(--display); text-transform: uppercase; cursor: pointer; }
+  .week button:hover { background: rgba(255,255,255,.12); color: var(--text); } .week button[aria-pressed="true"] { background: var(--accent-fill); color: var(--accent-on); }
+  .week .others { display: flex; flex-direction: column; align-items: center; height: 24px; justify-content: center; } .week .logo { height: 20px; width: auto; max-width: 62px; object-fit: contain; } .week .wordmark { font-size: 12px; height: auto; }
+  .sw { display: flex; flex-wrap: wrap; gap: 9px; }
+  .sw button { width: 44px; height: 44px; border: 0; border-radius: 3px; background: var(--c); transform: skewX(-8deg); cursor: pointer; display: grid; place-items: center; color: var(--on); } .sw button .ico { stroke-width: 3; transform: skewX(8deg); } .sw button[aria-pressed="false"] .ico { display: none; }
+
+  /* ── Roster board ── */
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .find { position: relative; flex: 1 1 220px; max-width: 340px; } .find .ico { position: absolute; left: 13px; top: 14px; color: var(--muted); } .find .inp { padding-left: 42px; }
+  .tools select.inp { width: auto; min-width: 150px; }
+  .board { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+  .col-head { display: flex; align-items: center; gap: 10px; min-height: 40px; margin-bottom: 8px; } .col-head h3 { margin: 0; font: italic 800 24px/1 var(--display); text-transform: uppercase; } .col-head .meta { margin-left: auto; }
+  .list { display: grid; gap: 4px; max-height: 574px; overflow-y: auto; padding-right: 6px; scrollbar-width: thin; scrollbar-color: #2a2d38 transparent; overscroll-behavior: contain; }
+  .wr { display: grid; grid-template-columns: 54px minmax(0, 1fr) 36px 42px; align-items: center; gap: 12px; height: 54px; padding-right: 8px; border-radius: 3px; overflow: hidden; background: rgba(255,255,255,.045); }
+  .wr img { width: 54px; height: 54px; object-fit: cover; object-position: top; background: linear-gradient(180deg, color-mix(in srgb, var(--c, #555) 40%, #111), #0d0e12); }
+  .wr b { display: block; font: italic 800 20px/1.05 var(--display); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .wr .meta { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .wr .o { font: italic 800 23px/1 var(--display); text-align: right; } .wr .icon-btn { width: 38px; height: 38px; } .wr.new { background: color-mix(in srgb, var(--accent) 22%, #0d0e13); }
+
+  /* ── Championships by division ── */
+  .divs { display: grid; gap: 22px; } .div > h3 { margin: 0 0 8px; font: italic 800 22px/1 var(--display); text-transform: uppercase; } .div > h3 span { margin-left: 8px; font: 400 13px var(--body); font-style: normal; text-transform: none; color: var(--muted); }
+  .tt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .title { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 128px minmax(0, 1fr); align-items: center; gap: 18px; min-height: 124px; padding: 14px 96px 14px 18px; border-radius: 4px; }
+  .title::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, color-mix(in srgb, var(--card) 62%, transparent), color-mix(in srgb, var(--card) 40%, transparent)); }
+  .title .belt { width: 128px; filter: drop-shadow(0 6px 12px #000); } .title .belt.ph { display: grid; place-items: center; height: 60px; border-radius: 3px; background: var(--accent-soft); font: italic 800 28px var(--display); }
+  .title b { display: block; margin-bottom: 5px; font: italic 800 21px/1 var(--display); text-transform: uppercase; }
+  .title .champ { position: absolute; z-index: -1; right: 0; top: 0; bottom: 0; width: 120px; display: flex; } .title .champ img { flex: 1; min-width: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; -webkit-mask-image: linear-gradient(90deg, transparent, #000 55%); mask-image: linear-gradient(90deg, transparent, #000 55%); }
+  .title .link { font-size: 14px; }
+
+  .pick-t { display: grid; grid-template-columns: 90px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; min-height: 66px; padding: 8px 14px; border: 0; border-radius: 3px; background: rgba(255,255,255,.05); color: var(--text); text-align: left; cursor: pointer; } .pick-t:hover { background: rgba(255,255,255,.1); }
+  .pick-t img { width: 90px; } .pick-t b { display: block; font: italic 800 19px/1.05 var(--display); text-transform: uppercase; } .pick-t .logo { width: auto; height: 22px; max-width: 80px; }
+  .upl { position: relative; display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 10px 16px; border-radius: 4px; background: rgba(255,255,255,.06); } .upl img { width: 104px; max-height: 58px; object-fit: contain; } .upl input { position: absolute; inset: 0; opacity: 0; cursor: pointer; } .upl:focus-within { outline: 2px solid var(--accent-text); }
+
+  /* ── Save bar ── */
+  .savebar { position: fixed; z-index: 25; inset: auto 0 0; background: rgba(16,18,24,.98); box-shadow: 0 -14px 40px rgba(0,0,0,.5); transform: translateY(110%); transition: transform .25s cubic-bezier(.2,.8,.2,1); visibility: hidden; } .savebar.on { transform: none; visibility: visible; }
+  .savebar .wrap { display: flex; align-items: center; gap: 12px; padding-block: 13px; } .savebar .what { flex: 1; min-width: 0; } .savebar b { font: italic 800 20px/1 var(--display); text-transform: uppercase; } .savebar .meta { display: block; }
+  main { padding-bottom: 60px; }
+  body .savebar.on ~ #toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
+  .leave { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; } .leave p { margin: 0; flex: 1 1 300px; color: var(--muted); line-height: 1.5; }
+
+  @media (max-width: 1199px) {
+    .jump { top: 58px; } .shelf { scroll-margin-top: 126px; }
+    body:has(.savebar.on) .tabbar { display: none; } .savebar { padding-bottom: env(safe-area-inset-bottom); }
+    main { padding-bottom: 90px; }
+    body.creating .tabbar { display: none; }
+  }
+  @media (max-width: 959px) { .identity { grid-template-columns: 1fr; gap: 20px; } .tt { grid-template-columns: 1fr; } }
+  @media (max-width: 767px) {
+    .banner-in { flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 14px; min-height: 230px; padding: 26px 0 16px; } .banner .big-logo { height: 82px; max-width: 220px; }
+    .board { grid-template-columns: 1fr; } .col { display: none; } .col.on { display: block; } .list { max-height: none; overflow: visible; padding: 0; }
+    .find { max-width: none; flex-basis: 100%; } .tools select.inp { flex: 1; min-width: 0; }
+    .week { gap: 3px; } .week button { font-size: 16px; height: 68px; } .week .logo { max-width: 40px; }
+    .title { grid-template-columns: 92px minmax(0, 1fr); gap: 12px; padding: 14px 74px 14px 12px; } .title .belt { width: 92px; } .title .champ { width: 92px; }
+    .savebar .meta { display: none; } .savebar .btn { padding-inline: 14px; }
+    .banner .facts { gap: 2px 14px; font-size: 14px; }
+  }
+  .side-tabs { display: none; } @media (max-width: 767px) { .side-tabs { display: flex; margin-bottom: 10px; } .side-tabs button { flex: 1; } }
+</style>
+</head>
+<body>
+<div class="proto" role="group" aria-label="Prototype controls">
+  <span>Prototype:</span>
+  <button type="button" data-go="raw">Edit Raw</button><button type="button" data-go="nxt">Edit NXT</button><button type="button" data-go="smackdown">Edit SmackDown</button><button type="button" data-go="new">Create a custom show</button>
+  <button type="button" data-reset>Reset data</button>
+</div>
+<div id="chrome"></div>
+<main id="page"></main>
+<div class="savebar" id="savebar" role="region" aria-label="Unsaved changes"></div>
+<dialog id="dlg" aria-labelledby="dlg-t"></dialog>
+
+<script src="./u-data.js"></script>
+<script src="./u-chrome.js"></script>
+<script>
+  const PALETTE = ['#E2231A', '#e08651', '#FFC72C', '#2FA866', '#19B5C9', '#0078FF', '#A259FF', '#E0428C', '#B9BEC9'];
+  const asked = new URLSearchParams(location.search).get('show');
+  const isNew = asked === 'new';
+  const original = isNew ? null : showOf(asked) || store.shows[0];
+  const freeDay = [2, 3, 5, 6, 0, 1, 4].find((d) => !store.shows.some((s) => s.day === d)) ?? 5;
+  const id = isNew ? 'show' + Date.now() : original.id;
+
+  // Everything is edited on a draft and written only on Save
+  const show = isNew ? { id, name: '', day: freeDay, color: '#A259FF', logo: '', bg: '', ring: '' } : structuredClone(original);
+  const moves = {};                         // wrestler id -> show id or null
+  let titles = structuredClone(store.titles);
+  let ui = { q: '', gender: '', cls: '', from: 'none', col: 'in' };
+  let removing = false;
+
+  const whereIs = (p) => (p.id in moves ? moves[p.id] : showIdOf(p));
+  const members = () => Object.values(PEOPLE).filter((p) => whereIs(p) === id);
+  const nameOf = (sid) => (sid === null ? 'Unassigned' : sid === id ? show.name || 'this show' : showOf(sid)?.name || 'Unassigned');
+
+  function changes() {
+    const out = [];
+    if (isNew) { if (show.name.trim()) out.push('new show'); }
+    else {
+      if (show.name !== original.name) out.push('name');
+      if (show.logo !== original.logo) out.push('logo');
+      if (show.color !== original.color) out.push('colour');
+      if (show.day !== original.day) out.push(`${DAYS[original.day]} to ${DAYS[show.day]}`);
+      if (show.ring !== original.ring) out.push('ring');
+    }
+    const mv = Object.keys(moves).length; if (mv) out.push(plural(mv, 'roster move'));
+    if (JSON.stringify(titles) !== JSON.stringify(store.titles)) out.push('championships');
+    return out;
+  }
+  const dupName = () => store.shows.some((s) => s.id !== id && s.name.toLowerCase() === show.name.trim().toLowerCase());
+  const problem = () => (!show.name.trim() ? 'Give the show a name' : dupName() ? 'Another show already has that name' : '');
+
+  /* ── Pieces, each one redrawn on its own ── */
+  function banner() {
+    const n = members().length, t = titles.filter((x) => x.show === id).length;
+    $('#banner').innerHTML = `<div class="bg${show.bg ? '' : ' tex t-story'}"></div><div class="wrap banner-in">${show.logo ? `<img class="big-logo" src="${esc(show.logo)}" alt="">` : ''}<div class="txt"><h1>${esc(show.name.trim() || 'New show')}</h1><div class="facts"><span>Every <b>${DAYS[show.day]}</b></span><span><b>${n}</b> ${n === 1 ? 'wrestler' : 'wrestlers'}</span><span><b>${t}</b> ${t === 1 ? 'championship' : 'championships'}</span>${show.ring.trim() ? `<span>${esc(show.ring)}</span>` : ''}</div></div></div>`;
+  }
+  function week() {
+    const others = store.shows.filter((s) => s.id !== id);
+    $('#week').innerHTML = DAYS.map((d, i) => { const o = others.filter((s) => s.day === i); return `<button type="button" data-dow="${i}" aria-pressed="${show.day === i}" aria-label="${d}${o.length ? `, also ${esc(o.map((s) => s.name).join(', '))}` : ''}">${d.slice(0, 3)}<span class="others">${o.slice(0, 1).map((s) => showLogo(s)).join('')}</span></button>`; }).join('');
+    const same = others.filter((s) => s.day === show.day);
+    const moved = original && original.day !== show.day;
+    $('#week-help').textContent = same.length ? `Shares ${DAYS[show.day]} with ${same.map((s) => s.name).join(' and ')}. Two shows on one day is fine.` : moved ? 'Shows you already recorded keep their date.' : '';
+  }
+  function logo() {
+    $('#drop-art').innerHTML = show.logo ? `<img src="${esc(show.logo)}" alt="Current logo">` : `<span class="ph">${esc(initials(show.name) || '?')}</span>`;
+    $('#logo-text').textContent = show.logo ? 'Change logo' : 'Upload a logo';
+    $('#logo-del').hidden = !show.logo;
+  }
+  function swatches() { const list = PALETTE.some((c) => c.toLowerCase() === show.color.toLowerCase()) ? PALETTE : [show.color, ...PALETTE]; $('#sw').innerHTML = list.map((c) => `<button type="button" data-color="${c}" style="--c:${c};--on:${onColor(c)}" aria-pressed="${c.toLowerCase() === show.color.toLowerCase()}" aria-label="Colour ${c}">${ico(I.check)}</button>`).join(''); }
+
+  const passes = (p) => (!ui.q || p.name.toLowerCase().includes(ui.q.toLowerCase())) && (!ui.gender || p.gender === ui.gender) && (!ui.cls || p.cls === ui.cls);
+  const row = (p, inShow) => {
+    const from = showIdOf(p), sid = whereIs(p), fresh = p.id in moves;
+    const held = titles.find((t) => t.holders.includes(p.id));
+    const note = inShow && fresh ? `From ${nameOf(from)}` : `${p.cls} · ${p.align === 'face' ? 'Face' : 'Heel'}${held ? ' · Champion' : ''}`;
+    return `<div class="wr${fresh ? ' new' : ''}" style="--c:${inShow ? show.color : showOf(sid)?.color || '#666'}"><img src="${p.img}" alt="" loading="lazy"><div style="min-width:0"><b>${esc(p.name)}</b><span class="meta">${esc(note)}</span></div><span class="o" aria-label="Overall ${p.ovr}">${p.ovr}</span><button type="button" class="icon-btn" data-${inShow ? 'out' : 'in'}="${p.id}" aria-label="${inShow ? 'Remove' : 'Add'} ${esc(p.name)}">${ico(inShow ? I.x : I.plus)}</button></div>`;
+  };
+  function roster() {
+    const sort = (a, b) => (b.id in moves) - (a.id in moves) || b.ovr - a.ovr;
+    const inn = members(), shownIn = inn.filter(passes).sort(sort);
+    const pool = Object.values(PEOPLE).filter((p) => (ui.from === 'none' ? whereIs(p) === null || !showOf(whereIs(p)) && whereIs(p) !== id : whereIs(p) === ui.from));
+    const shownOut = pool.filter(passes).sort(sort);
+    const keep = $$('.list').map((l) => l.scrollTop);
+    $('#board').innerHTML = `<div class="side-tabs seg"><button type="button" data-col="in" aria-pressed="${ui.col === 'in'}">In this show ${inn.length}</button><button type="button" data-col="out" aria-pressed="${ui.col === 'out'}">Add wrestlers</button></div>
+      <div class="board"><div class="col${ui.col === 'in' ? ' on' : ''}"><div class="col-head"><h3>In this show</h3><span class="meta">${inn.filter((p) => p.gender === 'm').length} men · ${inn.filter((p) => p.gender === 'f').length} women</span></div><div class="list">${shownIn.map((p) => row(p, true)).join('') || `<div class="empty"><b>${inn.length ? 'No matches' : 'Nobody signed yet'}</b><p>${inn.length ? 'Clear the search or the filters.' : 'Add wrestlers from the list of unassigned, or bring them from another show.'}</p></div>`}</div></div>
+      <div class="col${ui.col === 'out' ? ' on' : ''}"><div class="col-head"><div class="seg" role="group" aria-label="Bring from"><button type="button" data-from="none" aria-pressed="${ui.from === 'none'}">Unassigned</button>${store.shows.filter((s) => s.id !== id).map((s) => `<button type="button" data-from="${esc(s.id)}" aria-pressed="${ui.from === s.id}">${esc(s.name)}</button>`).join('')}</div></div><div class="list">${shownOut.map((p) => row(p, false)).join('') || `<div class="empty"><b>${pool.length ? 'No matches' : 'Nobody left here'}</b><p>${pool.length ? 'Clear the search or the filters.' : 'Look in another show, or create a custom wrestler.'}</p></div>`}</div></div></div>`;
+    $$('.list').forEach((l, i) => { l.scrollTop = keep[i] || 0; });
+  }
+  function championships() {
+    const mine = titles.filter((t) => t.show === id), groups = {};
+    for (const t of mine) (groups[`${t.gender}|${t.type}`] ||= []).push(t);
+    const keys = Object.keys(groups).sort((a, b) => (a[0] === 'f') - (b[0] === 'f') || a.localeCompare(b));
+    $('#title-list').innerHTML = keys.length ? `<div class="divs">${keys.map((k) => { const [g, type] = k.split('|'), n = members().filter((p) => p.gender === g && (type !== 'Cruiserweight' || p.cls === 'Cruiser')).length;
+      return `<div class="div"><h3>${g === 'm' ? 'Men’s' : 'Women’s'} ${esc(type)}<span>${n} can compete for ${groups[k].length === 1 ? 'it' : 'them'}</span></h3><div class="tt">${groups[k].map((t) => `<div class="title tex t-champ">${t.img ? `<img class="belt" src="${esc(t.img)}" alt="">` : `<span class="belt ph">${esc(initials(t.name))}</span>`}<div><b>${esc(t.name)}</b><span class="meta" style="display:block;margin-bottom:8px">${t.holders.length ? names(t.holders) : 'Vacant'}${t.holders.length && t.holders.some((h) => whereIs(PEOPLE[h]) !== id) ? ' · <span class="bad">champion is on another show</span>' : ''}</span><button type="button" class="link" data-move="${t.id}">Move or retire ›</button></div>${t.holders.length ? `<div class="champ" aria-hidden="true">${t.holders.map((h) => face(h)).join('')}</div>` : ''}</div>`).join('')}</div></div>`; }).join('')}</div>`
+      : `<div class="empty"><b>No championships yet</b><p>Bring a title from another show or create your own. Reigns travel with the title.</p></div>`;
+  }
+  function bar() {
+    const list = changes(), bad = problem(), el = $('#savebar');
+    el.classList.toggle('on', isNew || list.length > 0);
+    el.innerHTML = `<div class="wrap"><div class="what"><b>${isNew ? 'New show' : 'Unsaved changes'}</b><span class="meta${bad ? ' bad' : ''}">${esc(bad || list.join(', '))}</span></div><button class="btn btn-ghost cut-s small" id="discard">Discard</button><button class="btn btn-accent cut-s small" id="save"${bad ? ' disabled' : ''}>${isNew ? 'Create show' : 'Save changes'}</button></div>`;
+    $('#discard').onclick = () => { removing = true; location.href = isNew ? link.cal : location.href.split('#')[0]; };
+    $('#save').onclick = commit;
+  }
+  const refresh = (...parts) => { parts.forEach((f) => f()); banner(); bar(); };
+
+  function commit() {
+    show.name = show.name.trim(); show.ring = show.ring.trim();
+    if (isNew) store.shows.push(show); else store.shows = store.shows.map((s) => (s.id === id ? show : s));
+    Object.assign(store.moves, moves); store.titles = titles;
+    if (nextEvent()) store.today = nextEvent().day;
+    if (!save()) { toast('This browser could not store the change. Try a smaller logo.'); return; }
+    removing = true; sessionStorage.setItem('wb-flash', isNew ? 'created' : 'saved'); location.href = link.setup(id);
+  }
+
+  /* Crop the empty border, then scale down: what the app will do with uploads */
+  async function shrink(file, w = 480, h = 240) {
+    const bmp = await createImageBitmap(file), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+    const k0 = Math.min(1, 1200 / Math.max(bmp.width, bmp.height)); c.width = Math.max(1, Math.round(bmp.width * k0)); c.height = Math.max(1, Math.round(bmp.height * k0)); g.drawImage(bmp, 0, 0, c.width, c.height);
+    const px = g.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (px[(y * c.width + x) * 4 + 3] > 12) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) throw new Error('empty');
+    const sw = x1 - x0 + 1, sh = y1 - y0 + 1, k = Math.min(1, w / sw, h / sh), o = document.createElement('canvas'); o.width = Math.max(1, Math.round(sw * k)); o.height = Math.max(1, Math.round(sh * k)); o.getContext('2d').drawImage(c, x0, y0, sw, sh, 0, 0, o.width, o.height);
+    return o.toDataURL('image/webp', .88);
+  }
+  const takeImage = async (file, done) => { if (!file) return; try { done(await shrink(file)); } catch { toast('That file could not be read as an image. Use PNG, JPG or WebP.'); } };
+
+  /* ── Championship dialogs ── */
+  const dialog = (title, body, foot = '') => { $('#dlg').innerHTML = `<span class="grab"></span><div class="dlg-head"><h2 id="dlg-t">${title}</h2><button class="icon-btn" data-close aria-label="Close">${ico(I.x)}</button></div><div class="dlg-body">${body}</div>${foot ? `<div class="dlg-foot">${foot}</div>` : ''}`; if (!$('#dlg').open) $('#dlg').showModal(); };
+  function addTitle() {
+    const rest = titles.filter((t) => t.show !== id);
+    dialog('Add a championship', `<button type="button" class="btn btn-accent cut-s small" id="t-new" style="justify-self:start">Create a custom title ›</button><div class="field"><span>Or bring one that exists</span><div style="display:grid;gap:4px">${rest.map((t) => `<button type="button" class="pick-t" data-bring="${t.id}">${t.img ? `<img src="${esc(t.img)}" alt="">` : '<span></span>'}<span><b>${esc(t.name)}</b><span class="meta">${t.gender === 'm' ? 'Men’s' : 'Women’s'} ${esc(t.type)}</span></span>${showOf(t.show) ? showLogo(showOf(t.show)) : '<span class="meta">Inactive</span>'}</button>`).join('')}</div></div>`);
+    $('#t-new').onclick = customTitle;
+    $$('[data-bring]').forEach((b) => b.onclick = () => { const t = titles.find((x) => x.id === b.dataset.bring), was = nameOf(t.show); t.show = id; $('#dlg').close(); refresh(championships); toast(`${esc(t.name)} moves here${was === 'Unassigned' ? '' : ` from ${esc(was)}`} when you save. Its reigns stay.`); });
+  }
+  function customTitle() {
+    const t = { id: 't' + Date.now(), show: id, name: '', gender: 'm', type: 'Singles', img: '', holders: [], since: 0, defenses: 0 }; let kind = 'Singles', other = '';
+    const draw = () => {
+      dialog('Custom championship', `<div class="field"><label for="t-name">Name</label><input class="inp" id="t-name" maxlength="60" autocomplete="off" placeholder="Hardcore Championship" value="${esc(t.name)}"></div>
+        <fieldset class="field"><legend>Division</legend><div class="seg">${[['m', 'Men'], ['f', 'Women']].map(([g, l]) => `<button type="button" data-g="${g}" aria-pressed="${t.gender === g}">${l}</button>`).join('')}</div><div class="seg">${['Singles', 'Tag', 'Cruiserweight', 'Other'].map((k) => `<button type="button" data-k="${k}" aria-pressed="${kind === k}">${k}</button>`).join('')}</div>${kind === 'Other' ? `<input class="inp" id="t-other" maxlength="24" placeholder="Name this division" aria-label="Division name" value="${esc(other)}">` : ''}<span class="help">The division decides who can challenge for the title.</span></fieldset>
+        <div class="field"><span>Belt image, optional</span><div class="upl">${t.img ? `<img src="${esc(t.img)}" alt="Belt preview">` : ico(I.up)}<span>${t.img ? 'Change image' : 'Upload from this device'}</span><input type="file" accept="image/png,image/jpeg,image/webp" id="t-img" aria-label="Belt image"></div></div>`,
+        `<button class="btn btn-ghost cut-s small push" id="t-back">Back</button><button class="btn btn-accent cut-s small" id="t-save">Add title</button>`);
+      const ok = () => { $('#t-save').disabled = !t.name.trim() || (kind === 'Other' && !other.trim()); }; ok();
+      $('#t-name').oninput = (e) => { t.name = e.target.value; ok(); };
+      if ($('#t-other')) $('#t-other').oninput = (e) => { other = e.target.value; ok(); };
+      $$('[data-g]').forEach((b) => b.onclick = () => { t.gender = b.dataset.g; draw(); $(`[data-g="${t.gender}"]`).focus(); }); $$('[data-k]').forEach((b) => b.onclick = () => { kind = b.dataset.k; draw(); $(`[data-k="${kind}"]`).focus(); });
+      $('#t-img').onchange = (e) => takeImage(e.target.files[0], (url) => { t.img = url; draw(); });
+      $('#t-back').onclick = addTitle;
+      $('#t-save').onclick = () => { t.name = t.name.trim(); t.type = kind === 'Other' ? other.trim() : kind; titles.push(t); $('#dlg').close(); refresh(championships); };
+    };
+    draw(); $('#t-name').focus();
+  }
+  function moveTitle(tid) {
+    const t = titles.find((x) => x.id === tid);
+    dialog(esc(t.name), `<p class="meta" style="margin:0;font-size:15px">Reigns and defenses stay with the title, and the move is added to its history.</p><div style="display:grid;gap:4px">${store.shows.filter((s) => s.id !== id).map((s) => `<button type="button" class="pick-t" style="grid-template-columns:1fr auto" data-to="${esc(s.id)}"><b>Move to ${esc(s.name)}</b>${showLogo(s)}</button>`).join('')}<button type="button" class="pick-t" style="grid-template-columns:1fr" data-to=""><span><b>Make inactive</b><span class="meta">No show uses it. You can bring it back.</span></span></button></div>`);
+    $$('[data-to]').forEach((b) => b.onclick = () => { t.show = b.dataset.to || null; $('#dlg').close(); refresh(championships); });
+  }
+
+  /* ── Page ── */
+  function draw() {
+    document.body.classList.toggle('creating', isNew);
+    renderChrome({ show, section: isNew ? 'New show' : 'Setup', preview: isNew });
+    const classes = [...new Set(Object.values(PEOPLE).map((p) => p.cls))].sort();
+    $('#page').innerHTML = `<section class="banner" id="banner" aria-label="Preview"></section>
+      <div class="jump"><nav class="wrap" aria-label="Setup sections"><a href="#identity" aria-current="true">Show</a><a href="#roster">Roster</a><a href="#titles">Championships</a></nav></div>
+      <section class="wrap shelf" id="identity" aria-label="Show"><div class="identity">
+        <div class="field"><span>Logo</span><div class="drop" id="drop"><div id="drop-art"></div><span class="link" id="logo-text"></span><input type="file" id="logo-in" accept="image/png,image/jpeg,image/webp" aria-label="Upload a logo"></div><div style="display:flex;justify-content:space-between;gap:12px"><span class="help">PNG, JPG or WebP. We crop and shrink it.</span><button type="button" class="link" id="logo-del" style="font-size:14px">Remove</button></div></div>
+        <div class="fields">
+          <div class="two" style="align-items:start"><div class="field"><label for="f-name">Name</label><input class="inp" id="f-name" maxlength="32" autocomplete="off" placeholder="Saturday Night Slam" value="${esc(show.name)}"></div><div class="field"><label for="f-ring">Ring</label><input class="inp" id="f-ring" maxlength="60" autocomplete="off" placeholder="Arena, ropes, canvas" value="${esc(show.ring)}"></div></div>
+          <fieldset class="field"><legend>Day of the week</legend><div class="week" id="week"></div><span class="help" id="week-help"></span></fieldset>
+          <fieldset class="field"><legend>Colour</legend><div class="sw" id="sw"></div><span class="help">Every screen of this show uses it.</span></fieldset>
+        </div></div></section>
+      <section class="wrap shelf" id="roster" aria-labelledby="r-t"><div class="shelf-head"><h2 id="r-t">Roster</h2><span class="sub">Each wrestler belongs to one show. Moves are kept in their history.</span><a href="#" data-soon class="link more">Create wrestler ›</a></div>
+        <div class="tools"><div class="find">${ico(I.search)}<input class="inp" id="q" type="search" placeholder="Search wrestlers" aria-label="Search wrestlers"></div><select class="inp" id="g" aria-label="Division"><option value="">Everyone</option><option value="m">Men</option><option value="f">Women</option></select><select class="inp" id="cl" aria-label="Class"><option value="">All classes</option>${classes.map((c) => `<option>${c}</option>`).join('')}</select></div><div id="board"></div></section>
+      <section class="wrap shelf" id="titles" aria-labelledby="t-t"><div class="shelf-head"><h2 id="t-t">Championships</h2><button type="button" class="btn btn-accent cut-s small more" id="add-title">Add championship ›</button></div><div id="title-list"></div></section>`;
+    refresh(week, logo, swatches, roster, championships);
+
+    $('#f-name').oninput = (e) => { show.name = e.target.value; refresh(...(show.logo ? [] : [logo])); };
+    $('#f-ring').oninput = (e) => { show.ring = e.target.value; refresh(); };
+    const setLogo = (url) => { show.logo = url; refresh(logo); };
+    $('#logo-in').onchange = (e) => { takeImage(e.target.files[0], setLogo); e.target.value = ''; };
+    $('#logo-del').onclick = () => setLogo('');
+    const drop = $('#drop'); drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); }; drop.ondragleave = () => drop.classList.remove('over'); drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); takeImage(e.dataTransfer.files[0], setLogo); };
+    $('#q').oninput = (e) => { ui.q = e.target.value; roster(); }; $('#g').onchange = (e) => { ui.gender = e.target.value; roster(); }; $('#cl').onchange = (e) => { ui.cls = e.target.value; roster(); };
+    $('#add-title').onclick = addTitle;
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) $$('.jump a').forEach((a) => (a.hash === '#' + e.target.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'))); }), { rootMargin: '-35% 0px -60%' });
+    $$('main > .shelf').forEach((s) => io.observe(s));
+  }
+  $('#page').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
+    if (D.dow) { show.day = +D.dow; refresh(week); $(`[data-dow="${D.dow}"]`).focus(); }
+    if (D.color) { show.color = D.color; setAccent(show); refresh(swatches); $(`[data-color="${D.color}"]`).focus(); }
+    if (D.in || D.out) {
+      const pid = D.in || D.out, p = PEOPLE[pid], target = D.in ? id : null;
+      if (showIdOf(p) === target) delete moves[pid]; else moves[pid] = target;
+      const btn = b.closest('.wr').nextElementSibling?.querySelector('button')?.dataset; refresh(roster, championships);
+      const go = btn && (btn.in ? `[data-in="${btn.in}"]` : `[data-out="${btn.out}"]`); if (go) $(go)?.focus({ preventScroll: true });
+    }
+    if (D.from) { ui.from = D.from; roster(); $(`[data-from="${CSS.escape(D.from)}"]`).focus(); }
+    if (D.col) { ui.col = D.col; roster(); }
+    if (D.move) moveTitle(D.move);
+  });
+  $$('[data-go]').forEach((b) => b.onclick = () => { location.href = link.setup(b.dataset.go); });
+  addEventListener('beforeunload', (e) => { if (!removing && changes().length) e.preventDefault(); });
+  draw();
+  if (location.hash) $(location.hash)?.scrollIntoView();
+  const flash = sessionStorage.getItem('wb-flash');
+  if (flash) { sessionStorage.removeItem('wb-flash'); toast(`${esc(show.name)} ${flash}. <a href="${link.dash(id)}">Open its dashboard ›</a>`); }
+</script>
+</body>
+</html>
