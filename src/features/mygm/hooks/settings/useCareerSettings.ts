@@ -23,6 +23,16 @@ export function useCareerSettings(careerId: string) {
 
   const requestKey = JSON.stringify([careerId, retryCount]);
 
+  // Show the loading state as soon as the request changes.
+  if (state.key !== requestKey) {
+    setState({
+      key: requestKey,
+      data: null,
+      isLoading: true,
+      errorMessage: "",
+    });
+  }
+
   useEffect(() => {
     if (!careerId) {
       return;
@@ -30,13 +40,6 @@ export function useCareerSettings(careerId: string) {
 
     const controller = new AbortController();
     let active = true;
-
-    setState({
-      key: requestKey,
-      data: null,
-      isLoading: true,
-      errorMessage: "",
-    });
 
     async function loadSettings() {
       try {

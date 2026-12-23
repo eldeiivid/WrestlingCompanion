@@ -56,6 +56,16 @@ export function useWrestlerContractHistory(
     retryCount,
   ]);
 
+  // Show the loading state as soon as the request changes.
+  if (request.key !== requestKey) {
+    setRequest({
+      key: requestKey,
+      data: null,
+      isLoading: true,
+      errorMessage: "",
+    });
+  }
+
   useEffect(() => {
     if (!careerId || !wrestlerId) {
       return;
@@ -63,13 +73,6 @@ export function useWrestlerContractHistory(
 
     const controller = new AbortController();
     let active = true;
-
-    setRequest({
-      key: requestKey,
-      data: null,
-      isLoading: true,
-      errorMessage: "",
-    });
 
     async function loadHistory(profileId: string) {
       try {

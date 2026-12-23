@@ -205,7 +205,7 @@ export default function LobbyScreen() {
                 card and make every season count.
               </p>
 
-              <ul className="mode-card__features" aria-label="MyGM features">
+              <ul className="mode-card__features" aria-label="My GM features">
                 <li>
                   <UsersRound size={16} aria-hidden="true" />
                   Roster
@@ -222,7 +222,7 @@ export default function LobbyScreen() {
 
               <div className="mode-card__actions">
                 <Link className="mode-card__action cut-s" to="/mygm">
-                  Enter MyGM <span aria-hidden="true">›</span>
+                  Enter My GM <span aria-hidden="true">›</span>
                 </Link>
                 <Link className="mode-card__secondary cut-s" to="/mygm/new">
                   <Plus size={17} aria-hidden="true" /> Create a career

@@ -94,6 +94,16 @@ export function useRivalries(careerId: string, pageSize = 10) {
     };
   }, [careerId, search, debouncedSearch]);
 
+  // Show the loading state as soon as the request changes.
+  if (state.scope !== scope) {
+    setState({
+      scope,
+      data: null,
+      isLoading: true,
+      errorMessage: "",
+    });
+  }
+
   useEffect(() => {
     if (isSearching) {
       return;
@@ -101,13 +111,6 @@ export function useRivalries(careerId: string, pageSize = 10) {
 
     const controller = new AbortController();
     let isActive = true;
-
-    setState({
-      scope,
-      data: null,
-      isLoading: true,
-      errorMessage: "",
-    });
 
     async function loadRivalries() {
       try {

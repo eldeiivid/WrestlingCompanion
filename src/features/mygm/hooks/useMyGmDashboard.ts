@@ -20,16 +20,19 @@ export function useMyGmDashboard(careerId: string) {
     errorMessage: "",
   });
 
-  useEffect(() => {
-    const controller = new AbortController();
-    let active = true;
-
+  // Show the loading state as soon as the request changes.
+  if (state.careerId !== careerId) {
     setState({
       careerId,
       data: null,
       isLoading: true,
       errorMessage: "",
     });
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
 
     async function loadDashboard() {
       try {
@@ -67,6 +70,13 @@ export function useMyGmDashboard(careerId: string) {
   }, [careerId, attempt]);
 
   function retry() {
+    setState({
+      careerId,
+      data: null,
+      isLoading: true,
+      errorMessage: "",
+    });
+
     setAttempt((value) => value + 1);
   }
 

@@ -19,16 +19,19 @@ export function useFeaturedRivalries(careerId: string) {
     errorMessage: "",
   }));
 
-  useEffect(() => {
-    const controller = new AbortController();
-    let isActive = true;
-
+  // Show the loading state as soon as the request changes.
+  if (state.careerId !== careerId) {
     setState({
       careerId,
       data: null,
       isLoading: true,
       errorMessage: "",
     });
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let isActive = true;
 
     async function loadRivalries() {
       try {

@@ -23,23 +23,21 @@ export function useMyGmBooking(careerId: string) {
     refreshError: "",
   });
 
+  // Show the loading state as soon as the career changes.
+  if (state.careerId !== careerId) {
+    setState({
+      careerId,
+      data: null,
+      isLoading: true,
+      isRefreshing: false,
+      errorMessage: "",
+      refreshError: "",
+    });
+  }
+
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-
-    setState((current) => {
-      const hasCurrentData =
-        current.careerId === careerId && current.data !== null;
-
-      return {
-        careerId,
-        data: hasCurrentData ? current.data : null,
-        isLoading: !hasCurrentData,
-        isRefreshing: hasCurrentData,
-        errorMessage: "",
-        refreshError: "",
-      };
-    });
 
     openCurrentShow(careerId, controller.signal)
       .then((data) => {

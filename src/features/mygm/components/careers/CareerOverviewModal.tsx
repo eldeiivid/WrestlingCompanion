@@ -129,7 +129,7 @@ export default function CareerOverviewModal({ career, onClose }: CareerOverviewM
 
   const { season, week } = seasonWeek(details?.current_tick ?? career.current_tick);
   const accent = validBrandColor(career.brand_primary_color);
-  const brandName = details?.brand_name ?? career.brand_name ?? "MyGM";
+  const brandName = details?.brand_name ?? career.brand_name ?? "My GM";
   const managerName = details?.manager_name || career.manager_name;
 
   const [failedBackground, setFailedBackground] = useState<string | null>(null);

@@ -99,6 +99,16 @@ export function useMarket(careerId: string, pageSize = 12) {
 
   const requestKey = JSON.stringify([input, retryCount]);
 
+  // Show the loading state as soon as the request changes.
+  if (request.key !== requestKey) {
+    setRequest((previous) => ({
+      key: requestKey,
+      data: previous.data,
+      isLoading: true,
+      errorMessage: "",
+    }));
+  }
+
   useEffect(() => {
     if (isSearching) {
       return;
@@ -106,13 +116,6 @@ export function useMarket(careerId: string, pageSize = 12) {
 
     const controller = new AbortController();
     let active = true;
-
-    setRequest((previous) => ({
-      key: requestKey,
-      data: previous.data,
-      isLoading: true,
-      errorMessage: "",
-    }));
 
     async function loadMarket() {
       try {

@@ -61,6 +61,16 @@ export function useReignDefenses(
     retryCount,
   ]);
 
+  // Show the loading state as soon as the request changes.
+  if (request.key !== requestKey) {
+    setRequest({
+      key: requestKey,
+      data: null,
+      isLoading: true,
+      errorMessage: "",
+    });
+  }
+
   useEffect(() => {
     if (!careerId || !titleId || !reignId) {
       return;
@@ -68,13 +78,6 @@ export function useReignDefenses(
 
     const controller = new AbortController();
     let active = true;
-
-    setRequest({
-      key: requestKey,
-      data: null,
-      isLoading: true,
-      errorMessage: "",
-    });
 
     async function loadDefenses(
       championshipId: string,

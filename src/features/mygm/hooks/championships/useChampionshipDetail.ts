@@ -26,6 +26,16 @@ export function useChampionshipDetail(
 
   const requestKey = JSON.stringify([careerId, titleId, retryCount]);
 
+  // Show the loading state as soon as the request changes.
+  if (state.key !== requestKey) {
+    setState({
+      key: requestKey,
+      data: null,
+      isLoading: true,
+      errorMessage: "",
+    });
+  }
+
   useEffect(() => {
     if (!careerId || !titleId) {
       return;
@@ -33,13 +43,6 @@ export function useChampionshipDetail(
 
     const controller = new AbortController();
     let active = true;
-
-    setState({
-      key: requestKey,
-      data: null,
-      isLoading: true,
-      errorMessage: "",
-    });
 
     async function loadDetail(championshipId: string) {
       try {

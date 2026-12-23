@@ -29,27 +29,23 @@ export function useMyGmCareer(careerId: string | undefined) {
     errorMessage: "",
   });
 
+  // Show the loading state as soon as the career changes.
+  if (state.requestKey !== requestKey) {
+    setState({
+      requestKey,
+      career: null,
+      isLoading: true,
+      errorMessage: "",
+    });
+  }
+
   useEffect(() => {
-    const controller = new AbortController();
-    let active = true;
-
     if (!ownerId || !careerId || !uuidPattern.test(careerId)) {
-      setState({
-        requestKey,
-        career: null,
-        isLoading: false,
-        errorMessage: "",
-      });
-
       return;
     }
 
-    setState((previous) => ({
-      requestKey,
-      career: previous.requestKey === requestKey ? previous.career : null,
-      isLoading: true,
-      errorMessage: "",
-    }));
+    const controller = new AbortController();
+    let active = true;
 
     async function loadCareer(id: string) {
       try {
@@ -84,7 +80,22 @@ export function useMyGmCareer(careerId: string | undefined) {
   }, [careerId, ownerId, requestKey, attempt]);
 
   function refreshCareer() {
+    setState((previous) => ({
+      ...previous,
+      isLoading: true,
+      errorMessage: "",
+    }));
+
     setAttempt((value) => value + 1);
+  }
+
+  if (!ownerId || !careerId || !uuidPattern.test(careerId)) {
+    return {
+      career: null,
+      isLoading: false,
+      errorMessage: "",
+      refreshCareer,
+    };
   }
 
   if (state.requestKey !== requestKey) {
