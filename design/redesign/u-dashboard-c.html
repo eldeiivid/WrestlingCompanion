@@ -6,7 +6,6 @@
 <title>My Universe · Show dashboard, version C — Wrestling Book prototype</title>
 <link rel="stylesheet" href="./shared.css">
 <link rel="stylesheet" href="./u-shared.css">
-<link rel="stylesheet" href="./u-week.css">
 <style>
   /* ── Stage ── */
   .stage { position: relative; min-height: 560px; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; padding: 48px 0 20px; }
@@ -27,7 +26,6 @@
   .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   .acts .ico { width: 18px; height: 18px; }
 
-  .weekbar { padding-block: 14px; }
   .fighters.solo { width: min(34%, 480px); right: 12%; }
   .stage h1.long { font-size: clamp(40px, 5vw, 66px); }
   #slide .fighters, #slide .copy { animation: slide .35s cubic-bezier(.2,.8,.2,1); }
@@ -41,15 +39,11 @@
   .segs small { display: block; margin-bottom: 2px; font: 400 12px var(--body); text-transform: none; }
   .segs .th { display: flex; height: 62px; } .segs .th img { flex: 1; width: 100%; min-width: 0; height: 100%; object-fit: cover; object-position: top; }
   .shelf.first { margin-top: 26px; }
-  /* Rows that slide. The extra padding, cancelled by the margin, leaves room for the hover glow that overflow would cut */
-  .rail { display: grid; grid-auto-flow: column; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin: -8px -24px -56px; padding: 8px 24px 56px; scroll-padding-inline: 24px; } .rail::-webkit-scrollbar { display: none; } .rail > * { scroll-snap-align: start; }
   @media (hover: hover) {
-    .rail > :hover, .latest > :hover { z-index: 1; }
+    .latest > :hover { z-index: 1; }
     .side-card, .todo a { transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s, background .25s; }
     .side-card:hover, .todo a:hover { transform: translateY(-4px); box-shadow: 0 20px 40px -20px var(--accent-soft); }
   }
-  .arrows { display: flex; gap: 6px; align-self: center; } .arrows[hidden] { display: none; } .shelf-head > .sub + .arrows { margin-left: auto; }
-  .arrows button { width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255,255,255,.09); color: var(--text); font: 700 24px/1 var(--display); cursor: pointer; } .arrows button:hover { background: var(--accent-fill); color: var(--accent-on); } .arrows button:disabled { opacity: .3; pointer-events: none; }
   .todo { list-style: none; grid-auto-columns: minmax(262px, 1fr); gap: 10px; }
   .todo li { position: relative; }
   .todo a { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 12px; height: 100%; min-height: 82px; padding: 10px 14px 10px 12px; border-radius: 4px; background: #14151b; } .todo a:hover { background: #20222b; }
@@ -143,8 +137,8 @@
     .stage::after { background: linear-gradient(0deg, var(--bg) 40%, rgba(7,8,11,.5) 60%, transparent 85%); z-index: 1; }
     .stage h1 { font-size: 52px; }
     .stage .acts { width: 100%; } .stage .acts .btn { flex: 1; justify-content: center; white-space: nowrap; padding-inline: 14px; }
-    .rail { margin-inline: -5vw; padding-inline: 5vw; scroll-padding-inline: 5vw; } .arrows { display: none; } .bill { grid-auto-columns: 78%; } .stories { grid-auto-columns: 84%; } .todo { grid-auto-columns: 80%; }
-    .weekbar { padding-block: 10px; } .fighters.solo { width: 100%; right: 0; } .stage h1.long { font-size: 42px; }
+    .bill { grid-auto-columns: 78%; } .stories { grid-auto-columns: 84%; } .todo { grid-auto-columns: 80%; }
+    .fighters.solo { width: 100%; right: 0; } .stage h1.long { font-size: 42px; }
     .segs { margin: 16px -5vw 0; padding-inline: 5vw; grid-auto-columns: 216px; }
     .latest, .glance { grid-template-columns: 1fr; }
     .side-card { grid-template-columns: 130px minmax(0, 1fr); gap: 10px; padding: 16px; } .faces img { height: 96px; }
@@ -177,7 +171,6 @@
   sessionStorage.setItem('wb-dash', 'c');
   const asked = new URLSearchParams(location.search).get('show');
   // With no show in the address, open the nearest one, as agreed
-  const arrows = `<span class="arrows"><button type="button" data-dir="-1" aria-label="Previous">‹</button><button type="button" data-dir="1" aria-label="Next">›</button></span>`;
   let showId = showOf(asked)?.id || nextEvent((e) => e.kind === 'show')?.show.id || store.shows[0].id;
 
   const segs = (show, c) => (c && !store.closed.some((k) => k.startsWith(show.id + '@')) && !store.skipped.includes(`${show.id}@${START_TODAY + show.day}`) ? CARD[show.id] || [] : []);
@@ -272,21 +265,6 @@
       ${fresh ? '<div class="empty" style="align-content:center"><b>Closed from the prototype controls</b><p>In the app, the segments you recorded appear here.</p></div>' : ''}</div></section>`;
   };
 
-  const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
-  // Arrows only appear when the row has more than it can show
-  function rails() {
-    $$('.rail').forEach((rail) => {
-      const box = $('.arrows', rail.closest('section')); if (!box) return;
-      const sync = () => {
-        box.hidden = rail.scrollWidth <= rail.clientWidth + 2;
-        box.children[0].disabled = rail.scrollLeft < 4; box.children[1].disabled = rail.scrollLeft + rail.clientWidth > rail.scrollWidth - 4;
-      };
-      [...box.children].forEach((b) => b.onclick = () => rail.scrollBy({ left: b.dataset.dir * rail.clientWidth * .8, behavior: smooth() }));
-      rail.onscroll = sync; sync();
-    });
-  }
-  addEventListener('resize', rails);
-
   function render() {
     const show = showOf(showId);
     document.title = `${show.name} · My Universe prototype`;
@@ -294,7 +272,7 @@
     const c = state === 'live' ? SHOW_CONTENT[show.id] : null;
     const ev = nextEvent((e) => e.kind === 'show' && e.show.id === show.id);
     const card = segs(show, c); if (seg >= card.length) seg = 0;
-    $('#page').innerHTML = '<div class="wrap weekbar">' + week() + '</div>' + hero(show, c, ev, card) + todo(todos(show, c, ev, card)) + champions(show) + road(show) + stories(c) + tournament(c) + latest(show, c) + roster(show)
+    $('#page').innerHTML = hero(show, c, ev, card) + todo(todos(show, c, ev, card)) + champions(show) + road(show) + stories(c) + tournament(c) + latest(show, c) + roster(show)
       + `<dialog id="skip" aria-labelledby="skip-t"><span class="grab"></span><div class="dlg-head"><h2 id="skip-t">Skip this ${esc(show.name)}?</h2><button class="icon-btn" data-close aria-label="Close">${ico(I.x)}</button></div><div class="dlg-body"><p class="meta" style="margin:0;font-size:15px">It stays on the calendar with no segments and the date moves to the next show. You can record it later.</p></div><div class="dlg-foot"><button class="btn btn-ghost cut-s small push" data-close>Keep it</button><button class="btn btn-accent cut-s small" id="do-skip">Skip show</button></div></dialog>`;
     const go = (i) => {
       seg = (i + card.length) % card.length; $('#slide').innerHTML = slide(show, c, ev, card);

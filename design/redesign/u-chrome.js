@@ -57,10 +57,10 @@ const versus = (a, b) => `<div class="photos${b ? ' is-vs' : ''}">${side(a)}${b 
 // Three dashboards are being compared: remember which one the reviewer opened last
 const DASH = { a: 'u-dashboard.html', b: 'u-dashboard-b.html', c: 'u-dashboard-c.html' };
 const dashFile = () => DASH[sessionStorage.getItem('wb-dash')] || DASH.c;
-const link = { dash: (id) => `./${dashFile()}?show=${encodeURIComponent(id)}`, cal: './u-calendar.html', setup: (id) => `./u-show-setup.html?show=${encodeURIComponent(id)}` };
+const link = { dash: (id) => `./${dashFile()}?show=${encodeURIComponent(id)}`, cal: './u-calendar.html', uni: './u-universe.html', setup: (id) => `./u-show-setup.html?show=${encodeURIComponent(id)}` };
 const SECTIONS = {
   universe: () => [
-    ['Calendar', link.cal, I.cal], ['Wrestlers', '', I.people], ['Titles', '', I.belt], ['Stories', '', I.story],
+    ['Home', link.uni, I.universe], ['Calendar', link.cal, I.cal], ['Wrestlers', '', I.people], ['Titles', '', I.belt], ['Stories', '', I.story],
     ['Stables', '', I.group], ['Tournaments', '', I.bracket], ['Record Book', '', I.trophy], ['PLE history', '', I.clock],
   ],
   show: (id) => [
@@ -79,13 +79,11 @@ function renderChrome({ show = null, section, preview = false }) {
   $('#chrome').innerHTML = `
     <header class="top">
       <div class="bar">
-        <a class="sym" href="${link.cal}" aria-label="${esc(store.universe)} universe"><img src="../../src/assets/brand/symbol-satin-gold.svg" alt="" width="30" height="30"></a>
+        <a class="sym" href="${link.uni}" aria-label="${esc(store.universe)} universe"><img src="../../src/assets/brand/symbol-satin-gold.svg" alt="" width="30" height="30"></a>
         <nav class="switch" aria-label="Universe and shows">
-          <a class="lv uni" href="${link.cal}"${show ? '' : ' aria-current="true"'}>${ico(I.universe)}<span><b>Universe</b></span></a>
+          <a class="lv uni" href="${link.uni}"${show ? '' : ' aria-current="true"'}>${ico(I.universe)}<span><b>Universe</b></span></a>
           ${order.map((s) => {
-            const ev = nextEvent((e) => e.kind === 'show' && e.show.id === s.id);
-            const isNext = next && ev && ev.key === next.key;
-            return `<a class="lv" style="--c:${s.color};--c-on:${onColor(s.color)}" href="${link.dash(s.id)}"${show && show.id === s.id ? ' aria-current="true"' : ''}>${showLogo(s)}<small class="${isNext ? 'next' : ''}">${isNext ? 'Up next' : DAYS[s.day].slice(0, 3)}</small></a>`;
+            return `<a class="lv" style="--c:${s.color};--c-on:${onColor(s.color)}" href="${link.dash(s.id)}"${show && show.id === s.id ? ' aria-current="true"' : ''}>${showLogo(s)}</a>`;
           }).join('')}
           <a class="lv add" href="./u-show-setup.html?show=new" aria-label="Add a show"${preview ? ' aria-current="true"' : ''}>${ico(I.plus)}</a>
         </nav>
@@ -114,6 +112,23 @@ function renderChrome({ show = null, section, preview = false }) {
   const cur = $('.switch [aria-current]');
   if (cur) { const sw = $('.switch'); sw.scrollLeft = cur.offsetLeft - sw.offsetLeft - sw.clientWidth / 2 + cur.offsetWidth / 2; }
 }
+
+/* ── Carousels ── */
+const arrows = `<span class="arrows"><button type="button" data-dir="-1" aria-label="Previous">‹</button><button type="button" data-dir="1" aria-label="Next">›</button></span>`;
+const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+// Arrows only appear when the row has more than it can show
+function rails() {
+  $$('.rail').forEach((rail) => {
+    const box = $('.arrows', rail.closest('section')); if (!box) return;
+    const sync = () => {
+      box.hidden = rail.scrollWidth <= rail.clientWidth + 2;
+      box.children[0].disabled = rail.scrollLeft < 4; box.children[1].disabled = rail.scrollLeft + rail.clientWidth > rail.scrollWidth - 4;
+    };
+    [...box.children].forEach((b) => b.onclick = () => rail.scrollBy({ left: b.dataset.dir * rail.clientWidth * .8, behavior: smooth() }));
+    rail.onscroll = sync; sync();
+  });
+}
+addEventListener('resize', rails);
 
 /* ── Toast ── */
 let toastTimer;

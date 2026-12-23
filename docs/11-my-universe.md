@@ -188,12 +188,13 @@ Face/heel se adelantó a la fase 1 para no perder historial de turns antes de qu
 - El **calendario** es una pantalla central del modo.
 - El dashboard de show sustituye los recursos por historias activas, torneos en curso, próximo PLE y campeones.
 
-**Prototipos (23 de diciembre de 2026), sin aprobar todavía por el propietario:** `design/redesign/u-dashboard.html` (versión A), `u-dashboard-c.html` (versión C, pedida por el propietario el 23 de diciembre: la A con carruseles más la semana, la cartelera y los pendientes de la B), `u-dashboard-b.html` (versión B, más compacta y con pendientes del show), `u-calendar.html` y `u-show-setup.html`, con `u-data.js`, `u-chrome.js` y `u-shared.css` compartidos. Los datos son inventados, las fechas de los PLEs son provisionales y los cambios se guardan solo en el navegador.
+**Prototipos (23 de diciembre de 2026), sin aprobar todavía por el propietario:** `design/redesign/u-dashboard.html` (versión A), `u-dashboard-c.html` (versión C, pedida por el propietario el 23 de diciembre: la A con carruseles más la cartelera y los pendientes de la B), `u-dashboard-b.html` (versión B, más compacta y con pendientes del show), `u-universe.html` (inicio del universo), `u-calendar.html` y `u-show-setup.html`, con `u-data.js`, `u-chrome.js` y `u-shared.css` compartidos. Los datos son inventados, las fechas de los PLEs son provisionales y los cambios se guardan solo en el navegador.
 
 Propuestas que aparecen en ellos y no estaban acordadas:
 
 - cada show tiene un **color** propio, necesario para que la interfaz tome el color de un show custom;
-- el dashboard del show incluye una franja con la **semana completa del universo** y un resumen del **roster**;
+- el nivel universo tiene su propio **inicio**, separado del calendario, con la semana como carteles de cada show. El propietario pidió no repetir la semana: el header solo navega entre shows, sin días, y el dashboard del show (versión C) ya no la incluye;
+- el dashboard del show incluye un resumen del **roster**;
 - el calendario tiene vista de **mes y de año**;
 - un campeonato puede quedar **inactivo**, sin show.
 

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Universe · Home — Wrestling Book prototype</title>
+<link rel="stylesheet" href="./shared.css">
+<link rel="stylesheet" href="./u-shared.css">
+<style>
+  .head { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 6px 18px; padding: 30px 0 20px; }
+  .head h1 { margin: 0; font: italic 800 clamp(46px, 5.6vw, 76px)/.86 var(--display); text-transform: uppercase; }
+  .head h1 span { color: var(--accent-text); }
+  .head .meta { font-size: 15px; } .head .link { margin-left: auto; }
+
+  /* ── The week as a lineup of posters: only days with an event, the next one open ── */
+  .lineup { --cut: 46px; display: flex; height: 500px; overflow-x: auto; scrollbar-width: none; }
+  .ev { container-type: inline-size; position: relative; isolation: isolate; overflow: hidden; flex: 1 1 0; min-width: 210px; background: var(--card); clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%); transition: flex-grow .45s cubic-bezier(.2,.8,.2,1); }
+  .ev + .ev { margin-left: calc(var(--cut) * -1 + 7px); }
+  .ev:first-child { clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%); } .ev:last-child { clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%); } .ev:only-child { clip-path: none; }
+  .ev.open { flex-grow: 2.6; }
+  @media (hover: hover) { .lineup:hover .ev { flex-grow: 1; } .lineup .ev:hover { flex-grow: 2.6; } }
+  .lineup:has(:focus-visible) .ev { flex-grow: 1; } .lineup .ev:focus-visible { flex-grow: 2.6; outline: 0; } .ev:focus-visible .go { background: #fff; color: #111; }
+  .ev .bg { position: absolute; inset: 0; z-index: -3; background: center/cover; filter: brightness(.7) saturate(1.15); } .ev .bg.tex { background-color: var(--card); background-image: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--tex); filter: none; }
+  .ev::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgba(7,8,11,.97) 12%, rgba(7,8,11,.62) 36%, transparent 62%), linear-gradient(180deg, rgba(7,8,11,.6), transparent 26%); }
+  .ev .photos { inset: 13% 0 0; z-index: -2; } .ev .ph:nth-child(2), .ev .vs-art { display: none; } .ev .vs-art { width: 104px; height: 126px; top: 34%; }
+  .ev .ph { flex: 0 0 100%; }
+  .ev .in { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 20px 26px 24px 26px; }
+  .ev .top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-left: calc(var(--cut) - 6px); } .ev:first-child .top-row { padding-left: 0; }
+  .ev .logo { height: 42px; width: auto; max-width: 128px; object-fit: contain; object-position: left; filter: drop-shadow(0 3px 8px #000); } .ev .wordmark { height: auto; font-size: 24px; white-space: normal; }
+  .ev .big-logo { position: absolute; z-index: -2; inset: 20% 14% auto; height: 26%; display: grid; place-items: center; } .ev .big-logo img { max-width: 100%; max-height: 100%; object-fit: contain; } .ev .big-logo .wordmark { font-size: 40px; text-align: center; }
+  .ev .foot { margin-top: auto; display: grid; justify-items: start; gap: 7px; padding-right: var(--cut); }
+  .ev .day { font: italic 800 38px/.86 var(--display); text-transform: uppercase; } .ev .day small { display: block; margin-top: 6px; font: 700 15px/1 var(--display); color: var(--accent-text); }
+  .ev .what { font: italic 800 19px/1.05 var(--display); text-transform: uppercase; } .ev .st { font-size: 14px; color: #c9ccd8; }
+  .ev .go { display: none; margin-top: 6px; padding: 11px 18px; background: var(--accent-fill); color: var(--accent-on); font: italic 800 17px/1 var(--display); text-transform: uppercase; }
+  .ev .tag { display: none; padding: 5px 11px; background: #f5f4fa; color: #111; font: 800 14px/1 var(--display); text-transform: uppercase; white-space: nowrap; }
+  .ev.next .tag { display: block; }
+  @container (min-width: 400px) {
+    .ev .ph, .ev .ph:nth-child(2) { display: block; flex: 1 1 0; } .ev .vs-art { display: block; }
+    .day { font-size: 58px !important; } .what { font-size: 26px !important; } .go { display: inline-block !important; }
+  }
+  .ev.off .bg, .ev.off .photos { filter: grayscale(1) brightness(.6); }
+
+  /* ── Shelves ── */
+  .ples { grid-auto-columns: 360px; gap: 14px; }
+  .ple { height: 330px; padding: 18px; }
+  .ple .art { position: absolute; z-index: -1; inset: 0 0 34%; display: grid; place-items: center; padding: 22px; } .ple .art img { max-width: 78%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 8px 20px #000); } .ple .art .wordmark { font-size: 36px; white-space: normal; text-align: center; }
+  .ple .small-logo { max-width: 130px; height: 52px; object-fit: contain; object-position: left bottom; filter: drop-shadow(0 3px 10px #000); }
+  .ple .line { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; } .ple .n { font: italic 800 44px/.8 var(--display); white-space: nowrap; } .ple .n small { font-size: 17px; color: var(--muted); }
+  .champs { grid-auto-columns: 232px; gap: 14px; }
+  .champ { height: 350px; padding: 16px; } .champ h3 { font-size: 24px; } .champ .belt { height: 42px; width: auto; align-self: flex-start; filter: drop-shadow(0 4px 10px rgba(0,0,0,.8)); } .champ .meta { font-size: 12px; min-height: 2.9em; } .champ .nums { font: 700 15px var(--display); text-transform: uppercase; }
+  .champ.open .belt { height: 70px; margin-bottom: auto; margin-top: 44px; filter: grayscale(1); opacity: .6; }
+  .corner { position: absolute; top: 14px; left: 14px; height: 24px; width: auto; max-width: 80px; object-fit: contain; object-position: left; filter: drop-shadow(0 2px 6px #000); }
+  .stories { grid-auto-columns: 380px; gap: 14px; } .story { height: 350px; } .story .photos { inset: 0 0 32%; } .story .photos:not(.is-vs) img { object-fit: contain; } .story .last { font-size: 14px; line-height: 1.4; }
+  .results { grid-auto-columns: minmax(330px, 1fr); gap: 14px; } .res { height: 310px; } .res .stars { color: var(--accent-text); font: 700 16px var(--display); text-transform: uppercase; }
+  .filter { margin-bottom: 14px; }
+
+  @media (max-width: 767px) {
+    .head { padding: 22px 0 16px; } .head h1 { width: 100%; }
+    .lineup { flex-direction: column; height: auto; gap: 6px; overflow: visible; }
+    .lineup .ev, .lineup .ev:first-child, .lineup .ev:last-child { flex: none; min-width: 0; width: 100%; height: 132px; margin: 0; clip-path: none; border-radius: 4px; } .lineup .ev.open { height: 430px; }
+    .ev .top-row, .ev:first-child .top-row { padding: 0; } .ev .in { padding: 16px; } .ev .foot { padding: 0; }
+    /* Short rows: art on the right, no button */
+    .ev:not(.open) .ph:nth-child(2), .ev:not(.open) .vs-art { display: none; } .ev:not(.open) .photos { inset: 0 0 0 52%; } .ev:not(.open) .ph { display: block; flex: 0 0 100%; } .ev:not(.open) .big-logo { display: none; }
+    .ev:not(.open)::after { background: linear-gradient(90deg, rgba(7,8,11,.92) 30%, rgba(7,8,11,.55) 60%, transparent); }
+    .ev:not(.open) .logo { height: 26px; } .ev:not(.open) .day { font-size: 24px !important; display: flex; align-items: baseline; gap: 8px; } .ev:not(.open) .day small { margin: 0; } .ev:not(.open) .go, .ev:not(.open) .what { display: none !important; } .ev:not(.open) .foot { gap: 5px; } .ev:not(.open) .st { font-size: 13px; }
+    .ev.open .day { font-size: 46px !important; }
+    .ples { grid-auto-columns: 80%; } .stories, .results { grid-auto-columns: 84%; } .champs { grid-auto-columns: 176px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .ev { transition: none; } }
+</style>
+</head>
+<body>
+<div class="proto" role="group" aria-label="Prototype controls">
+  <span>Prototype:</span>
+  <button type="button" data-state="live" aria-pressed="true">Universe in progress</button>
+  <button type="button" data-state="first" aria-pressed="false">First week</button>
+  <button type="button" data-sim>Simulate closing the next show</button>
+  <button type="button" data-reset>Reset data</button>
+</div>
+<div id="chrome"></div>
+<main id="page"></main>
+
+<script src="./u-data.js"></script>
+<script src="./u-chrome.js"></script>
+<script src="./u-dash-parts.js"></script>
+<script>
+  let state = 'live', only = '';
+  const GOLD = '#e0b25a';
+  const own = (color) => `--c:${color};--c-on:${onColor(color)}`;
+  const contentOf = (id) => (state === 'live' ? SHOW_CONTENT[id] : null);
+  const billOf = (id) => (state === 'live' ? PLE_CARDS[id] || [] : []);
+  const pleArt = (p, cls = '') => (p.logo ? `<img class="${cls}" src="${esc(p.logo)}" alt="${esc(p.name)}">` : `<span class="wordmark ${cls}">${esc(p.name)}</span>`);
+  const empty = (title, text) => `<div class="empty"><b>${title}</b><p>${text}</p></div>`;
+  const shelf = (id, title, sub, more, body) => `<section class="wrap shelf" aria-labelledby="${id}"><div class="shelf-head"><h2 id="${id}">${title}</h2><span class="sub">${sub}</span>${more}${arrows}</div>${body}</section>`;
+
+  // A PLE with two nights is one poster
+  function weekEvents() {
+    const start = store.today - (store.today % 7), out = [];
+    for (let d = start; d < start + 7; d++) for (const ev of eventsOn(d)) {
+      const twin = ev.kind === 'ple' && out.find((e) => e.kind === 'ple' && e.ple.id === ev.ple.id);
+      if (twin && statusOf(twin) === 'upcoming') continue;
+      if (twin) out.splice(out.indexOf(twin), 1);
+      out.push(ev);
+    }
+    return out;
+  }
+
+  function poster(ev, next) {
+    const isNext = next && next.key === ev.key, st = statusOf(ev), show = ev.show;
+    let main, what = '', status, bg;
+    if (show) {
+      const c = contentOf(show.id), last = c?.latest[0];
+      const card = !c || store.closed.some((k) => k.startsWith(show.id + '@')) || store.skipped.includes(`${show.id}@${START_TODAY + show.day}`) ? [] : CARD[show.id] || [];
+      main = c && (st === 'done' && last ? last : c.main);
+      what = !c || st !== 'upcoming' ? '' : c.headline.join(' ');
+      status = st === 'done' ? `Rated ${ratingOf(ev.key)}` : st === 'skipped' ? 'Skipped, still to record' : card.length ? `${plural(card.length, 'segment')} booked` : 'Nothing booked yet';
+      bg = show.bg ? `<div class="bg" style="background-image:url('${esc(show.bg)}')"></div>` : '<div class="bg tex t-story"></div>';
+    } else {
+      const bill = billOf(ev.ple.id); main = bill[0];
+      what = main ? main.meta : '';
+      status = st === 'done' ? `Rated ${ratingOf(ev.key)}` : st === 'skipped' ? 'Skipped, still to record' : bill.length ? `${plural(bill.length, 'match', 'matches')} announced` : 'No matches yet';
+      bg = '<div class="bg tex t-main"></div>';
+    }
+    const art = show ? showLogo(show) : pleArt(ev.ple, 'logo');
+    return `<a class="ev own${isNext ? ' open next' : ''}${st === 'skipped' ? ' off' : ''}" style="${own(show ? show.color : GOLD)}" href="${show ? link.dash(show.id) : `${link.cal}?day=${ev.day}`}">
+      ${bg}${main ? versus(main.a, main.b) : `<div class="big-logo">${show ? showLogo(show, '') : pleArt(ev.ple)}</div>`}
+      <div class="in"><div class="top-row">${main ? art : '<span></span>'}<span class="tag">Up next</span></div>
+      <div class="foot"><span class="day">${DAYS[ev.day % 7]}<small>${MONTHS[monthOf(ev.day)]} ${dayOfMonth(ev.day)}${ev.night ? `, night ${ev.night}` : ''}</small></span>${what ? `<span class="what">${what}</span>` : ''}<span class="st">${status}</span><span class="go cut-s">Open ${esc(show ? show.name : ev.ple.name)} ›</span></div></div></a>`;
+  }
+
+  function ples() {
+    const list = [...store.ples].filter((p) => p.start + p.nights > store.today).sort((a, b) => a.start - b.start).slice(0, 6);
+    return shelf('pl-t', 'Next PLEs', '', `<a class="link more" href="${link.cal}">Calendar ›</a>`, list.length ? `<div class="ples rail">${list.map((p) => {
+      const bill = billOf(p.id), days = Math.max(0, p.start - store.today), one = p.shows.length === 1 && showOf(p.shows[0]);
+      return `<a class="scene ple own tex ${bill.length ? 't-main' : 't-stat'}" style="${own(one ? one.color : GOLD)}" href="${link.cal}?day=${p.start}">${bill.length ? versus(bill[0].a, bill[0].b) + pleArt(p, 'small-logo') : `<div class="art">${pleArt(p)}</div>`}
+        <div class="line"><div><h3>${esc(p.name)}</h3><span class="meta">${fmtLong(p.start)}${p.nights > 1 ? `, ${p.nights} nights` : ''}<br>${p.shows.map((id) => esc(showOf(id)?.name || '')).filter(Boolean).join(' and ')}</span></div><span class="n">${days}<small> ${days === 1 ? 'day' : 'days'}</small></span></div></a>`;
+    }).join('')}</div>` : empty('No PLEs left this year', 'Add one from the calendar.'));
+  }
+
+  function champions() {
+    // Every show's top title first, then the next one down
+    const shows = [...store.shows].sort((a, b) => a.day - b.day), rank = (t) => store.titles.filter((x) => x.show === t.show).indexOf(t);
+    const all = store.titles.filter((t) => showOf(t.show)).sort((a, b) => rank(a) - rank(b) || showOf(a.show).day - showOf(b.show).day);
+    const list = all.filter((t) => !only || t.show === only);
+    const held = (t) => state === 'live' && t.holders.length;
+    return shelf('ch-t', 'Champions', `${all.filter(held).length} held, ${all.filter((t) => !held(t)).length} vacant`, `<a ${soon} class="link more">All titles ›</a>`,
+      `<div class="seg filter" role="group" aria-label="Filter champions by show">${[['', 'All'], ...shows.map((s) => [s.id, s.name])].map(([id, name]) => `<button type="button" data-only="${esc(id)}" aria-pressed="${id === only}">${esc(name)}</button>`).join('')}</div>
+      ${list.length ? `<div class="champs rail" tabindex="0" role="region" aria-label="Champions">${list.map((t) => {
+        const s = showOf(t.show), img = t.img ? `<img class="belt" src="${esc(t.img)}" alt="">` : '';
+        return held(t) ? `<a ${soon} class="scene champ own tex t-champ" style="${own(s.color)}"><div class="photos">${side(t.holders)}</div>${showLogo(s, 'corner')}${img}<h3>${names(t.holders)}</h3><span class="meta">${esc(t.name)}</span><span class="nums">${plural(Math.floor((store.today - t.since) / 7), 'week')}, ${plural(t.defenses, 'defense')}</span></a>`
+          : `<a ${soon} class="scene champ own open" style="${own(s.color)}">${showLogo(s, 'corner')}${img}<h3>Vacant</h3><span class="meta">${esc(t.name)}</span><span class="link">Crown a champion ›</span></a>`;
+      }).join('')}</div>` : empty('No championships here', 'Add one from the setup of the show.')}`);
+  }
+
+  function stories() {
+    const list = store.shows.flatMap((s) => (contentOf(s.id)?.stories || []).map((x) => ({ ...x, show: s }))).sort((a, b) => b.chapters - a.chapters);
+    return shelf('st-t', 'Stories', list.length ? `${list.length} running` : '', list.length ? `<a ${soon} class="link more">All stories ›</a>` : '', list.length
+      ? `<div class="stories rail">${list.map((s) => `<a ${soon} class="scene story own tex t-rival" style="${own(s.show.color)}">${versus(s.a, s.b)}${showLogo(s.show, 'corner')}<span class="pill">${s.type}</span><h3>${s.name}</h3><span class="last">${s.last}</span><span class="meta">Chapter ${s.chapters}, ${fmtDay(s.day)}</span></a>`).join('')}</div>`
+      : empty('No stories running', 'Start a rivalry, a redemption or a rise to greatness from any show.'));
+  }
+
+  function results() {
+    // Shows closed from the prototype strip have no real segments, so their sample main event is left out
+    const list = store.shows.map((s) => ({ s, ev: lastDone(s.id), c: contentOf(s.id) })).filter((x) => x.c && x.ev && !store.closed.includes(x.ev.key)).sort((a, b) => b.ev.day - a.ev.day);
+    return shelf('re-t', 'Latest results', '', '', list.length ? `<div class="results rail">${list.map(({ s, ev, c }) => { const m = c.latest[0]; return `<a ${soon} class="scene res own tex t-main" style="${own(s.color)}">${versus(m.a, m.b)}${showLogo(s, 'corner')}<span class="kick">${m.slot}, ${fmtDay(ev.day)}</span><h3>${names(m.win ? m.b : m.a)} def. ${names(m.win ? m.a : m.b)}</h3><span class="meta">${m.meta}</span><span class="stars">Show rating ${ratingOf(ev.key)} / 5</span></a>`; }).join('')}</div>` : empty('No results to show', 'Play a show in WWE 2K26, then record what happened.'));
+  }
+
+  function render() {
+    renderChrome({ section: 'Home' });
+    const next = nextEvent(), posters = weekEvents();
+    $('#page').innerHTML = `<section class="wrap" aria-labelledby="wk-t"><div class="head"><h1 id="wk-t">This <span>week</span></h1><span class="meta">${esc(store.universe)}, year 1<br>${MONTHS[monthOf(store.today)]}, week ${weekOf(store.today)} of 4</span><a class="link" href="${link.cal}">Full calendar ›</a></div>
+      <div class="lineup">${posters.map((ev) => poster(ev, next)).join('')}</div></section>${ples()}${champions()}${stories()}${results()}`;
+    rails();
+    $$('[data-only]').forEach((b) => b.onclick = () => {
+      only = b.dataset.only; const y = scrollY; render(); scrollTo(0, y); $(`[data-only="${CSS.escape(only)}"]`).focus({ preventScroll: true });
+    });
+  }
+  $$('[data-state]').forEach((b) => b.onclick = () => { state = b.dataset.state; $$('[data-state]').forEach((x) => x.setAttribute('aria-pressed', x === b)); render(); });
+  $('[data-sim]').onclick = () => { const ev = nextEvent(); if (ev) { settleAndTell(ev, 'done'); render(); } };
+  render();
+</script>
+</body>
+</html>

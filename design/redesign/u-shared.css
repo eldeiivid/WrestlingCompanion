@@ -55,9 +55,6 @@ button { font: inherit; color: inherit; }
 .lv .logo { height: 26px; width: auto; max-width: 110px; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(0,0,0,.7)); }
 .lv b, .wordmark { font: italic 800 19px/1 var(--display); text-transform: uppercase; white-space: nowrap; }
 .lv .wordmark { height: auto; overflow: hidden; text-overflow: ellipsis; }
-.lv small { font: 700 12px var(--display); text-transform: uppercase; color: var(--muted); white-space: nowrap; }
-.lv[aria-current] small { color: var(--text); }
-.lv small.next { padding: 2px 7px; border-radius: 999px; background: #f5f4fa; color: #111; }
 .lv.add { padding: 0 16px; }
 .date { display: flex; flex-direction: column; margin-left: auto; text-align: right; line-height: 1; flex: none; }
 .date b { font: italic 800 20px/1 var(--display); text-transform: uppercase; }
@@ -104,6 +101,17 @@ a.scene { transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; 
 .vs-art { position: absolute; z-index: 1; left: 50%; top: 46%; width: 76px; height: 92px; transform: translate(-50%,-50%); background: url("https://raw.githubusercontent.com/eldeiivid/wwe-mymg-assets/60a70c8407b19fe178e7b4661c17ec1fdd5a1607/wwe-logo/sp-match-vs.webp") center / contain no-repeat; filter: drop-shadow(0 6px 18px #000); }
 .scene::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, var(--card) 28%, color-mix(in srgb, var(--card) 45%, transparent) 52%, transparent 75%); }
 .scene .photos { z-index: -2; }
+
+/* ── Carousels ── */
+/* Rows that slide. The extra padding, cancelled by the margin, leaves room for the hover glow that overflow would cut */
+.rail { display: grid; grid-auto-flow: column; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin: -8px -24px -56px; padding: 8px 24px 56px; scroll-padding-inline: 24px; } .rail::-webkit-scrollbar { display: none; } .rail > * { scroll-snap-align: start; }
+@media (hover: hover) { .rail > :hover { z-index: 1; } }
+.arrows { display: flex; gap: 6px; align-self: center; } .arrows[hidden] { display: none; } .shelf-head > .sub + .arrows { margin-left: auto; }
+.arrows button { width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255,255,255,.09); color: var(--text); font: 700 24px/1 var(--display); cursor: pointer; } .arrows button:hover { background: var(--accent-fill); color: var(--accent-on); } .arrows button:disabled { opacity: .3; pointer-events: none; }
+@media (max-width: 767px) { .rail { margin-inline: -5vw; padding-inline: 5vw; scroll-padding-inline: 5vw; } .arrows { display: none; } }
+
+/* Cards that keep the colour of their own show */
+.own { --accent: var(--c); --accent-on: var(--c-on); --accent-fill: var(--c); --accent-text: color-mix(in srgb, var(--c) 65%, #fff); --accent-soft: color-mix(in srgb, var(--c) 32%, transparent); --accent-tint: color-mix(in srgb, var(--c) 70%, transparent); }
 
 /* ── Dialogs and sheets ── */
 dialog { width: min(640px, calc(100% - 32px)); max-height: min(88dvh, 860px); padding: 0; border: 0; border-radius: 6px; background: var(--card); color: var(--text); box-shadow: 0 30px 80px rgba(0,0,0,.7); }
@@ -169,7 +177,6 @@ select.inp option { background: #161922; }
   .date b { font-size: 15px; width: min-content; line-height: 1.05; margin-left: auto; }
   .lv { padding: 0 13px; gap: 6px; }
   .lv .logo { height: 21px; max-width: 84px; }
-  .lv:not(.add):not([aria-current]) small:not(.next) { display: none; }
   .lv.uni:not([aria-current]) span { display: none; }
   .shelf-head h2 { font-size: 27px; }
   .shelf-head .sub { order: 3; flex-basis: 100%; }
